@@ -1,0 +1,84 @@
+# Signed release APK. Runs for tags like v0.1.0 and by hand. The keystore and its passwords come
+# from GitHub Secrets and exist only on the runner for the duration of the job.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   ENTENMUSIC_KEYSTORE_BASE64    the .jks file, base64 encoded (base64 -w0 release.jks)
+#   ENTENMUSIC_KEYSTORE_PASSWORD
+#   ENTENMUSIC_KEY_ALIAS
+#   ENTENMUSIC_KEY_PASSWORD
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Unit tests
+        run: ./gradlew --console=plain test
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ENTENMUSIC_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ENTENMUSIC_KEYSTORE_BASE64 is missing, no signed APK without it"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build signed release APK
+        env:
+          ENTENMUSIC_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ENTENMUSIC_KEYSTORE_PASSWORD: ${{ secrets.ENTENMUSIC_KEYSTORE_PASSWORD }}
+          ENTENMUSIC_KEY_ALIAS: ${{ secrets.ENTENMUSIC_KEY_ALIAS }}
+          ENTENMUSIC_KEY_PASSWORD: ${{ secrets.ENTENMUSIC_KEY_PASSWORD }}
+        run: ./gradlew --console=plain --warning-mode all assembleRelease
+
+      - name: Verify signature and write SHA-256
+        shell: bash
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          case "$APK" in *unsigned*) echo "::error::The APK is unsigned"; exit 1;; esac
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          NAME="EntenMusic-${GITHUB_REF_NAME//\//-}.apk"
+          mkdir -p dist
+          cp "$APK" "dist/$NAME"
+          (cd dist && sha256sum "$NAME" > "$NAME.sha256" && cat "$NAME.sha256")
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EntenMusic-release
+          path: dist/*
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "EntenMusic $GITHUB_REF_NAME" --generate-notes
