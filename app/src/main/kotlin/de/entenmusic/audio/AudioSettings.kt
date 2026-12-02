@@ -18,6 +18,7 @@
 package de.entenmusic.audio
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,17 +48,17 @@ class AudioSettings(context: Context) {
     val state: StateFlow<AudioState> = _state.asStateFlow()
 
     fun setEqualizerEnabled(enabled: Boolean) {
-        store.edit().putBoolean(KEY_EQ_ENABLED, enabled).apply()
+        store.edit { putBoolean(KEY_EQ_ENABLED, enabled) }
         _state.value = _state.value.copy(equalizerEnabled = enabled)
     }
 
     fun setPreset(preset: EqPreset) {
-        store.edit().putString(KEY_PRESET, preset.name).apply()
+        store.edit { putString(KEY_PRESET, preset.name) }
         _state.value = _state.value.copy(preset = preset)
     }
 
     fun setLoudnessLeveling(enabled: Boolean) {
-        store.edit().putBoolean(KEY_LOUDNESS, enabled).apply()
+        store.edit { putBoolean(KEY_LOUDNESS, enabled) }
         _state.value = _state.value.copy(loudnessLeveling = enabled)
     }
 

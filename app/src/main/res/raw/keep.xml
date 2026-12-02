@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The avatar of AI Ente is not shown yet, it is used once the assistant's screen is built -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ente_avatar" />

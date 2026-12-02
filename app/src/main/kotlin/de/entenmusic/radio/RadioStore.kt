@@ -18,6 +18,7 @@
 package de.entenmusic.radio
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,7 +63,7 @@ class RadioStore(context: Context) {
         stations.forEach {
             array.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url))
         }
-        store.edit().putString(KEY, array.toString()).apply()
+        store.edit { putString(KEY, array.toString()) }
         _stations.value = stations
     }
 
