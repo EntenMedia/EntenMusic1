@@ -18,8 +18,15 @@
 package de.entenmusic
 
 import de.entenmusic.account.YouTubeAccountViewModel
+import de.entenmusic.ai.ListeningSource
+import de.entenmusic.ai.PlaylistSuggester
+import de.entenmusic.ai.YouTubeCandidateSource
+import de.entenmusic.library.PlaylistDetailViewModel
+import de.entenmusic.library.PlaylistsViewModel
+import de.entenmusic.library.SongStore
 import de.entenmusic.playback.PlayerConnection
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -27,4 +34,13 @@ import org.koin.dsl.module
 val uiModule = module {
     viewModelOf(::YouTubeAccountViewModel)
     single { PlayerConnection(androidContext()) }
+
+    single { SongStore(get(), get()) }
+    single { YouTubeCandidateSource(get()) }
+    single { ListeningSource(get()) }
+    single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
+    viewModelOf(::PlaylistsViewModel)
+    viewModel { (playlistId: Long) ->
+        PlaylistDetailViewModel(playlistId, get(), get(), get(), get(), get(), get())
+    }
 }

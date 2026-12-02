@@ -136,6 +136,14 @@ internal interface UserPlaylistDao {
     @Query("UPDATE song_playlist_map SET position = position + 1 WHERE playlist_id = :playlistId AND position >= :position")
     suspend fun shiftFrom(playlistId: Long, position: Int)
 
+    /** The songs themselves in the playlist's order, again whenever they or the order change. */
+    @Query(
+        "SELECT song.* FROM song JOIN song_playlist_map ON song_playlist_map.song_id = song.id " +
+                "WHERE song_playlist_map.playlist_id = :playlistId " +
+                "ORDER BY song_playlist_map.position, song.id"
+    )
+    fun orderedSongs(playlistId: Long): Flow<List<SongEntity>>
+
     /** The songs of the playlist in its order. */
     @Query("SELECT * FROM song_playlist_map WHERE playlist_id = :playlistId ORDER BY position, song_id")
     suspend fun songLinks(playlistId: Long): List<SongPlaylistMapEntity>

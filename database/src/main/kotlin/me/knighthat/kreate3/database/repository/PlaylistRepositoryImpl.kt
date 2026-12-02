@@ -181,6 +181,9 @@ internal class PlaylistRepositoryImpl(
             )
         }
 
+    override fun songsInOrder(playlistId: Long): Flow<List<Song>> =
+        playlistDao.orderedSongs(playlistId).map { songs -> songs.map(SongEntity::toModel) }
+
     override suspend fun save(playlist: UserPlaylist): Long {
         val userId = scope.requireId()
         val now = clock.now()

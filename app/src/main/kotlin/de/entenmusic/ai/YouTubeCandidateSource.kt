@@ -17,6 +17,7 @@
  */
 package de.entenmusic.ai
 
+import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
@@ -27,10 +28,30 @@ import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
  */
 class YouTubeCandidateSource(private val provider: YouTubeProvider) : CandidateSource {
 
+    /** The songs returned lately by id, so a picked suggestion is stored with its artists. */
+    private val seen = object : LinkedHashMap<String, RemoteSong>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RemoteSong>) =
+            size > MAX_SEEN
+    }
+
+    /** The song of an earlier answer, `null` when it is not one of the latest. */
+    fun remoteSong(id: String): RemoteSong? = synchronized(seen) { seen[id] }
+
+    private fun List<RemoteSong>.remembered(): List<RemoteSong> {
+        synchronized(seen) { forEach { seen[it.song.id] = it } }
+        return this
+    }
+
+    private companion object {
+        const val MAX_SEEN = 300
+    }
+
     /** The radio of the seed, which is YouTube Music's own "songs like this". */
     override suspend fun similarTo(seed: Track, limit: Int): List<Track> =
         provider.radio(seed.id).items
-            .mapNotNull { it.song.toTrack() }
+            .map { it.song }
+            .remembered()
+            .mapNotNull { it.toTrack() }
             .filter { it.id != seed.id }
             .take(limit)
 
@@ -39,7 +60,9 @@ class YouTubeCandidateSource(private val provider: YouTubeProvider) : CandidateS
         val wanted = normalizeText(artistName)
         return provider.search(artistName, YouTubeSearchFilter.SONGS).items
             .filterIsInstance<YouTubeItem.SongItem>()
-            .mapNotNull { it.song.toTrack() }
+            .map { it.song }
+            .remembered()
+            .mapNotNull { it.toTrack() }
             .filter { wanted in it.artistKeys }
             .take(limit)
     }

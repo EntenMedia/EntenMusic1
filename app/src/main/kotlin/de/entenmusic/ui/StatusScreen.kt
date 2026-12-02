@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,20 +50,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import de.entenmusic.library.AddResult
+import de.entenmusic.library.NamePlaylistDialog
+import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.playback.PlayerState
+import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
 import me.knighthat.kreate3.provider.youtube.YouTubeAccountState
 import me.knighthat.kreate3.provider.youtube.YouTubeAccountStore
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import de.entenmusic.ai.DUPLICATE_MESSAGE
+
+private class Hit(val playable: PlayableSong, val remote: RemoteSong)
 
 private sealed interface SearchState {
     data object Idle : SearchState
     data object Loading : SearchState
-    data class Done(val songs: List<PlayableSong>) : SearchState
+    data class Done(val songs: List<Hit>) : SearchState
     data class Failed(val reason: String?) : SearchState
 }
 
@@ -71,11 +81,17 @@ private sealed interface SearchState {
  * screen in step 6.
  */
 @Composable
-fun StatusScreen(onOpenAccount: () -> Unit) {
+fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
     val player = koinInject<PlayerConnection>()
     val playerState by player.state.collectAsStateWithLifecycle()
+    val playlistsModel = koinViewModel<PlaylistsViewModel>()
+    val playlists by playlistsModel.list.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf<RemoteSong?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val account by accounts.state.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
@@ -99,9 +115,15 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onOpenAccount) {
-                Text(stringResource(R.string.account_title))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onOpenAccount) {
+                    Text(stringResource(R.string.account_title))
+                }
+                OutlinedButton(onClick = onOpenPlaylists) {
+                    Text(stringResource(R.string.playlists_open))
+                }
             }
+            notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,10 +147,13 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
                                     provider.search(text, YouTubeSearchFilter.SONGS).items
                                         .filterIsInstance<YouTubeItem.SongItem>()
                                         .map { item ->
-                                            PlayableSong(
-                                                id = item.song.song.id,
-                                                title = item.song.song.name ?: item.song.song.id,
-                                                artists = item.song.artists.mapNotNull { it.name },
+                                            Hit(
+                                                PlayableSong(
+                                                    id = item.song.song.id,
+                                                    title = item.song.song.name ?: item.song.song.id,
+                                                    artists = item.song.artists.mapNotNull { it.name },
+                                                ),
+                                                item.song,
                                             )
                                         }
                                 )
@@ -157,19 +182,27 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
                         Text(stringResource(R.string.search_empty))
                     else
                         LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            itemsIndexed(state.songs, key = { _, song -> song.id }) { index, song ->
-                                Column(
+                            itemsIndexed(state.songs, key = { _, hit -> hit.playable.id }) { index, hit ->
+                                val song = hit.playable
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { player.play(state.songs, index) }
+                                        .clickable { player.play(state.songs.map { it.playable }, index) }
                                         .padding(vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(song.title, style = MaterialTheme.typography.bodyLarge)
                                     Text(
                                         song.artists.joinToString(", "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                }
+                                OutlinedButton(onClick = {
+                                    notice = null
+                                    adding = hit.remote
+                                }) { Text(stringResource(R.string.playlist_add)) }
                                 }
                                 HorizontalDivider()
                             }
@@ -179,6 +212,49 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
             if (playerState.hasMedia) MiniPlayer(playerState, player)
         }
     }
+
+    adding?.let { song ->
+        AlertDialog(
+            onDismissRequest = { adding = null },
+            title = { Text(stringResource(R.string.playlist_add_title)) },
+            text = {
+                Column {
+                    TextButton(onClick = { creating = true }) {
+                        Text(stringResource(R.string.playlist_new))
+                    }
+                    playlists.forEach { playlist ->
+                        TextButton(onClick = {
+                            adding = null
+                            scope.launch {
+                                notice = when (val result = playlistsModel.add(playlist, song)) {
+                                    is AddResult.Added ->
+                                        resources.getString(R.string.playlist_added, result.playlistName)
+
+                                    AddResult.Duplicate -> DUPLICATE_MESSAGE
+                                    is AddResult.Failed -> resources.getString(
+                                        R.string.playlist_add_failed, result.reason.orEmpty()
+                                    )
+                                }
+                            }
+                        }) { Text(playlist.name) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { adding = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    if (creating) NamePlaylistDialog(
+        onDismiss = { creating = false },
+        onCreate = {
+            playlistsModel.create(it)
+            creating = false
+        },
+    )
 }
 
 @Composable

@@ -28,4 +28,27 @@
     <string name="player_previous">Zurück</string>
     <string name="player_next">Weiter</string>
     <string name="player_error">Wiedergabe fehlgeschlagen (%1$s)</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_ok">OK</string>
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_open">Meine Playlists</string>
+    <string name="playlist_new">Neue Playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlists_empty">Noch keine Playlist. Lege eine an und füge Songs aus der Suche hinzu.</string>
+    <string name="playlist_empty">Diese Playlist ist leer.</string>
+    <string name="playlist_delete_question">Playlist löschen? Die Songs bleiben erhalten.</string>
+    <string name="playlist_add">Zu Playlist</string>
+    <string name="playlist_add_title">Zu welcher Playlist?</string>
+    <string name="playlist_added">Zu „%1$s“ hinzugefügt.</string>
+    <string name="playlist_add_failed">Hinzufügen fehlgeschlagen: %1$s</string>
+    <string name="suggestions_title">Vorschläge für diese Playlist</string>
+    <string name="suggestions_load">Vorschläge laden</string>
+    <string name="suggestions_reload">Neue Vorschläge</string>
+    <string name="suggestions_loading">Suche passende Songs …</string>
+    <string name="suggestions_failed">Vorschläge nicht verfügbar: %1$s</string>
+    <plurals name="suggestions_shortfall">
+        <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
+        <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
+    </plurals>
 </resources>

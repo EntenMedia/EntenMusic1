@@ -146,6 +146,17 @@ internal class PlaylistRepositoryTest : DatabaseTest() {
     }
 
     @Test
+    fun songsInOrderFollowThePlaylistsOwnOrder() = runBlocking {
+        listOf("b", "c", "a").forEach { addSong(it) }
+        val id = repository.save(playlist("Mix"))
+        listOf("b", "c", "a").forEach { repository.addSong(id, it) }
+        assertEquals(listOf("b", "c", "a"), repository.songsInOrder(id).first().map { it.id })
+
+        repository.moveSong(id, "a", after = null)
+        assertEquals(listOf("a", "b", "c"), repository.songsInOrder(id).first().map { it.id })
+    }
+
+    @Test
     fun aSongIsMovedAfterAnotherOrToTheStart() = runBlocking {
         listOf("s1", "s2", "s3", "s4").forEach { addSong(it) }
         val id = repository.save(playlist("Mix"))

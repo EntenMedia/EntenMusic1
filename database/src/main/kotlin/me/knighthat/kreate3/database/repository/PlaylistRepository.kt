@@ -104,6 +104,13 @@ interface PlaylistRepository {
     ): Flow<PagingData<Song>>
 
     /**
+     * Every song of the playlist in the playlist's own order (the one [moveSong] changes), again
+     * whenever it changes. Unlike [songsOf] this is not paged, so use it for a playlist a screen
+     * shows or plays whole.
+     */
+    fun songsInOrder(playlistId: Long): Flow<List<Song>>
+
+    /**
      * Creates the playlist when its id is `0`, otherwise updates it.
      *
      * @return the id of the playlist

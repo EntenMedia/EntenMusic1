@@ -31,13 +31,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import de.entenmusic.account.AccountScreen
 import de.entenmusic.account.YouTubeSignInScreen
+import de.entenmusic.library.PlaylistDetailScreen
+import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.ui.EntenTheme
 import de.entenmusic.ui.StatusScreen
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST }
 
 class MainActivity : ComponentActivity() {
 
@@ -65,10 +67,30 @@ class MainActivity : ComponentActivity() {
         setContent {
             EntenTheme {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-                BackHandler(enabled = screen == Screen.ACCOUNT) { screen = Screen.HOME }
+                var playlistId by rememberSaveable { mutableStateOf(0L) }
+                BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS) {
+                    screen = Screen.HOME
+                }
+                BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
 
                 when (screen) {
-                    Screen.HOME -> StatusScreen(onOpenAccount = { screen = Screen.ACCOUNT })
+                    Screen.HOME -> StatusScreen(
+                        onOpenAccount = { screen = Screen.ACCOUNT },
+                        onOpenPlaylists = { screen = Screen.PLAYLISTS },
+                    )
+
+                    Screen.PLAYLISTS -> PlaylistsScreen(
+                        onBack = { screen = Screen.HOME },
+                        onOpen = {
+                            playlistId = it
+                            screen = Screen.PLAYLIST
+                        },
+                    )
+
+                    Screen.PLAYLIST -> PlaylistDetailScreen(
+                        playlistId = playlistId,
+                        onBack = { screen = Screen.PLAYLISTS },
+                    )
 
                     Screen.ACCOUNT -> AccountScreen(
                         onBack = { screen = Screen.HOME },
