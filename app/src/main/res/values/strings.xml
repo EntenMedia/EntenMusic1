@@ -51,4 +51,8 @@
         <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
+    <string name="player_shuffle">Zufall</string>
+    <string name="player_repeat_off">Wdh. aus</string>
+    <string name="player_repeat_all">Playlist ⟳</string>
+    <string name="player_repeat_one">Song ∞</string>
 </resources>

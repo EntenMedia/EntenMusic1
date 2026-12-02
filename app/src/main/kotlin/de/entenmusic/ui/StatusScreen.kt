@@ -57,6 +57,7 @@ import de.entenmusic.library.SongStore
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.playback.PlayerState
+import de.entenmusic.playback.Repeat
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
@@ -288,6 +289,26 @@ private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
                     maxLines = 1,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.error != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = player::toggleShuffle) {
+                Text(
+                    stringResource(R.string.player_shuffle),
+                    color = if (state.shuffle) MaterialTheme.colorScheme.secondary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = player::cycleRepeat) {
+                Text(
+                    stringResource(
+                        when (state.repeat) {
+                            Repeat.OFF -> R.string.player_repeat_off
+                            Repeat.ALL -> R.string.player_repeat_all
+                            Repeat.ONE -> R.string.player_repeat_one
+                        }
+                    ),
+                    color = if (state.repeat != Repeat.OFF) MaterialTheme.colorScheme.secondary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

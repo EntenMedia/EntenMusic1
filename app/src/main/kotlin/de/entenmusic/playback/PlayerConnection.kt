@@ -56,6 +56,8 @@ data class PlayerState(
     val isBuffering: Boolean = false,
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
+    val repeat: Repeat = Repeat.OFF,
+    val shuffle: Boolean = false,
     val error: String? = null,
 )
 
@@ -122,6 +124,11 @@ class PlayerConnection(private val context: Context) {
 
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
+    /** Off, whole playlist, one song endlessly, see [Repeat]. */
+    fun cycleRepeat() = run { it.repeatMode = Repeat.of(it.repeatMode).next().playerMode }
+
+    fun toggleShuffle() = run { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+
     fun next() = run { it.seekToNextMediaItem() }
 
     fun previous() = run { it.seekToPrevious() }
@@ -148,6 +155,8 @@ class PlayerConnection(private val context: Context) {
             isBuffering = state == Player.STATE_BUFFERING,
             hasPrevious = player.hasPreviousMediaItem(),
             hasNext = player.hasNextMediaItem(),
+            repeat = Repeat.of(player.repeatMode),
+            shuffle = player.shuffleModeEnabled,
             error = player.playerError?.errorCodeName,
         )
     }

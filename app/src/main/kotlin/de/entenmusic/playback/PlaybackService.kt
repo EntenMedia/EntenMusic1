@@ -74,6 +74,9 @@ class PlaybackService : MediaSessionService() {
     /** The song whose refused address was asked again once, so a second refusal moves on. */
     private var retriedId: String? = null
 
+    /** Songs that failed one after the other, to stop a repeating queue where none plays. */
+    private var failedInARow = 0
+
     override fun onCreate() {
         super.onCreate()
 
@@ -149,7 +152,10 @@ class PlaybackService : MediaSessionService() {
     private inner class ErrorHandler(private val player: Player) : Player.Listener {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) retriedId = null
+            if (playbackState == Player.STATE_READY) {
+                retriedId = null
+                failedInARow = 0
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -164,6 +170,10 @@ class PlaybackService : MediaSessionService() {
                 player.prepare()
                 return
             }
+
+            // With repeat on, a queue whose songs all fail would go round forever
+            failedInARow++
+            if (failedInARow >= player.mediaItemCount) return
 
             if (player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
