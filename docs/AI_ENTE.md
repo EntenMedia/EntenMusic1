@@ -38,3 +38,11 @@ und die App muss sie anzeigen.
 
 Anbindung an die Oberfläche, Speicherung der Einstellung, Gleicher-Künstler-Quelle mit Künstlerseite
 statt Suche, Radio-Ausschluss (Radio wird noch nicht aufgezeichnet), Stufe 2 und 3.
+
+## Avatar
+
+Der Avatar der KI-Ente ist eine gelbe Gummiente mit Brille, Kopfhörern, Fliege und einem Buch
+„Music: Rock, Pop, Techno, Eurodance“ (vom Nutzer geliefert). Die Datei liegt in
+`app/src/main/res/drawable-nodpi/ente_avatar.jpg` und wird eingebunden, sobald die Oberfläche der
+KI-Ente gebaut wird. Bisher wird sie noch nirgends angezeigt. Sie dient auch als Vorlage für das
+Maskottchen, ein Launcher-Symbol daraus ist noch offen.
