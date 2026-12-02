@@ -83,4 +83,13 @@
         <item quantity="one">%1$d Sender hinzugefügt.</item>
         <item quantity="other">%1$d Sender hinzugefügt.</item>
     </plurals>
+    <string name="charts_title">Charts</string>
+    <string name="charts_source">Beliebteste Songs des Landes laut Apples freiem Chart-Feed, abgespielt wird von YouTube Music.</string>
+    <string name="charts_loading">Lade Charts …</string>
+    <string name="charts_failed">Charts nicht verfügbar: %1$s</string>
+    <string name="charts_save">Als Playlist speichern</string>
+    <string name="charts_saving">Suche Songs auf YouTube Music: %1$d von %2$d</string>
+    <string name="charts_saved">„%1$s“ gespeichert: %2$d von %3$d Songs gefunden.</string>
+    <string name="charts_missing">Nicht gefunden: %1$s.</string>
+    <string name="charts_not_found">„%1$s“ von %2$s ist auf YouTube Music nicht eindeutig zu finden.</string>
 </resources>

@@ -1,0 +1,151 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.charts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.entenmusic.ai.WantedTrack
+import de.entenmusic.importing.TrackResolver
+import de.entenmusic.playback.PlayableSong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import me.knighthat.kreate3.database.model.UserPlaylist
+import me.knighthat.kreate3.database.repository.PlaylistRepository
+import me.knighthat.kreate3.database.repository.RemoteSong
+import me.knighthat.kreate3.model.Origin
+import java.time.LocalDate
+
+/** What the chart screen shows. */
+data class ChartsState(
+    val country: ChartCountry = ChartCountry.DE,
+    val entries: List<ChartEntry> = emptyList(),
+    val loading: Boolean = true,
+    val error: String? = null,
+    /** Songs looked up so far while a chart is saved as a playlist, `null` when none is. */
+    val saving: Pair<Int, Int>? = null,
+    val notice: Notice? = null,
+)
+
+sealed interface Notice {
+    /** A song of the chart is not on YouTube Music (or not found). */
+    data class NotFound(val entry: ChartEntry) : Notice
+
+    /** @property missing the titles that were not found */
+    data class Saved(val name: String, val found: Int, val total: Int, val missing: List<String>) : Notice
+
+    data class Failed(val reason: String?) : Notice
+}
+
+/** The free charts: show a country's top 50, play a song, or keep the chart as a playlist. */
+class ChartsViewModel(
+    private val charts: ChartsRepository,
+    private val resolver: TrackResolver,
+    private val playlists: PlaylistRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ChartsState())
+    val state: StateFlow<ChartsState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    init {
+        load(ChartCountry.DE)
+    }
+
+    fun load(country: ChartCountry) {
+        loadJob?.cancel()
+        _state.value = ChartsState(country = country)
+        loadJob = viewModelScope.launch {
+            _state.value = try {
+                _state.value.copy(entries = charts.top(country), loading = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value.copy(loading = false, error = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun noticeShown() {
+        _state.value = _state.value.copy(notice = null)
+    }
+
+    /** Looks the song up on YouTube Music, [onFound] gets it to play. */
+    fun play(entry: ChartEntry, onFound: (PlayableSong) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val song = resolver.resolve(entry.wanted())
+                if (song == null) _state.value = _state.value.copy(notice = Notice.NotFound(entry))
+                else onFound(song.toPlayable())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    /** Looks every song of the chart up and keeps the ones found as a new playlist. */
+    fun saveAsPlaylist() {
+        val current = _state.value
+        if (current.entries.isEmpty() || current.saving != null) return
+
+        viewModelScope.launch {
+            try {
+                val name = "Charts ${current.country.code.uppercase()} ${LocalDate.now()}"
+                _state.value = _state.value.copy(saving = 0 to current.entries.size)
+                val result = resolver.resolveAll(current.entries.map { it.wanted() }) { done, total ->
+                    _state.value = _state.value.copy(saving = done to total)
+                }
+                val id = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = name))
+                result.songs.forEach { playlists.addSong(id, it.song.id) }
+                _state.value = _state.value.copy(
+                    saving = null,
+                    notice = Notice.Saved(
+                        name, result.songs.size, current.entries.size,
+                        result.missing.map { it.title },
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saving = null, notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    private fun ChartEntry.wanted() = WantedTrack(title, splitArtists(artist))
+
+    private fun RemoteSong.toPlayable() = PlayableSong(
+        id = song.id,
+        title = song.name ?: song.id,
+        artists = artists.mapNotNull { it.name },
+    )
+
+    internal companion object {
+        /** "A & B", "A, B" and "A feat. B" name several artists, a match needs one of them. */
+        fun splitArtists(artist: String): List<String> =
+            artist.split(Regex("""\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\bund\b)\s*""", RegexOption.IGNORE_CASE))
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+    }
+}

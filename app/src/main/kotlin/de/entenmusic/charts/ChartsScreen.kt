@@ -1,0 +1,145 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.charts
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.entenmusic.R
+import de.entenmusic.playback.PlayerConnection
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
+
+/** The free charts of a country. A tap plays the song, if YouTube Music has it. */
+@Composable
+fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel()) {
+    val player = koinInject<PlayerConnection>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                Text(
+                    stringResource(R.string.charts_title),
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ChartCountry.entries.forEach { country ->
+                    val selected = country == state.country
+                    if (selected) Button(onClick = {}) { Text(country.label) }
+                    else OutlinedButton(onClick = { viewModel.load(country) }) { Text(country.label) }
+                }
+            }
+            Text(stringResource(R.string.charts_source), style = MaterialTheme.typography.bodySmall)
+
+            state.notice?.let { NoticeText(it, viewModel::noticeShown) }
+            state.saving?.let { (done, total) ->
+                Text(stringResource(R.string.charts_saving, done, total))
+            }
+            if (state.entries.isNotEmpty()) {
+                OutlinedButton(enabled = state.saving == null, onClick = viewModel::saveAsPlaylist) {
+                    Text(stringResource(R.string.charts_save))
+                }
+            }
+
+            when {
+                state.loading -> Text(stringResource(R.string.charts_loading))
+                state.error != null -> Text(
+                    stringResource(R.string.charts_failed, state.error.orEmpty()),
+                    color = MaterialTheme.colorScheme.error,
+                )
+
+                else -> LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    items(state.entries, key = { it.rank }) { entry ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.play(entry) { player.play(listOf(it), 0) } }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("${entry.rank}", modifier = Modifier.padding(end = 12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(entry.title, maxLines = 1)
+                                Text(
+                                    entry.artist,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeText(notice: Notice, onShown: () -> Unit) {
+    val text = when (notice) {
+        is Notice.NotFound -> stringResource(R.string.charts_not_found, notice.entry.title, notice.entry.artist)
+        is Notice.Failed -> stringResource(R.string.charts_failed, notice.reason.orEmpty())
+        is Notice.Saved -> {
+            val base = stringResource(R.string.charts_saved, notice.name, notice.found, notice.total)
+            if (notice.missing.isEmpty()) base
+            else base + " " + stringResource(R.string.charts_missing, notice.missing.joinToString(", "))
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
+        TextButton(onClick = onShown) { Text(stringResource(R.string.action_ok)) }
+    }
+}

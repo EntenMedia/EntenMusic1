@@ -95,6 +95,7 @@ fun StatusScreen(
     onOpenAccount: () -> Unit,
     onOpenPlaylists: () -> Unit,
     onOpenRadio: () -> Unit,
+    onOpenCharts: () -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -139,6 +140,9 @@ fun StatusScreen(
                 }
                 OutlinedButton(onClick = onOpenRadio) {
                     Text(stringResource(R.string.radio_title))
+                }
+                OutlinedButton(onClick = onOpenCharts) {
+                    Text(stringResource(R.string.charts_title))
                 }
             }
             notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
