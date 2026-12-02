@@ -31,7 +31,7 @@ data class ParsedStation(val name: String, val url: String)
 object StationListParser {
 
     fun parse(text: String): List<ParsedStation> {
-        val lines = text.lineSequence().map { it.trim().removePrefix("﻿") }.filter { it.isNotEmpty() }.toList()
+        val lines = text.lineSequence().map { it.trim().removePrefix("\uFEFF") }.filter { it.isNotEmpty() }.toList()
         val found = if (lines.any { it.equals("[playlist]", ignoreCase = true) })
             parsePls(lines)
         else
