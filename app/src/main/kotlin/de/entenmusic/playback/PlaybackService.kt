@@ -40,10 +40,19 @@ import androidx.media3.session.SessionResult
 import androidx.media3.session.MediaSessionService
 import android.os.Bundle
 import android.os.SystemClock
+import android.widget.Toast
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import de.entenmusic.R
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import okhttp3.Call
 import okhttp3.Request
@@ -55,6 +64,15 @@ private const val HOST_YOUTUBE = "youtube"
 /** The command of the controllers to set the repeat, [ARG_REPEAT] is the ordinal of a [Repeat]. */
 internal const val COMMAND_SET_REPEAT = "de.entenmusic.SET_REPEAT"
 internal const val ARG_REPEAT = "repeat"
+
+/** The command of the controllers to set the sleep timer, [ARG_SLEEP_MINUTES] `0` turns it off. */
+internal const val COMMAND_SET_SLEEP = "de.entenmusic.SET_SLEEP"
+internal const val ARG_SLEEP_MINUTES = "minutes"
+
+/** The session extra with when the sleep timer ends, in [android.os.SystemClock.elapsedRealtime]. */
+internal const val EXTRA_SLEEP_ENDS_AT = "sleep_ends_at"
+
+private const val TICK_MS = 1_000L
 
 /** The session extra that says the song's repeat is the single one. */
 internal const val EXTRA_REPEAT_ONCE = "repeat_once"
@@ -79,6 +97,9 @@ class PlaybackService : MediaSessionService() {
     private val recorder: PlayRecorder by inject()
     private val timer = PlayTimer()
     private val repeatOnce = RepeatOnce()
+    private val sleepTimer = SleepTimer()
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var sleepJob: Job? = null
 
     private var session: MediaSession? = null
     private lateinit var picker: StreamPicker
@@ -109,6 +130,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        mainScope.cancel()
         recorder.record(timer.finish(SystemClock.elapsedRealtime()))
         session?.run {
             player.release()
@@ -225,9 +247,47 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Starts the sleep timer for [minutes], turns it off for `0`. */
+    private fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        session?.player?.volume = 1f
+        if (minutes <= 0) {
+            sleepTimer.cancel()
+            publishRepeat()
+            return
+        }
+
+        sleepTimer.start(SystemClock.elapsedRealtime(), minutes * 60_000L)
+        publishRepeat()
+        sleepJob = mainScope.launch {
+            while (true) {
+                val tick = sleepTimer.tick(SystemClock.elapsedRealtime()) ?: break
+                val player = session?.player ?: break
+                if (tick.warn) {
+                    Toast.makeText(
+                        this@PlaybackService, R.string.sleep_warning, Toast.LENGTH_LONG
+                    ).show()
+                }
+                player.volume = tick.volume
+                if (tick.finished) {
+                    player.pause()
+                    player.volume = 1f
+                    publishRepeat()
+                    break
+                }
+                delay(TICK_MS)
+            }
+        }
+    }
+
     /** Whether the song's repeat is the single one, which the player's own mode does not tell. */
     private fun publishRepeat() {
-        session?.setSessionExtras(Bundle().apply { putBoolean(EXTRA_REPEAT_ONCE, repeatOnce.armed) })
+        session?.setSessionExtras(
+            Bundle().apply {
+                putBoolean(EXTRA_REPEAT_ONCE, repeatOnce.armed)
+                putLong(EXTRA_SLEEP_ENDS_AT, sleepTimer.endsAt)
+            }
+        )
     }
 
     private inner class SessionCallback : MediaSession.Callback {
@@ -238,6 +298,7 @@ class PlaybackService : MediaSessionService() {
         ): MediaSession.ConnectionResult {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
                 .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
+                .add(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.accept(
                 commands,
@@ -259,6 +320,10 @@ class PlaybackService : MediaSessionService() {
                     publishRepeat()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
+            }
+            if (customCommand.customAction == COMMAND_SET_SLEEP) {
+                setSleepTimer(args.getInt(ARG_SLEEP_MINUTES, 0))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         }

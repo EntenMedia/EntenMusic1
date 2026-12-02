@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -48,7 +49,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
@@ -58,6 +61,7 @@ import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.playback.PlayerState
 import de.entenmusic.playback.Repeat
+import de.entenmusic.playback.SleepTimer
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
@@ -269,6 +273,14 @@ fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
 
 @Composable
 private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MiniPlayerControls(state, player)
+        SleepControl(state.sleepEndsAt, player::setSleepTimer)
+    }
+}
+
+@Composable
+private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -342,3 +354,68 @@ private fun accountText(state: YouTubeAccountState): String =
         is YouTubeAccountState.Failed ->
             stringResource(R.string.account_failed, state.reason.orEmpty())
     }
+
+private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
+
+/** The moon: sets the sleep timer, and counts down while it runs. */
+@Composable
+private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    val remainingMs by produceState(0L, endsAt) {
+        while (endsAt != 0L) {
+            value = (endsAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+            delay(1_000)
+        }
+        value = 0
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { choosing = true }) {
+            Text(
+                "🌙",
+                color = if (endsAt != 0L) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (endsAt != 0L) {
+            val seconds = remainingMs / 1_000
+            Text(
+                stringResource(R.string.sleep_remaining, seconds / 60, seconds % 60),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (remainingMs in 1..SleepTimer.WARNING_MS) {
+                Text(
+                    stringResource(R.string.sleep_warning),
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        }
+    }
+
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text(stringResource(R.string.sleep_title)) },
+        text = {
+            Column {
+                SLEEP_MINUTES.forEach { minutes ->
+                    TextButton(onClick = {
+                        onSet(minutes)
+                        choosing = false
+                    }) { Text(stringResource(R.string.sleep_minutes, minutes)) }
+                }
+                if (endsAt != 0L) TextButton(onClick = {
+                    onSet(0)
+                    choosing = false
+                }) { Text(stringResource(R.string.sleep_off)) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = { choosing = false }) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}

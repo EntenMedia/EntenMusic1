@@ -56,4 +56,9 @@
     <string name="player_repeat_all">Playlist ⟳</string>
     <string name="player_repeat_once">Song 1×</string>
     <string name="player_repeat_one">Song ∞</string>
+    <string name="sleep_title">Schlaf-Timer</string>
+    <string name="sleep_minutes">%1$d Minuten</string>
+    <string name="sleep_off">Timer ausschalten</string>
+    <string name="sleep_remaining">Schlaf-Timer: %1$d:%2$02d</string>
+    <string name="sleep_warning">Die Musik endet in 3 Minuten.</string>
 </resources>

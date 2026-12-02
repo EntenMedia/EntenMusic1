@@ -60,6 +60,8 @@ data class PlayerState(
     val hasNext: Boolean = false,
     val repeat: Repeat = Repeat.OFF,
     val shuffle: Boolean = false,
+    /** When the sleep timer ends in [android.os.SystemClock.elapsedRealtime], `0` while it is off. */
+    val sleepEndsAt: Long = 0,
     val error: String? = null,
 )
 
@@ -139,6 +141,12 @@ class PlayerConnection(private val context: Context) {
         controller.sendCustomCommand(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY), args)
     }
 
+    /** Sets the sleep timer, `0` minutes turns it off. */
+    fun setSleepTimer(minutes: Int) = run { controller ->
+        val args = Bundle().apply { putInt(ARG_SLEEP_MINUTES, minutes) }
+        controller.sendCustomCommand(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY), args)
+    }
+
     fun toggleShuffle() = run { it.shuffleModeEnabled = !it.shuffleModeEnabled }
 
     fun next() = run { it.seekToNextMediaItem() }
@@ -172,6 +180,7 @@ class PlayerConnection(private val context: Context) {
                 (player as? MediaController)?.sessionExtras?.getBoolean(EXTRA_REPEAT_ONCE) == true,
             ),
             shuffle = player.shuffleModeEnabled,
+            sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
             error = player.playerError?.errorCodeName,
         )
     }
