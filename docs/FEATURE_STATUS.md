@@ -38,7 +38,7 @@ Equalizer, Ausgabegeräte, Texte, Benachrichtigung, Sperrbildschirm, Widgets, Sl
 | Bereich | Stand | Hinweis |
 |---|---|---|
 | Playlists (Abschnitt 9) | Datenbank übernommen, Rest offen | Duplikat-Meldung, Drag-and-drop, KI-Vorschläge offen |
-| AI Ente, Empfehlungen, Statistik (10) | Statistik-Repository übernommen, Rest offen | Vorschläge: Wir haben keinen eigenen Server, siehe unten |
+| AI Ente, Empfehlungen, Statistik (10) | Stufe 1 (Regelmotor, Auto-Playlists, Vorschläge) im Code, in CI getestet, keine Oberfläche; Statistik-Repository übernommen | Stufe 2 und 3 offen, siehe `docs/AI_ENTE.md` |
 | Charts (11) | Offen | Keine freie offizielle Quelle für deutsche Charts, Alternativen prüfen |
 | Webradio (12) | Offen | |
 | Smart Home (13) | Offen | Braucht Server-Komponenten und Zertifizierung |

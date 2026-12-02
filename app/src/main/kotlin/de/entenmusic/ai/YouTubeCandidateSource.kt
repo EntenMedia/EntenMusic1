@@ -1,0 +1,46 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.ai
+
+import me.knighthat.kreate3.provider.youtube.YouTubeItem
+import me.knighthat.kreate3.provider.youtube.YouTubeProvider
+import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
+
+/**
+ * Songs for the AI from YouTube Music, through the signed in session of the user when there is
+ * one. Everything it returns is a real song of YouTube Music.
+ */
+class YouTubeCandidateSource(private val provider: YouTubeProvider) : CandidateSource {
+
+    /** The radio of the seed, which is YouTube Music's own "songs like this". */
+    override suspend fun similarTo(seed: Track, limit: Int): List<Track> =
+        provider.radio(seed.id).items
+            .mapNotNull { it.song.toTrack() }
+            .filter { it.id != seed.id }
+            .take(limit)
+
+    /** The song results for the artist's name, kept to songs that credit the artist. */
+    override suspend fun byArtist(artistName: String, limit: Int): List<Track> {
+        val wanted = normalizeText(artistName)
+        return provider.search(artistName, YouTubeSearchFilter.SONGS).items
+            .filterIsInstance<YouTubeItem.SongItem>()
+            .mapNotNull { it.song.toTrack() }
+            .filter { wanted in it.artistKeys }
+            .take(limit)
+    }
+}
