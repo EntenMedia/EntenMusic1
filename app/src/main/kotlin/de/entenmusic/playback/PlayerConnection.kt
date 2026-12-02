@@ -190,9 +190,10 @@ class PlayerConnection(private val context: Context) {
     }
 }
 
-private fun PlayableSong.toMediaItem(): MediaItem =
+internal fun PlayableSong.toMediaItem(): MediaItem =
     MediaItem.Builder()
         .setMediaId(id)
+        .setUri(songUri(id))
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)

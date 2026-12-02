@@ -119,6 +119,7 @@ class PlaybackService : MediaLibraryService() {
     private var sleepJob: Job? = null
 
     private val library: BrowseLibrary by inject()
+    private val voice: VoiceSearch by inject()
     private var session: MediaLibrarySession? = null
     private lateinit var picker: StreamPicker
 
@@ -440,6 +441,22 @@ class PlaybackService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long,
         ): ListenableFuture<MediaItemsWithStartPosition> {
+            // A voice request ("play … on EntenMusic") carries what was said instead of a song
+            val query = mediaItems.singleOrNull()?.requestMetadata?.searchQuery
+            if (query != null) return answer {
+                val songs = if (query.isBlank()) emptyList() else voice.find(query)
+                if (songs.isEmpty()) {
+                    // Nothing was said or found: the songs played last, when there are any
+                    val recent = library.children(BrowseNode.Recent.id).orEmpty()
+                        .mapNotNull { library.queue(it.mediaId) }
+                    val first = recent.firstOrNull()
+                        ?: throw IllegalArgumentException("Nothing to play for \"$query\"")
+                    MediaItemsWithStartPosition(first.first, first.second, C.TIME_UNSET)
+                } else {
+                    MediaItemsWithStartPosition(songs.map { it.toMediaItem() }, 0, C.TIME_UNSET)
+                }
+            }
+
             val tapped = mediaItems.singleOrNull()?.mediaId
             if (tapped == null || BrowseNode.parse(tapped) !is BrowseNode.Song)
                 return super.onSetMediaItems(

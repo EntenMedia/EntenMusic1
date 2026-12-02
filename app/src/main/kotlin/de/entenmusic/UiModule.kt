@@ -28,6 +28,7 @@ import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.playback.BrowseLibrary
 import de.entenmusic.playback.PlayRecorder
+import de.entenmusic.playback.VoiceSearch
 import de.entenmusic.playback.PlayerConnection
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -51,6 +52,7 @@ val uiModule = module {
         )
     }
     single { SongStore(get(), get()) }
+    single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }

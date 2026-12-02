@@ -19,7 +19,10 @@ package de.entenmusic
 
 import android.Manifest
 import android.os.Build
+import android.app.SearchManager
+import android.content.Intent
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -36,6 +39,9 @@ import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.ui.EntenTheme
 import de.entenmusic.ui.StatusScreen
+import androidx.lifecycle.lifecycleScope
+import de.entenmusic.playback.VoiceSearch
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
@@ -44,10 +50,32 @@ private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST }
 class MainActivity : ComponentActivity() {
 
     private val player: PlayerConnection by inject()
+    private val voice: VoiceSearch by inject()
 
     /** Without the permission the player still plays, only its notification is not shown. */
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** The Assistant's "play … on EntenMusic": searches and plays what was asked for. */
+    private fun playFromSearch(intent: Intent?) {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
+        val query = intent.getStringExtra(SearchManager.QUERY)?.takeIf { it.isNotBlank() } ?: return
+        lifecycleScope.launch {
+            val songs = try {
+                voice.find(query)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            player.play(songs, 0)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        playFromSearch(intent)
+    }
 
     override fun onStart() {
         super.onStart()
@@ -62,6 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) playFromSearch(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
