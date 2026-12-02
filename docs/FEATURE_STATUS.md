@@ -78,6 +78,28 @@ MP3 oder AAC). HLS-Sender (`.m3u8`-Streams mit Segmenten) sind nicht eingebaut, 
 HLS-Modul. Eine Senderliste durchsuchen (Radio-Verzeichnis) gibt es nicht, Sender kommen nur aus
 Listen, die der Nutzer lädt. Titelanzeigen kommen, soweit der Sender sie mitschickt.
 
+### Charts und Spotify-Import
+
+Umgesetzt (kompiliert, Parser- und Abgleich-Tests laufen in CI, **nicht mit den echten Diensten
+getestet**):
+- **Charts:** Top 50 je Land (DE, AT, CH, US, GB, FR, ES, IT, NL) aus Apples freiem Chart-Feed
+  (`rss.applemarketingtools.com`, ohne Konto und Schlüssel). Ein Tipp sucht den Song auf YouTube
+  Music und spielt ihn, „Als Playlist speichern“ legt eine neue Playlist an. Das ist die Rangliste
+  des Apple-Stores, nicht von YouTube Music. Das Feed-Format ist nach Apples Dokumentation gebaut,
+  die Antwort des Dienstes selbst konnte ich in dieser Umgebung nicht abrufen.
+- **Abgleich:** `TrackMatcher` nimmt einen Song nur, wenn der Titel gleich ist (ohne „(feat. X)“ und
+  „- Remastered 2011“) und ein Künstler passt. „(Live)“ oder „(Remix)“ sind andere Songs. Längen, die
+  über 30 Sekunden auseinanderliegen, schließen aus. Was nicht passt, wird als „nicht gefunden“ gemeldet.
+- **Spotify-Import aus Dateien:** der Datenexport von Spotify (`Playlist1.json`), Antworten der
+  Spotify-Web-API und CSV-Listen (z. B. Exportify). Mehrere Dateien und Playlists, Auswahl, Fortschritt,
+  Liste der nicht gefundenen Titel. Es entsteht immer eine neue Playlist.
+
+Nicht gebaut: die direkte Anmeldung bei Spotify (OAuth). Sie bräuchte eine eigene Spotify-Entwickler-App
+mit Client-ID des Nutzers, und Spotify beschränkt Apps im Entwicklermodus (wenige Nutzer, eingeschränkter
+Zugriff auf Playlist-Inhalte), ein Lauf ohne Test wäre nur ein Versprechen. Der Weg über den Datenexport
+braucht kein Konto in der App. Das Format von Spotifys Export ist aus meinem Wissen gebaut, nicht an einer
+echten Datei geprüft: Wenn eine Datei nicht erkannt wird, bitte melden.
+
 ## Weitere Bereiche
 
 | Bereich | Stand | Hinweis |
