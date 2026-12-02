@@ -66,6 +66,18 @@ Grenzen:
   Arbeit im Schritt „Oberfläche“.
 - Google Home und Alexa sind nicht begonnen.
 
+### Webradio
+
+Umgesetzt (kompiliert, Parser-Tests laufen in CI, **nicht mit echten Sendern getestet**): Senderlisten
+im Format M3U/M3U8 und PLS per Adresse, aus einer Datei oder ein einzelner Stream von Hand; Sender
+werden lokal gespeichert, ein Tipp spielt die Senderliste ab diesem Sender. Radio wird nie in den
+Verlauf und damit nie in die Musikstatistik geschrieben.
+
+Grenzen: Gespielt werden Streams, die ExoPlayer direkt lesen kann (typisch Icecast/Shoutcast mit
+MP3 oder AAC). HLS-Sender (`.m3u8`-Streams mit Segmenten) sind nicht eingebaut, dafür fehlt das
+HLS-Modul. Eine Senderliste durchsuchen (Radio-Verzeichnis) gibt es nicht, Sender kommen nur aus
+Listen, die der Nutzer lädt. Titelanzeigen kommen, soweit der Sender sie mitschickt.
+
 ## Weitere Bereiche
 
 | Bereich | Stand | Hinweis |
