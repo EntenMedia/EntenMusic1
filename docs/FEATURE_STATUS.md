@@ -44,9 +44,27 @@ Offen:
 - **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
-- Ausgabegeräte, Texte (Lyrics), Widgets, Android Auto (Browse-Baum), Datensparmodus.
+- Ausgabegeräte, Texte (Lyrics), Widgets, Datensparmodus.
 - Der Equalizer kennt nur Presets, keine einzelnen Bänder. Ein Gerät kann Effekte ablehnen, dann
   spielt die Musik ohne sie.
+
+### Android Auto, Android TV, Sprache
+
+Umgesetzt (kompiliert und lint-geprüft in CI, **nicht in einem Auto, auf einem TV oder mit dem Assistant getestet**):
+- Der Dienst ist eine `MediaLibraryService`. Android Auto und andere Apps sehen die Ordner
+  „Playlists“ und „Zuletzt gespielt“. Ein Tipp auf einen Song stellt die ganze Liste ab diesem Song
+  in die Warteschlange.
+- Sprachbefehl „Spiele … auf EntenMusic“ (Assistant über die Activity, Auto über den Dienst):
+  YouTube-Music-Suche, bis zu 10 Songs. Ohne Suchbegriff die zuletzt gespielten.
+- Android TV: Launcher-Eintrag mit Banner, kein Touchscreen vorausgesetzt.
+
+Grenzen:
+- Der Auto-Baum zeigt nur Songs, die in der Datenbank stehen (in Playlists oder schon gespielt),
+  keine Suche und kein YouTube-Music-Konto-Katalog. Cover fehlen im Auto, es zeigt nur `content://`-Bilder.
+- Die Oberfläche ist für ein Handy gebaut. Auf dem TV ist sie mit der Fernbedienung nicht optimiert
+  (keine Großbild-Oberfläche), die YouTube-Anmeldung im WebView ist dort kaum bedienbar. Beides ist
+  Arbeit im Schritt „Oberfläche“.
+- Google Home und Alexa sind nicht begonnen.
 
 ## Weitere Bereiche
 
