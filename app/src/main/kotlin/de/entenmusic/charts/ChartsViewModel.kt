@@ -32,7 +32,9 @@ import me.knighthat.kreate3.database.model.UserPlaylist
 import me.knighthat.kreate3.database.repository.PlaylistRepository
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.model.Origin
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** What the chart screen shows. */
 data class ChartsState(
@@ -111,7 +113,7 @@ class ChartsViewModel(
 
         viewModelScope.launch {
             try {
-                val name = "Charts ${current.country.code.uppercase()} ${LocalDate.now()}"
+                val name = "Charts ${current.country.code.uppercase()} ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"
                 _state.value = _state.value.copy(saving = 0 to current.entries.size)
                 val result = resolver.resolveAll(current.entries.map { it.wanted() }) { done, total ->
                     _state.value = _state.value.copy(saving = done to total)

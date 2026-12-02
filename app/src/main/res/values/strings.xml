@@ -88,8 +88,14 @@
     <string name="charts_loading">Lade Charts …</string>
     <string name="charts_failed">Charts nicht verfügbar: %1$s</string>
     <string name="charts_save">Als Playlist speichern</string>
-    <string name="charts_saving">Suche Songs auf YouTube Music: %1$d von %2$d</string>
-    <string name="charts_saved">„%1$s“ gespeichert: %2$d von %3$d Songs gefunden.</string>
+    <plurals name="charts_saving">
+        <item quantity="one">Suche Songs auf YouTube Music: %1$d von %2$d</item>
+        <item quantity="other">Suche Songs auf YouTube Music: %1$d von %2$d</item>
+    </plurals>
+    <plurals name="charts_saved">
+        <item quantity="one">„%1$s“ gespeichert: %2$d von %3$d Song gefunden.</item>
+        <item quantity="other">„%1$s“ gespeichert: %2$d von %3$d Songs gefunden.</item>
+    </plurals>
     <string name="charts_missing">Nicht gefunden: %1$s.</string>
     <string name="charts_not_found">„%1$s“ von %2$s ist auf YouTube Music nicht eindeutig zu finden.</string>
 </resources>

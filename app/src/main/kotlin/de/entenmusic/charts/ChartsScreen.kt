@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,7 +85,7 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
 
             state.notice?.let { NoticeText(it, viewModel::noticeShown) }
             state.saving?.let { (done, total) ->
-                Text(stringResource(R.string.charts_saving, done, total))
+                Text(pluralStringResource(R.plurals.charts_saving, total, done, total))
             }
             if (state.entries.isNotEmpty()) {
                 OutlinedButton(enabled = state.saving == null, onClick = viewModel::saveAsPlaylist) {
@@ -133,7 +134,9 @@ private fun NoticeText(notice: Notice, onShown: () -> Unit) {
         is Notice.NotFound -> stringResource(R.string.charts_not_found, notice.entry.title, notice.entry.artist)
         is Notice.Failed -> stringResource(R.string.charts_failed, notice.reason.orEmpty())
         is Notice.Saved -> {
-            val base = stringResource(R.string.charts_saved, notice.name, notice.found, notice.total)
+            val base = pluralStringResource(
+                R.plurals.charts_saved, notice.total, notice.name, notice.found, notice.total
+            )
             if (notice.missing.isEmpty()) base
             else base + " " + stringResource(R.string.charts_missing, notice.missing.joinToString(", "))
         }
