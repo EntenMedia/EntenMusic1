@@ -28,6 +28,7 @@ import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
 import de.entenmusic.charts.ChartsViewModel
+import de.entenmusic.importing.ImportViewModel
 import de.entenmusic.importing.TrackResolver
 import de.entenmusic.playback.BrowseLibrary
 import de.entenmusic.radio.RadioStore
@@ -60,6 +61,7 @@ val uiModule = module {
     viewModelOf(::RadioViewModel)
     single { SongStore(get(), get()) }
     single { TrackResolver(get(), get()) }
+    viewModelOf(::ImportViewModel)
     single { ChartsRepository(get()) }
     viewModelOf(::ChartsViewModel)
     single { VoiceSearch(get(), get()) }

@@ -1,0 +1,174 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.importing
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.entenmusic.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.androidx.compose.koinViewModel
+import java.io.Reader
+
+private const val MAX_FILE_CHARS = 20_000_000
+
+/** Playlist import from files: Spotify's data export, web API answers and CSV lists. */
+@Composable
+fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { uri ->
+            scope.launch {
+                val name = displayName(context, uri)
+                val text = withContext(Dispatchers.IO) { readText(context, uri) }
+                if (text == null) viewModel.fileUnreadable(name) else viewModel.addFile(text, name)
+            }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        LazyColumn(
+            modifier = Modifier
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    Text(
+                        stringResource(R.string.import_title),
+                        modifier = Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+            }
+            item { Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = state.working == null, onClick = { picker.launch(arrayOf("*/*")) }) {
+                        Text(stringResource(R.string.import_pick_files))
+                    }
+                    if (state.choices.isNotEmpty()) OutlinedButton(
+                        enabled = state.working == null,
+                        onClick = viewModel::clear,
+                    ) { Text(stringResource(R.string.import_clear)) }
+                }
+            }
+            state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+
+            itemsIndexed(state.choices) { index, choice ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = state.working == null) { viewModel.toggle(index) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = choice.selected,
+                        enabled = state.working == null,
+                        onCheckedChange = { viewModel.toggle(index) },
+                    )
+                    Text(
+                        stringResource(R.string.import_choice, choice.playlist.name, choice.playlist.tracks.size),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (state.choices.any { it.selected }) item {
+                Button(enabled = state.working == null, onClick = viewModel::import) {
+                    Text(stringResource(R.string.import_start))
+                }
+            }
+            state.working?.let { (name, done, total) ->
+                item { Text(pluralStringResource(R.plurals.import_working, total, name, done, total)) }
+            }
+            items(state.reports) { report ->
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.import_report, report.name, report.found, report.total),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (report.missing.isNotEmpty()) Text(
+                    stringResource(R.string.import_missing, report.missing.joinToString("\n")),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+private fun displayName(context: Context, uri: Uri): String =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        ?: uri.lastPathSegment
+        ?: "Datei"
+
+/** The text of the file, `null` when it can't be read or is over the limit. */
+private fun readText(context: Context, uri: Uri): String? =
+    try {
+        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { readCapped(it) }
+    } catch (_: Exception) {
+        null
+    }
+
+private fun readCapped(reader: Reader): String? {
+    val builder = StringBuilder()
+    val buffer = CharArray(8192)
+    while (true) {
+        val read = reader.read(buffer)
+        if (read < 0) return builder.toString()
+        builder.append(buffer, 0, read)
+        if (builder.length > MAX_FILE_CHARS) return null
+    }
+}

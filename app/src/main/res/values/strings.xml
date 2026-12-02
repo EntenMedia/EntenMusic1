@@ -98,4 +98,16 @@
     </plurals>
     <string name="charts_missing">Nicht gefunden: %1$s.</string>
     <string name="charts_not_found">„%1$s“ von %2$s ist auf YouTube Music nicht eindeutig zu finden.</string>
+    <string name="import_title">Spotify-Import</string>
+    <string name="import_help">Wähle Dateien mit deinen Playlists: den Datenexport von Spotify (Playlist1.json, bei Spotify unter Kontodaten anfordern) oder CSV-Listen, z. B. von Exportify. Jeder Song wird nach Titel und Künstler auf YouTube Music gesucht. Was nicht eindeutig passt, wird als „nicht gefunden“ gemeldet und nicht geraten.</string>
+    <string name="import_pick_files">Dateien wählen</string>
+    <string name="import_clear">Leeren</string>
+    <string name="import_start">Importieren</string>
+    <string name="import_choice">%1$s (%2$d Titel)</string>
+    <plurals name="import_working">
+        <item quantity="one">Suche „%1$s“: %2$d von %3$d</item>
+        <item quantity="other">Suche „%1$s“: %2$d von %3$d</item>
+    </plurals>
+    <string name="import_report">„%1$s“: %2$d von %3$d gefunden</string>
+    <string name="import_missing">Nicht gefunden:\n%1$s</string>
 </resources>
