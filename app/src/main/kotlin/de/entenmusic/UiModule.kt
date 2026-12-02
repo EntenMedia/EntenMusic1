@@ -18,6 +18,7 @@
 package de.entenmusic
 
 import de.entenmusic.account.YouTubeAccountViewModel
+import de.entenmusic.R
 import de.entenmusic.ai.ListeningSource
 import de.entenmusic.ai.PlaylistSuggester
 import de.entenmusic.ai.YouTubeCandidateSource
@@ -25,6 +26,7 @@ import de.entenmusic.audio.AudioSettings
 import de.entenmusic.library.PlaylistDetailViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
+import de.entenmusic.playback.BrowseLibrary
 import de.entenmusic.playback.PlayRecorder
 import de.entenmusic.playback.PlayerConnection
 import org.koin.android.ext.koin.androidContext
@@ -39,6 +41,15 @@ val uiModule = module {
 
     single { AudioSettings(androidContext()) }
     single { PlayRecorder(get(), get()) }
+    single {
+        BrowseLibrary(
+            get(), get(), get(),
+            BrowseLibrary.BrowseStrings(
+                playlists = androidContext().getString(R.string.playlists_title),
+                recent = androidContext().getString(R.string.browse_recent),
+            ),
+        )
+    }
     single { SongStore(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }

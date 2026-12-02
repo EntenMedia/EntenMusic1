@@ -33,17 +33,24 @@ import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
-import androidx.media3.session.MediaSessionService
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.SettableFuture
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.Toast
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -96,7 +103,7 @@ internal fun songUri(songId: String): Uri =
  * background.
  */
 @OptIn(UnstableApi::class)
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     private val youTube: YouTubeProvider by inject()
     private val recorder: PlayRecorder by inject()
@@ -111,7 +118,8 @@ class PlaybackService : MediaSessionService() {
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sleepJob: Job? = null
 
-    private var session: MediaSession? = null
+    private val library: BrowseLibrary by inject()
+    private var session: MediaLibrarySession? = null
     private lateinit var picker: StreamPicker
 
     /** The song whose refused address was asked again once, so a second refusal moves on. */
@@ -131,10 +139,11 @@ class PlaybackService : MediaSessionService() {
         player.addListener(SoundWatcher())
         effects.attach(player.audioSessionId)
         audioSettings.state.onEach { applySound() }.launchIn(mainScope)
-        session = MediaSession.Builder(this, player).setCallback(SessionCallback()).build()
+        session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+        session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = session?.player
@@ -294,6 +303,23 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Runs [block] in the service's scope, for the answers of the library that read the database. */
+    private fun <T> answer(block: suspend () -> T): ListenableFuture<T> {
+        val future = SettableFuture.create<T>()
+        mainScope.launch {
+            try {
+                future.set(block())
+            } catch (e: CancellationException) {
+                future.cancel(false)
+                throw e
+            } catch (e: Exception) {
+                Logger.w(e, "Library") { "Library request failed" }
+                future.setException(e)
+            }
+        }
+        return future
+    }
+
     /** Starts the sleep timer for [minutes], turns it off for `0`. */
     private fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
@@ -337,13 +363,13 @@ class PlaybackService : MediaSessionService() {
         )
     }
 
-    private inner class SessionCallback : MediaSession.Callback {
+    private inner class SessionCallback : MediaLibrarySession.Callback {
 
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
-            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
                 .add(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY))
                 .build()
@@ -373,6 +399,58 @@ class PlaybackService : MediaSessionService() {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+        }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(library.root(), params))
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = answer {
+            library.item(mediaId)?.let { LibraryResult.ofItem(it, null) }
+                ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer {
+            val children = library.children(parentId)
+                ?: return@answer LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+            val from = (page * pageSize).coerceAtMost(children.size)
+            val to = (from + pageSize).coerceAtMost(children.size)
+            LibraryResult.ofItemList(ImmutableList.copyOf(children.subList(from, to)), params)
+        }
+
+        /** A tap on a song of a list queues the whole list from there, what Auto expects. */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            val tapped = mediaItems.singleOrNull()?.mediaId
+            if (tapped == null || BrowseNode.parse(tapped) !is BrowseNode.Song)
+                return super.onSetMediaItems(
+                    mediaSession, controller, mediaItems, startIndex, startPositionMs
+                )
+
+            return answer {
+                val queue = library.queue(tapped)
+                    ?: throw IllegalArgumentException("$tapped is not in the library")
+                MediaItemsWithStartPosition(queue.first, queue.second, C.TIME_UNSET)
+            }
         }
 
         /** Items come in without an address, they get the one the player resolves later. */
