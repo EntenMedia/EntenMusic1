@@ -38,13 +38,21 @@ Das Kreate-Provider-Modul erwartet im Koin-Container (siehe `CoreModule.kt`, `Ne
 2. `OkHttpClient`, `Json`, `HttpClientFactory`, `HttpClient`
 3. einen `ActiveUser` (hier `ProfileUserSync`: Profil und Datenbank-Nutzer teilen sich eine ID)
 
-## Noch nicht übernommen (Schritt 3)
+## Anmeldung (Schritt 3, portiert)
 
-Aus der Kreate-`app` fehlen noch die Oberflächen, die auf dem Modul aufsetzen, vor allem die
-**YouTube-Anmeldung** (`YouTubeSignInScreen`, WebView), die Kanalauswahl, die
-Playlist-Bearbeitung und die Bibliotheksansichten. Das Modul selbst kann Konten lesen
-(`YouTubeAccountStore`), aber ein Konto anlegen lässt sich erst, wenn die Anmeldeseite portiert
-ist. Das ist der nächste Schritt.
+`YouTubeAccountViewModel`, `YouTubeSignInScreen` und `YouTubeChannelPicker` stammen aus Kreate
+(Paket `de.entenmusic.account`). Die Anmeldung läuft auf Googles Seite in einem WebView, die App
+sieht das Passwort nie. Nach dem Login liest sie die Cookies, speichert sie über `Secrets`
+(verschlüsselt) und löscht die Daten des WebViews. Danach schaltet die App das Konto ein, denn
+`YOUTUBE_ACCOUNT_ENABLED` ist standardmäßig aus.
+
+Anders als in Kreate:
+- Der Umweg der Anmeldeseite über einen eingestellten Proxy fehlt, weil es in EntenMusic noch
+  keine Proxy-Einstellungen gibt. Das muss nachgezogen werden, bevor Proxys einstellbar sind.
+- Keine Sync-Schalter für die Bibliothek in der Kontoseite, die Bibliothek kommt mit ihrer Oberfläche.
+- Die Kanalauswahl zeigt keine Profilbilder (noch kein Bildlader in der App).
+
+Noch offen aus Kreates `app`: Bibliotheksansichten, Playlist-Bearbeitung, Wiedergabe.
 
 ## Zu beachten
 

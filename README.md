@@ -3,8 +3,8 @@
 Android-Musik-App mit YouTube- und YouTube-Music-Anbindung auf Basis des Kreate-Moduls.
 Geplant für Smartphone, Tablet, Android TV, Google TV und Android Auto.
 
-**Stand: Schritt 1 und 2 (Gerüst und Modulübernahme) sind im Quellcode da, aber noch nie
-gebaut.** Siehe `docs/FEATURE_STATUS.md` für den ehrlichen Stand jeder Funktion.
+**Stand: Gerüst, Kreate-Module, AI-Ente-Regelmotor (Stufe 1) und YouTube-Anmeldung bauen und
+testen in GitHub Actions grün, aber nichts davon lief bisher auf einem Gerät.** Siehe `docs/FEATURE_STATUS.md` für den ehrlichen Stand jeder Funktion.
 
 ## Bauen
 

@@ -22,8 +22,8 @@ Nichts davon ist als „fertig" zu verstehen, bevor die CI grün ist und ein Ger
 |---|---|
 | Suche (Songs, Alben, Künstler) | Übernommen, im Statusbildschirm angebunden |
 | Playlists, Künstler, Alben, Songdetails | Übernommen (Provider), keine Oberfläche |
-| Konten lesen, Mehrfachprofile, Secrets | Übernommen (`YouTubeAccountStore`, `ProfileManager`) |
-| **Anmeldung** (WebView) | **Offen, nächster Schritt**, ohne sie kein Konto |
+| Konten lesen, Mehrfachprofile, Secrets | Übernommen (`YouTubeAccountStore`, `ProfileManager`). Ein Profil hat eine YouTube-Sitzung, mehrere Konten laufen über mehrere Profile. Es gibt noch keine Oberfläche zum Wechseln des Profils |
+| **Anmeldung** (WebView), Kontoseite, Kanalwahl, Abmelden | Aus Kreate portiert, kompiliert in CI. **Auf einem Gerät nicht getestet**: ob Google die Anmeldung im WebView zulässt und die Sitzung erkannt wird, zeigt erst ein Test |
 | Bibliothek des Kontos (Playlists, Gespeichert, Verlauf) | Übernommen (`YouTubeLibrary`), keine Oberfläche |
 | Streams, Wiedergabe-URLs | Übernommen, braucht PO-Token, siehe `KREATE_INTEGRATION.md` |
 | Videosuche, Shorts | Prüfen, bisher nicht belegt |
