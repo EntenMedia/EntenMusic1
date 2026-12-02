@@ -24,15 +24,20 @@ import org.junit.Test
 class RepeatTest {
 
     @Test
-    fun `a tap goes off, whole playlist, one song, off`() {
+    fun `a tap goes off, whole playlist, song once, song endless, off`() {
         assertEquals(Repeat.ALL, Repeat.OFF.next())
-        assertEquals(Repeat.ONE, Repeat.ALL.next())
+        assertEquals(Repeat.ONCE, Repeat.ALL.next())
+        assertEquals(Repeat.ONE, Repeat.ONCE.next())
         assertEquals(Repeat.OFF, Repeat.ONE.next())
     }
 
     @Test
     fun `the player's modes map back and forth`() {
-        Repeat.entries.forEach { assertEquals(it, Repeat.of(it.playerMode)) }
+        assertEquals(Repeat.OFF, Repeat.of(Repeat.OFF.playerMode))
+        assertEquals(Repeat.ALL, Repeat.of(Repeat.ALL.playerMode))
+        assertEquals(Repeat.ONE, Repeat.of(Repeat.ONE.playerMode))
+        assertEquals(Repeat.ONCE, Repeat.of(Repeat.ONE.playerMode, once = true))
+        assertEquals(Repeat.OFF, Repeat.of(Repeat.OFF.playerMode, once = true))
         assertEquals(Repeat.OFF, Repeat.of(Player.REPEAT_MODE_OFF))
         assertEquals(Repeat.OFF, Repeat.of(99))
     }

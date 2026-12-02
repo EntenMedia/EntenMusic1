@@ -305,6 +305,7 @@ private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
                         when (state.repeat) {
                             Repeat.OFF -> R.string.player_repeat_off
                             Repeat.ALL -> R.string.player_repeat_all
+                            Repeat.ONCE -> R.string.player_repeat_once
                             Repeat.ONE -> R.string.player_repeat_one
                         }
                     ),

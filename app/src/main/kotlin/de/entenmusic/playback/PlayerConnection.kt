@@ -20,12 +20,14 @@ package de.entenmusic.playback
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.ListenableFuture
@@ -79,11 +81,15 @@ class PlayerConnection(private val context: Context) {
         override fun onEvents(player: Player, events: Player.Events) = publish(player)
     }
 
+    private val controllerListener = object : MediaController.Listener {
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) = publish(controller)
+    }
+
     fun connect() {
         if (future != null) return
 
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val connecting = MediaController.Builder(context, token).buildAsync()
+        val connecting = MediaController.Builder(context, token).setListener(controllerListener).buildAsync()
         future = connecting
         connecting.addListener({
             val connected = try {
@@ -124,8 +130,14 @@ class PlayerConnection(private val context: Context) {
 
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
-    /** Off, whole playlist, one song endlessly, see [Repeat]. */
-    fun cycleRepeat() = run { it.repeatMode = Repeat.of(it.repeatMode).next().playerMode }
+    /** Off, whole playlist, the song once more, the song endlessly, see [Repeat]. */
+    fun cycleRepeat() = run { controller ->
+        val once = controller.sessionExtras.getBoolean(EXTRA_REPEAT_ONCE)
+        val next = Repeat.of(controller.repeatMode, once).next()
+        // The service sets it, it alone knows the single repeat
+        val args = Bundle().apply { putInt(ARG_REPEAT, next.ordinal) }
+        controller.sendCustomCommand(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY), args)
+    }
 
     fun toggleShuffle() = run { it.shuffleModeEnabled = !it.shuffleModeEnabled }
 
@@ -155,7 +167,10 @@ class PlayerConnection(private val context: Context) {
             isBuffering = state == Player.STATE_BUFFERING,
             hasPrevious = player.hasPreviousMediaItem(),
             hasNext = player.hasNextMediaItem(),
-            repeat = Repeat.of(player.repeatMode),
+            repeat = Repeat.of(
+                player.repeatMode,
+                (player as? MediaController)?.sessionExtras?.getBoolean(EXTRA_REPEAT_ONCE) == true,
+            ),
             shuffle = player.shuffleModeEnabled,
             error = player.playerError?.errorCodeName,
         )

@@ -54,5 +54,6 @@
     <string name="player_shuffle">Zufall</string>
     <string name="player_repeat_off">Wdh. aus</string>
     <string name="player_repeat_all">Playlist ⟳</string>
+    <string name="player_repeat_once">Song 1×</string>
     <string name="player_repeat_one">Song ∞</string>
 </resources>

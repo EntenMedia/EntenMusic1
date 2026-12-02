@@ -20,18 +20,30 @@ package de.entenmusic.playback
 import androidx.media3.common.Player
 
 /**
- * How the queue repeats. [ALL] plays the whole queue (the playlist) again from the start after its
- * last song, [ONE] plays the current song over and over until the user changes it.
+ * How the queue repeats.
+ *
+ * - [ALL] plays the whole queue (the playlist) again from the start after its last song.
+ * - [ONCE] plays the current song one more time, then goes back to [OFF].
+ * - [ONE] plays the current song over and over until the user changes it.
+ *
+ * [ONCE] has no mode of the player's own, it runs as [Player.REPEAT_MODE_ONE] until the song has
+ * come round once, see [RepeatOnce].
  */
 enum class Repeat(val playerMode: Int) {
     OFF(Player.REPEAT_MODE_OFF),
     ALL(Player.REPEAT_MODE_ALL),
+    ONCE(Player.REPEAT_MODE_ONE),
     ONE(Player.REPEAT_MODE_ONE);
 
-    /** The mode a tap on the repeat button switches to: off, whole playlist, one song, off. */
+    /** The mode a tap on the repeat button switches to: off, playlist, song once, song endless. */
     fun next(): Repeat = entries[(ordinal + 1) % entries.size]
 
     companion object {
-        fun of(playerMode: Int): Repeat = entries.firstOrNull { it.playerMode == playerMode } ?: OFF
+        /** The mode the player is in, [once] says whether its song repeat is the single one. */
+        fun of(playerMode: Int, once: Boolean = false): Repeat = when {
+            playerMode == Player.REPEAT_MODE_ONE -> if (once) ONCE else ONE
+            playerMode == Player.REPEAT_MODE_ALL -> ALL
+            else -> OFF
+        }
     }
 }

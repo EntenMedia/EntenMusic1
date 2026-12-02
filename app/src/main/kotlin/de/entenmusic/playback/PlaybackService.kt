@@ -34,7 +34,10 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import androidx.media3.session.MediaSessionService
+import android.os.Bundle
 import android.os.SystemClock
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
@@ -47,6 +50,13 @@ import org.koin.android.ext.android.inject
 
 private const val SCHEME = "entenmusic"
 private const val HOST_YOUTUBE = "youtube"
+
+/** The command of the controllers to set the repeat, [ARG_REPEAT] is the ordinal of a [Repeat]. */
+internal const val COMMAND_SET_REPEAT = "de.entenmusic.SET_REPEAT"
+internal const val ARG_REPEAT = "repeat"
+
+/** The session extra that says the song's repeat is the single one. */
+internal const val EXTRA_REPEAT_ONCE = "repeat_once"
 
 /** How much of a song the player loads before it checks whether to go on, see [buildPlayer]. */
 private const val CHECK_INTERVAL_BYTES = 128 * 1024
@@ -67,6 +77,7 @@ class PlaybackService : MediaSessionService() {
     private val youTube: YouTubeProvider by inject()
     private val recorder: PlayRecorder by inject()
     private val timer = PlayTimer()
+    private val repeatOnce = RepeatOnce()
 
     private var session: MediaSession? = null
     private lateinit var picker: StreamPicker
@@ -84,7 +95,8 @@ class PlaybackService : MediaSessionService() {
         val player = buildPlayer()
         player.addListener(ErrorHandler(player))
         player.addListener(PlayCounter())
-        session = MediaSession.Builder(this, player).setCallback(SessionCallback).build()
+        player.addListener(RepeatWatcher())
+        session = MediaSession.Builder(this, player).setCallback(SessionCallback()).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -195,7 +207,59 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private object SessionCallback : MediaSession.Callback {
+    /** Ends the single repeat of a song, see [RepeatOnce], and tells the controllers about it. */
+    private inner class RepeatWatcher : Player.Listener {
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (repeatOnce.transitioned()) {
+                session?.player?.repeatMode = Player.REPEAT_MODE_OFF
+                publishRepeat()
+            }
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            // Set from outside (a headset, Android Auto) rather than by the command below
+            repeatOnce.playerModeChanged(repeatMode)
+            publishRepeat()
+        }
+    }
+
+    /** Whether the song's repeat is the single one, which the player's own mode does not tell. */
+    private fun publishRepeat() {
+        session?.setSessionExtras(Bundle().apply { putBoolean(EXTRA_REPEAT_ONCE, repeatOnce.armed) })
+    }
+
+    private inner class SessionCallback : MediaSession.Callback {
+
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == COMMAND_SET_REPEAT) {
+                val repeat = Repeat.entries.getOrNull(args.getInt(ARG_REPEAT, -1))
+                if (repeat != null) {
+                    repeatOnce.chosen(repeat)
+                    session.player.repeatMode = repeat.playerMode
+                    publishRepeat()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+        }
 
         /** Items come in without an address, they get the one the player resolves later. */
         override fun onAddMediaItems(
