@@ -90,7 +90,11 @@ private sealed interface SearchState {
  * screen in step 6.
  */
 @Composable
-fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
+fun StatusScreen(
+    onOpenAccount: () -> Unit,
+    onOpenPlaylists: () -> Unit,
+    onOpenRadio: () -> Unit,
+) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
     val player = koinInject<PlayerConnection>()
@@ -131,6 +135,9 @@ fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
                 }
                 OutlinedButton(onClick = onOpenPlaylists) {
                     Text(stringResource(R.string.playlists_open))
+                }
+                OutlinedButton(onClick = onOpenRadio) {
+                    Text(stringResource(R.string.radio_title))
                 }
             }
             notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }

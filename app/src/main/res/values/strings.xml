@@ -65,4 +65,19 @@
     <string name="sound_loudness">Lautstärke angleichen</string>
     <string name="sound_equalizer">Equalizer</string>
     <string name="browse_recent">Zuletzt gespielt</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_address">Adresse (Senderliste oder Stream)</string>
+    <string name="radio_name_optional">Name (nur für einen einzelnen Sender)</string>
+    <string name="radio_import_list">Liste laden</string>
+    <string name="radio_add_station">Sender hinzufügen</string>
+    <string name="radio_import_file">Datei wählen</string>
+    <string name="radio_empty">Noch kein Sender. Lade eine M3U- oder PLS-Liste oder füge einen Stream hinzu.</string>
+    <string name="radio_nothing_found">Keine Sender gefunden.</string>
+    <string name="radio_not_an_address">Das ist keine http- oder https-Adresse.</string>
+    <string name="radio_too_big">Die Liste ist größer als 1 MB und wird nicht gelesen.</string>
+    <string name="radio_failed">Laden fehlgeschlagen: %1$s</string>
+    <plurals name="radio_added">
+        <item quantity="one">%1$d Sender hinzugefügt.</item>
+        <item quantity="other">%1$d Sender hinzugefügt.</item>
+    </plurals>
 </resources>

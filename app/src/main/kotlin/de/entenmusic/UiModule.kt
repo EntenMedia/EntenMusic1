@@ -27,6 +27,8 @@ import de.entenmusic.library.PlaylistDetailViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.playback.BrowseLibrary
+import de.entenmusic.radio.RadioStore
+import de.entenmusic.radio.RadioViewModel
 import de.entenmusic.playback.PlayRecorder
 import de.entenmusic.playback.VoiceSearch
 import de.entenmusic.playback.PlayerConnection
@@ -51,6 +53,8 @@ val uiModule = module {
             ),
         )
     }
+    single { RadioStore(androidContext()) }
+    viewModelOf(::RadioViewModel)
     single { SongStore(get(), get()) }
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }

@@ -41,6 +41,8 @@ data class PlayableSong(
     val title: String,
     val artists: List<String>,
     val artwork: Uri? = null,
+    /** Where it plays from, `null` for a YouTube song, whose address is asked for when it plays. */
+    val uri: Uri? = null,
 )
 
 /**
@@ -193,7 +195,7 @@ class PlayerConnection(private val context: Context) {
 internal fun PlayableSong.toMediaItem(): MediaItem =
     MediaItem.Builder()
         .setMediaId(id)
-        .setUri(songUri(id))
+        .setUri(uri ?: songUri(id))
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
