@@ -30,13 +30,23 @@ Nichts davon ist als „fertig" zu verstehen, bevor die CI grün ist und ein Ger
 
 ## Player (Abschnitt 8)
 
-Umgesetzt (kompiliert und Unit-Tests laufen in CI, **nicht auf einem Gerät getestet**):
-Media3-`PlaybackService` mit MediaSession, YouTube-Streams über `StreamPicker` (Ablauf, Clients mit
-Range-Antworten werden übersprungen, 403 fragt einmal neu), Benachrichtigung und Sperrbildschirm
-über die MediaSession, Warteschlange aus der Suche, Mini-Player (Zurück/Play/Pause/Weiter).
+Umgesetzt (kompiliert, Unit-Tests der Regeln laufen in CI, **nicht auf einem Gerät getestet**):
+Media3-`PlaybackService` mit MediaSession (Benachrichtigung, Sperrbildschirm), YouTube-Streams über
+`StreamPicker`, Warteschlange, Mini-Player, Zufall, Wiederholen (aus, Playlist, Song 1×, Song endlos),
+Schlaf-Timer (Mond, Warnung 3 Minuten vorher, Ausblenden in den letzten 15 s, Pause), Equalizer mit
+Presets (Bass, Höhen, Rock, Pop, Techno, Eurodance, Klassik, Stimme), Lautstärke-Angleich nach den
+Werten von YouTube (Absenken über die Lautstärke bis 12 dB, Anheben über `LoudnessEnhancer` bis 6 dB),
+Wiedergaben im Verlauf (ab 10 s).
 
-Offen: Zufall/Wiederholen, Crossfade, Gapless-Prüfung, Loudness-Ausgleich, Equalizer,
-Ausgabegeräte, Texte, Widgets, Sleep-Timer, Android Auto (Browse-Baum), Datensparmodus.
+Offen:
+- **Crossfade:** ExoPlayer kann das nicht von sich aus, es braucht zwei Player, die sich
+  überblenden. Das ist ein eigener Umbau und noch nicht begonnen.
+- **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
+  Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
+  kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
+- Ausgabegeräte, Texte (Lyrics), Widgets, Android Auto (Browse-Baum), Datensparmodus.
+- Der Equalizer kennt nur Presets, keine einzelnen Bänder. Ein Gerät kann Effekte ablehnen, dann
+  spielt die Musik ohne sie.
 
 ## Weitere Bereiche
 
