@@ -17,7 +17,10 @@
  */
 package de.entenmusic
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -28,17 +31,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import de.entenmusic.account.AccountScreen
 import de.entenmusic.account.YouTubeSignInScreen
+import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.ui.EntenTheme
 import de.entenmusic.ui.StatusScreen
+import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
 private enum class Screen { HOME, ACCOUNT, SIGN_IN }
 
 class MainActivity : ComponentActivity() {
 
+    private val player: PlayerConnection by inject()
+
+    /** Without the permission the player still plays, only its notification is not shown. */
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    override fun onStart() {
+        super.onStart()
+        player.connect()
+    }
+
+    override fun onStop() {
+        player.disconnect()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             EntenTheme {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }

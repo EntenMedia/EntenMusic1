@@ -25,7 +25,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import me.knighthat.kreate3.database.model.Song
+import de.entenmusic.playback.PlayableSong
+import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.playback.PlayerState
+import me.knighthat.kreate3.provider.youtube.YouTubeItem
+import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
 import me.knighthat.kreate3.provider.youtube.YouTubeAccountState
 import me.knighthat.kreate3.provider.youtube.YouTubeAccountStore
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
@@ -56,7 +61,7 @@ import org.koin.compose.koinInject
 private sealed interface SearchState {
     data object Idle : SearchState
     data object Loading : SearchState
-    data class Done(val songs: List<Song>) : SearchState
+    data class Done(val songs: List<PlayableSong>) : SearchState
     data class Failed(val reason: String?) : SearchState
 }
 
@@ -69,6 +74,8 @@ private sealed interface SearchState {
 fun StatusScreen(onOpenAccount: () -> Unit) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
+    val player = koinInject<PlayerConnection>()
+    val playerState by player.state.collectAsStateWithLifecycle()
     val account by accounts.state.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
@@ -114,7 +121,17 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
                         scope.launch {
                             search = SearchState.Loading
                             search = try {
-                                SearchState.Done(provider.search(text, limit = 25).songs)
+                                SearchState.Done(
+                                    provider.search(text, YouTubeSearchFilter.SONGS).items
+                                        .filterIsInstance<YouTubeItem.SongItem>()
+                                        .map { item ->
+                                            PlayableSong(
+                                                id = item.song.song.id,
+                                                title = item.song.song.name ?: item.song.song.id,
+                                                artists = item.song.artists.mapNotNull { it.name },
+                                            )
+                                        }
+                                )
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -139,16 +156,68 @@ fun StatusScreen(onOpenAccount: () -> Unit) {
                     if (state.songs.isEmpty())
                         Text(stringResource(R.string.search_empty))
                     else
-                        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                            items(state.songs, key = { it.id }) { song ->
-                                Text(
-                                    text = song.name ?: song.id,
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
+                        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                            itemsIndexed(state.songs, key = { _, song -> song.id }) { index, song ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { player.play(state.songs, index) }
+                                        .padding(vertical = 10.dp),
+                                ) {
+                                    Text(song.title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        song.artists.joinToString(", "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 HorizontalDivider()
                             }
                         }
+            }
+
+            if (playerState.hasMedia) MiniPlayer(playerState, player)
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(state.title.orEmpty(), maxLines = 1, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = if (state.error != null)
+                        stringResource(R.string.player_error, state.error)
+                    else
+                        state.artist.orEmpty(),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (state.error != null) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = player::previous, enabled = state.hasPrevious) {
+                Text(stringResource(R.string.player_previous))
+            }
+            Button(onClick = player::togglePlayback) {
+                Text(
+                    stringResource(
+                        if (state.isPlaying) R.string.player_pause else R.string.player_play
+                    )
+                )
+            }
+            OutlinedButton(onClick = player::next, enabled = state.hasNext) {
+                Text(stringResource(R.string.player_next))
             }
         }
     }

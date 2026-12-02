@@ -1,0 +1,170 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.playback
+
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import co.touchlab.kermit.Logger
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** A song the player can play. */
+data class PlayableSong(
+    val id: String,
+    val title: String,
+    val artists: List<String>,
+    val artwork: Uri? = null,
+)
+
+/**
+ * What the screens show of the player.
+ *
+ * @property hasMedia whether there is a song in the queue
+ * @property isPlaying whether it plays or is about to, a pause button is shown then
+ * @property error the code of the failure of the current song, `null` while it is fine
+ */
+data class PlayerState(
+    val hasMedia: Boolean = false,
+    val title: String? = null,
+    val artist: String? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
+    val error: String? = null,
+)
+
+/**
+ * The screens' way to the player in [PlaybackService]. It connects while the app is in front
+ * ([connect] and [disconnect] follow the activity), so the service is not held when nothing is
+ * shown or playing. Commands given before it is connected wait for it. Use it on the main thread.
+ */
+class PlayerConnection(private val context: Context) {
+
+    private val _state = MutableStateFlow(PlayerState())
+    val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    private var future: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private val waiting = ArrayList<(MediaController) -> Unit>()
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = publish(player)
+    }
+
+    fun connect() {
+        if (future != null) return
+
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val connecting = MediaController.Builder(context, token).buildAsync()
+        future = connecting
+        connecting.addListener({
+            val connected = try {
+                connecting.get()
+            } catch (e: Exception) {
+                Logger.w(e, TAG) { "Couldn't connect to the player" }
+                if (future === connecting) future = null
+                return@addListener
+            }
+            controller = connected
+            connected.addListener(listener)
+            publish(connected)
+            waiting.forEach { it(connected) }
+            waiting.clear()
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun disconnect() {
+        controller?.removeListener(listener)
+        future?.let { MediaController.releaseFuture(it) }
+        future = null
+        controller = null
+        waiting.clear()
+        _state.value = PlayerState()
+    }
+
+    /** Plays [songs] as the queue, starting with the one at [startIndex]. */
+    fun play(songs: List<PlayableSong>, startIndex: Int) {
+        if (songs.isEmpty()) return
+
+        val items = songs.map { it.toMediaItem() }
+        run {
+            it.setMediaItems(items, startIndex.coerceIn(songs.indices), C.TIME_UNSET)
+            it.prepare()
+            it.play()
+        }
+    }
+
+    fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
+
+    fun next() = run { it.seekToNextMediaItem() }
+
+    fun previous() = run { it.seekToPrevious() }
+
+    private fun run(command: (MediaController) -> Unit) {
+        val connected = controller
+        if (connected != null) {
+            command(connected)
+        } else {
+            waiting += command
+            connect()
+        }
+    }
+
+    private fun publish(player: Player) {
+        val metadata = player.mediaMetadata
+        val state = player.playbackState
+        _state.value = PlayerState(
+            hasMedia = player.currentMediaItem != null,
+            title = metadata.title?.toString(),
+            artist = metadata.artist?.toString(),
+            isPlaying = player.playWhenReady &&
+                    state != Player.STATE_IDLE && state != Player.STATE_ENDED,
+            isBuffering = state == Player.STATE_BUFFERING,
+            hasPrevious = player.hasPreviousMediaItem(),
+            hasNext = player.hasNextMediaItem(),
+            error = player.playerError?.errorCodeName,
+        )
+    }
+
+    private companion object {
+        const val TAG = "PlayerConnection"
+    }
+}
+
+private fun PlayableSong.toMediaItem(): MediaItem =
+    MediaItem.Builder()
+        .setMediaId(id)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(artists.joinToString(", "))
+                .setArtworkUri(artwork)
+                .build()
+        )
+        .build()

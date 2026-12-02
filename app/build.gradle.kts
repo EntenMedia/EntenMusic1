@@ -126,5 +126,9 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     implementation(libs.kermit)
 
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.datasource.okhttp)
+
     testImplementation(libs.junit)
 }

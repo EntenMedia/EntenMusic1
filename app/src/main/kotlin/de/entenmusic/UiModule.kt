@@ -18,10 +18,13 @@
 package de.entenmusic
 
 import de.entenmusic.account.YouTubeAccountViewModel
+import de.entenmusic.playback.PlayerConnection
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /** View models of the screens. */
 val uiModule = module {
     viewModelOf(::YouTubeAccountViewModel)
+    single { PlayerConnection(androidContext()) }
 }

@@ -23,4 +23,9 @@
     <string name="action_sign_out">Abmelden</string>
     <string name="action_switch_channel">Kanal wechseln</string>
     <string name="action_retry">Erneut versuchen</string>
+    <string name="player_play">Abspielen</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_previous">Zurück</string>
+    <string name="player_next">Weiter</string>
+    <string name="player_error">Wiedergabe fehlgeschlagen (%1$s)</string>
 </resources>

@@ -1,0 +1,184 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.playback
+
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.core.net.toUri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import co.touchlab.kermit.Logger
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.runBlocking
+import me.knighthat.kreate3.provider.youtube.YouTubeProvider
+import okhttp3.Call
+import okhttp3.Request
+import org.koin.android.ext.android.inject
+
+private const val SCHEME = "entenmusic"
+private const val HOST_YOUTUBE = "youtube"
+
+/** How much of a song the player loads before it checks whether to go on, see [buildPlayer]. */
+private const val CHECK_INTERVAL_BYTES = 128 * 1024
+
+/** The address a queued song carries until the player opens it, see [StreamPicker]. */
+internal fun songUri(songId: String): Uri =
+    Uri.Builder().scheme(SCHEME).authority(HOST_YOUTUBE).appendPath(songId).build()
+
+/**
+ * Plays the queue: the player, its session (which the notification, the lock screen, headsets and
+ * later Android Auto talk to) and nothing else. The service runs while the app shows or plays, and
+ * ends itself when the task is removed with nothing playing, so it is never idle in the
+ * background.
+ */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+
+    private val youTube: YouTubeProvider by inject()
+
+    private var session: MediaSession? = null
+    private lateinit var picker: StreamPicker
+
+    /** The song whose refused address was asked again once, so a second refusal moves on. */
+    private var retriedId: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+
+        picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused) })
+        val player = buildPlayer()
+        player.addListener(ErrorHandler(player))
+        session = MediaSession.Builder(this, player).setCallback(SessionCallback).build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val player = session?.player
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0)
+            stopSelf()
+    }
+
+    override fun onDestroy() {
+        session?.run {
+            player.release()
+            release()
+        }
+        session = null
+        super.onDestroy()
+    }
+
+    private fun buildPlayer(): ExoPlayer {
+        // YouTube refuses an address read from another network than the one that asked for it,
+        // so every request goes through the client the provider says, which follows its proxy
+        val callFactory = object : Call.Factory {
+            override fun newCall(request: Request): Call =
+                runBlocking { youTube.streamClient() }.newCall(request)
+        }
+        val dataSources = ResolvingDataSource.Factory(
+            OkHttpDataSource.Factory(callFactory),
+            ResolvingDataSource.Resolver { spec -> resolve(spec) },
+        )
+        return ExoPlayer.Builder(this)
+            .setMediaSourceFactory(
+                ProgressiveMediaSource.Factory(dataSources)
+                    .setContinueLoadingCheckIntervalBytes(CHECK_INTERVAL_BYTES)
+            )
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+    }
+
+    private fun resolve(spec: DataSpec): DataSpec {
+        if (spec.uri.scheme != SCHEME) return spec
+
+        val songId = spec.uri.lastPathSegment ?: throw SongUnavailableException(spec.uri.toString())
+        val stream = picker.pick(songId)
+        return spec.buildUpon()
+            .setUri(stream.url.toUri())
+            .setHttpRequestHeaders(spec.httpRequestHeaders + stream.headers)
+            .build()
+    }
+
+    /**
+     * What the player does when a song fails: YouTube refusing the address (403) asks once more
+     * without the client that gave it, anything else moves on to the next song. The song at the end
+     * of the queue stays failed, the screen shows it.
+     */
+    private inner class ErrorHandler(private val player: Player) : Player.Listener {
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) retriedId = null
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val id = player.currentMediaItem?.mediaId
+            Logger.w(error, "Playback") { "Song $id failed: ${error.errorCodeName}" }
+
+            val refused =
+                (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode == 403
+            if (id != null && refused && retriedId != id) {
+                retriedId = id
+                picker.refuse(id)
+                player.prepare()
+                return
+            }
+
+            if (player.hasNextMediaItem()) {
+                player.seekToNextMediaItem()
+                player.prepare()
+            }
+        }
+    }
+
+    private object SessionCallback : MediaSession.Callback {
+
+        /** Items come in without an address, they get the one the player resolves later. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
+            mediaItems.map {
+                if (it.localConfiguration != null) it
+                else it.buildUpon().setUri(songUri(it.mediaId)).build()
+            }.toMutableList()
+        )
+    }
+}
