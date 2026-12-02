@@ -30,8 +30,13 @@ Nichts davon ist als „fertig" zu verstehen, bevor die CI grün ist und ein Ger
 
 ## Player (Abschnitt 8)
 
-Offen: Media3-Player, Warteschlange, Zufall/Wiederholen, Crossfade, Gapless, Loudness,
-Equalizer, Ausgabegeräte, Texte, Benachrichtigung, Sperrbildschirm, Widgets, Sleep-Timer.
+Umgesetzt (kompiliert und Unit-Tests laufen in CI, **nicht auf einem Gerät getestet**):
+Media3-`PlaybackService` mit MediaSession, YouTube-Streams über `StreamPicker` (Ablauf, Clients mit
+Range-Antworten werden übersprungen, 403 fragt einmal neu), Benachrichtigung und Sperrbildschirm
+über die MediaSession, Warteschlange aus der Suche, Mini-Player (Zurück/Play/Pause/Weiter).
+
+Offen: Zufall/Wiederholen, Crossfade, Gapless-Prüfung, Loudness-Ausgleich, Equalizer,
+Ausgabegeräte, Texte, Widgets, Sleep-Timer, Android Auto (Browse-Baum), Datensparmodus.
 
 ## Weitere Bereiche
 
