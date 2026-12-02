@@ -51,6 +51,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "EntenMusic"
 include(":app")
+include(":ai")
 include(":database")
 include(":preferences")
 include(":provider")

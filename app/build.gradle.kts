@@ -96,6 +96,7 @@ android {
 
 dependencies {
     // The four modules taken over from Kreate, see docs/KREATE_INTEGRATION.md
+    implementation(project(":ai"))
     implementation(project(":model"))
     implementation(project(":preferences"))
     implementation(project(":database"))
