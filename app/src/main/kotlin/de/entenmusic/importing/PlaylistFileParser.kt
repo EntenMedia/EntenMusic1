@@ -39,11 +39,13 @@ data class ImportedPlaylist(val name: String, val tracks: List<WantedTrack>)
  */
 object PlaylistFileParser {
 
+    private const val BYTE_ORDER_MARK = 0xFEFF
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** @param fileName names a CSV's playlist, a JSON file carries its own names */
     fun parse(text: String, fileName: String): List<ImportedPlaylist> {
-        val trimmed = text.trim().removePrefix("﻿").trim()
+        val trimmed = text.trim().trimStart { it.code == BYTE_ORDER_MARK }.trim()
         val playlists = if (trimmed.startsWith("{") || trimmed.startsWith("["))
             parseJson(trimmed, fileName)
         else

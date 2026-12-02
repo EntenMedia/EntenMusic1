@@ -103,11 +103,17 @@
     <string name="import_pick_files">Dateien wählen</string>
     <string name="import_clear">Leeren</string>
     <string name="import_start">Importieren</string>
-    <string name="import_choice">%1$s (%2$d Titel)</string>
+    <plurals name="import_choice">
+        <item quantity="one">%1$s (%2$d Titel)</item>
+        <item quantity="other">%1$s (%2$d Titel)</item>
+    </plurals>
     <plurals name="import_working">
         <item quantity="one">Suche „%1$s“: %2$d von %3$d</item>
         <item quantity="other">Suche „%1$s“: %2$d von %3$d</item>
     </plurals>
-    <string name="import_report">„%1$s“: %2$d von %3$d gefunden</string>
+    <plurals name="import_report">
+        <item quantity="one">„%1$s“: %2$d von %3$d gefunden</item>
+        <item quantity="other">„%1$s“: %2$d von %3$d gefunden</item>
+    </plurals>
     <string name="import_missing">Nicht gefunden:\n%1$s</string>
 </resources>

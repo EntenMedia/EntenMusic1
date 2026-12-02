@@ -120,7 +120,10 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
                         onCheckedChange = { viewModel.toggle(index) },
                     )
                     Text(
-                        stringResource(R.string.import_choice, choice.playlist.name, choice.playlist.tracks.size),
+                        pluralStringResource(
+                            R.plurals.import_choice, choice.playlist.tracks.size,
+                            choice.playlist.name, choice.playlist.tracks.size
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -136,7 +139,7 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
             items(state.reports) { report ->
                 HorizontalDivider()
                 Text(
-                    stringResource(R.string.import_report, report.name, report.found, report.total),
+                    pluralStringResource(R.plurals.import_report, report.total, report.name, report.found, report.total),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (report.missing.isNotEmpty()) Text(
