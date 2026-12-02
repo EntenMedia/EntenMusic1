@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,8 @@ import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import de.entenmusic.audio.AudioSettings
+import de.entenmusic.audio.EqPreset
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
 import de.entenmusic.library.PlaylistsViewModel
@@ -275,7 +278,10 @@ fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
 private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MiniPlayerControls(state, player)
-        SleepControl(state.sleepEndsAt, player::setSleepTimer)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SleepControl(state.sleepEndsAt, player::setSleepTimer)
+            SoundControl()
+        }
     }
 }
 
@@ -417,5 +423,44 @@ private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
+    )
+}
+
+/** The sound: equalizer presets and the loudness leveling. */
+@Composable
+private fun SoundControl() {
+    val settings = koinInject<AudioSettings>()
+    val state by settings.state.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+
+    TextButton(onClick = { open = true }) { Text(stringResource(R.string.sound_title)) }
+
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.sound_title)) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.sound_loudness), modifier = Modifier.weight(1f))
+                    Switch(checked = state.loudnessLeveling, onCheckedChange = settings::setLoudnessLeveling)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.sound_equalizer), modifier = Modifier.weight(1f))
+                    Switch(checked = state.equalizerEnabled, onCheckedChange = settings::setEqualizerEnabled)
+                }
+                if (state.equalizerEnabled) {
+                    EqPreset.entries.forEach { preset ->
+                        TextButton(onClick = { settings.setPreset(preset) }) {
+                            Text(
+                                preset.label,
+                                color = if (preset == state.preset) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_ok)) } },
     )
 }

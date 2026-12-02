@@ -21,6 +21,7 @@ import de.entenmusic.account.YouTubeAccountViewModel
 import de.entenmusic.ai.ListeningSource
 import de.entenmusic.ai.PlaylistSuggester
 import de.entenmusic.ai.YouTubeCandidateSource
+import de.entenmusic.audio.AudioSettings
 import de.entenmusic.library.PlaylistDetailViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
@@ -36,6 +37,7 @@ val uiModule = module {
     viewModelOf(::YouTubeAccountViewModel)
     single { PlayerConnection(androidContext()) }
 
+    single { AudioSettings(androidContext()) }
     single { PlayRecorder(get(), get()) }
     single { SongStore(get(), get()) }
     single { YouTubeCandidateSource(get()) }

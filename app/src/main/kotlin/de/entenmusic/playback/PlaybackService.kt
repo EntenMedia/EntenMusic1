@@ -53,6 +53,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import de.entenmusic.R
+import de.entenmusic.audio.AudioEffectsController
+import de.entenmusic.audio.AudioSettings
+import de.entenmusic.audio.LoudnessLeveler
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import okhttp3.Call
 import okhttp3.Request
@@ -95,6 +100,11 @@ class PlaybackService : MediaSessionService() {
 
     private val youTube: YouTubeProvider by inject()
     private val recorder: PlayRecorder by inject()
+    private val audioSettings: AudioSettings by inject()
+    private val effects = AudioEffectsController()
+
+    /** The cut of a loud song, part of the player's volume, the fade of the sleep timer is the other. */
+    private var levelVolume = 1f
     private val timer = PlayTimer()
     private val repeatOnce = RepeatOnce()
     private val sleepTimer = SleepTimer()
@@ -118,6 +128,9 @@ class PlaybackService : MediaSessionService() {
         player.addListener(ErrorHandler(player))
         player.addListener(PlayCounter())
         player.addListener(RepeatWatcher())
+        player.addListener(SoundWatcher())
+        effects.attach(player.audioSessionId)
+        audioSettings.state.onEach { applySound() }.launchIn(mainScope)
         session = MediaSession.Builder(this, player).setCallback(SessionCallback()).build()
     }
 
@@ -131,6 +144,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         mainScope.cancel()
+        effects.release()
         recorder.record(timer.finish(SystemClock.elapsedRealtime()))
         session?.run {
             player.release()
@@ -247,10 +261,43 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Puts the sound settings and the loudness of the current song on the player. */
+    private fun applySound() {
+        val player = session?.player ?: return
+        val state = audioSettings.state.value
+        effects.applyEqualizer(state.equalizerEnabled, state.preset)
+
+        val id = player.currentMediaItem?.mediaId
+        val level = if (state.loudnessLeveling && id != null)
+            LoudnessLeveler.level(picker.loudnessOf(id))
+        else
+            LoudnessLeveler.Level.NONE
+        levelVolume = level.volume
+        // While the sleep timer fades the music out it sets the volume itself
+        if (!sleepTimer.isActive) player.volume = levelVolume
+        effects.applyBoost(level.boostMb)
+    }
+
+    /** The sound is set again for each song, and when the player gets another audio session. */
+    private inner class SoundWatcher : Player.Listener {
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = applySound()
+
+        // The song's loudness is known once its stream has been asked for
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) applySound()
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            effects.attach(audioSessionId)
+            applySound()
+        }
+    }
+
     /** Starts the sleep timer for [minutes], turns it off for `0`. */
     private fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
-        session?.player?.volume = 1f
+        session?.player?.volume = levelVolume
         if (minutes <= 0) {
             sleepTimer.cancel()
             publishRepeat()
@@ -268,10 +315,10 @@ class PlaybackService : MediaSessionService() {
                         this@PlaybackService, R.string.sleep_warning, Toast.LENGTH_LONG
                     ).show()
                 }
-                player.volume = tick.volume
+                player.volume = tick.volume * levelVolume
                 if (tick.finished) {
                     player.pause()
-                    player.volume = 1f
+                    player.volume = levelVolume
                     publishRepeat()
                     break
                 }

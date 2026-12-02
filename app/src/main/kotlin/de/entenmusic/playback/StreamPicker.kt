@@ -76,6 +76,10 @@ class StreamPicker(
         throw SongUnavailableException(songId)
     }
 
+    /** What YouTube says of the loudness of [songId] from its last stream, `null` when unknown. */
+    fun loudnessOf(songId: String): Double? =
+        synchronized(known) { known[songId]?.stream?.loudnessDb }
+
     /**
      * YouTube refused the address of [songId], the next [pick] asks without the client that gave
      * it.
