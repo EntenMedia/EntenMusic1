@@ -19,10 +19,20 @@ package de.entenmusic
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import de.entenmusic.account.AccountScreen
+import de.entenmusic.account.YouTubeSignInScreen
 import de.entenmusic.ui.EntenTheme
 import de.entenmusic.ui.StatusScreen
+
+/** The screens there are until the real navigation comes in step 6. */
+private enum class Screen { HOME, ACCOUNT, SIGN_IN }
 
 class MainActivity : ComponentActivity() {
 
@@ -31,7 +41,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             EntenTheme {
-                StatusScreen()
+                var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+                BackHandler(enabled = screen == Screen.ACCOUNT) { screen = Screen.HOME }
+
+                when (screen) {
+                    Screen.HOME -> StatusScreen(onOpenAccount = { screen = Screen.ACCOUNT })
+
+                    Screen.ACCOUNT -> AccountScreen(
+                        onBack = { screen = Screen.HOME },
+                        onSignIn = { screen = Screen.SIGN_IN },
+                    )
+
+                    Screen.SIGN_IN -> YouTubeSignInScreen(
+                        onBack = { screen = Screen.ACCOUNT },
+                        onSignedIn = { screen = Screen.ACCOUNT },
+                    )
+                }
             }
         }
     }

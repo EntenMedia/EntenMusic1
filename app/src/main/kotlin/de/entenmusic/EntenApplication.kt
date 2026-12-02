@@ -42,6 +42,7 @@ class EntenApplication : Application() {
                 preferencesModule,
                 networkModule,
                 providerModule,
+                uiModule,
             )
         }
     }

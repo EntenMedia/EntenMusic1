@@ -29,11 +29,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -65,10 +66,10 @@ private sealed interface SearchState {
  * screen in step 6.
  */
 @Composable
-fun StatusScreen() {
+fun StatusScreen(onOpenAccount: () -> Unit) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
-    val account by accounts.state.collectAsState()
+    val account by accounts.state.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -91,6 +92,9 @@ fun StatusScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedButton(onClick = onOpenAccount) {
+                Text(stringResource(R.string.account_title))
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

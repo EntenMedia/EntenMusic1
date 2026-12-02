@@ -6,9 +6,21 @@
     <string name="search_loading">Suche läuft …</string>
     <string name="search_empty">Keine Songs gefunden.</string>
     <string name="search_failed">Suche fehlgeschlagen: %1$s</string>
-    <string name="account_signed_out">YouTube-Konto: nicht angemeldet (die Anmeldung folgt in Schritt 3)</string>
+    <string name="account_signed_out">YouTube-Konto: nicht angemeldet</string>
     <string name="account_checking">YouTube-Konto: wird geprüft …</string>
     <string name="account_signed_in">YouTube-Konto: angemeldet als %1$s</string>
     <string name="account_ended">YouTube-Konto: Sitzung abgelaufen</string>
     <string name="account_failed">YouTube-Konto: Fehler %1$s</string>
+    <string name="account_title">YouTube-Konto</string>
+    <string name="account_use">Konto verwenden</string>
+    <string name="account_sign_out_hint">Beim Abmelden vergisst nur diese App die Sitzung. Bei Google bleibt sie gültig, du kannst sie dort in deinem Konto beenden.</string>
+    <string name="sign_in_title">Bei YouTube Music anmelden</string>
+    <string name="channel_picker_title">Kanal wählen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_skip">Überspringen</string>
+    <string name="action_sign_in">Anmelden</string>
+    <string name="action_sign_out">Abmelden</string>
+    <string name="action_switch_channel">Kanal wechseln</string>
+    <string name="action_retry">Erneut versuchen</string>
 </resources>
