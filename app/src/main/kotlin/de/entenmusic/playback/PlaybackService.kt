@@ -35,6 +35,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import android.os.SystemClock
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -64,6 +65,8 @@ internal fun songUri(songId: String): Uri =
 class PlaybackService : MediaSessionService() {
 
     private val youTube: YouTubeProvider by inject()
+    private val recorder: PlayRecorder by inject()
+    private val timer = PlayTimer()
 
     private var session: MediaSession? = null
     private lateinit var picker: StreamPicker
@@ -77,6 +80,7 @@ class PlaybackService : MediaSessionService() {
         picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused) })
         val player = buildPlayer()
         player.addListener(ErrorHandler(player))
+        player.addListener(PlayCounter())
         session = MediaSession.Builder(this, player).setCallback(SessionCallback).build()
     }
 
@@ -89,6 +93,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        recorder.record(timer.finish(SystemClock.elapsedRealtime()))
         session?.run {
             player.release()
             release()
@@ -164,6 +169,19 @@ class PlaybackService : MediaSessionService() {
                 player.seekToNextMediaItem()
                 player.prepare()
             }
+        }
+    }
+
+    /** Tells [timer] what the player does and writes each finished play into the history. */
+    private inner class PlayCounter : Player.Listener {
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val now = SystemClock.elapsedRealtime()
+            recorder.record(timer.songChanged(mediaItem?.mediaId, now))
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            timer.playingChanged(isPlaying, SystemClock.elapsedRealtime())
         }
     }
 

@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
 import de.entenmusic.library.PlaylistsViewModel
+import de.entenmusic.library.SongStore
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.playback.PlayerState
@@ -86,6 +87,7 @@ fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
     val provider = koinInject<YouTubeProvider>()
     val player = koinInject<PlayerConnection>()
     val playerState by player.state.collectAsStateWithLifecycle()
+    val songStore = koinInject<SongStore>()
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf<RemoteSong?>(null) }
@@ -187,7 +189,14 @@ fun StatusScreen(onOpenAccount: () -> Unit, onOpenPlaylists: () -> Unit) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { player.play(state.songs.map { it.playable }, index) }
+                                        .clickable {
+                                            // The history links to stored songs, so they are
+                                            // stored before they play
+                                            scope.launch {
+                                                state.songs.forEach { runCatching { songStore.store(it.remote) } }
+                                            }
+                                            player.play(state.songs.map { it.playable }, index)
+                                        }
                                         .padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {

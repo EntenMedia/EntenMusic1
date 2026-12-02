@@ -24,6 +24,7 @@ import de.entenmusic.ai.YouTubeCandidateSource
 import de.entenmusic.library.PlaylistDetailViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
+import de.entenmusic.playback.PlayRecorder
 import de.entenmusic.playback.PlayerConnection
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -35,6 +36,7 @@ val uiModule = module {
     viewModelOf(::YouTubeAccountViewModel)
     single { PlayerConnection(androidContext()) }
 
+    single { PlayRecorder(get(), get()) }
     single { SongStore(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }

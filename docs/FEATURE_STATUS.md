@@ -42,7 +42,7 @@ Ausgabegeräte, Texte, Widgets, Sleep-Timer, Android Auto (Browse-Baum), Datensp
 
 | Bereich | Stand | Hinweis |
 |---|---|---|
-| Playlists (Abschnitt 9) | Datenbank übernommen, Rest offen | Duplikat-Meldung, Drag-and-drop, KI-Vorschläge offen |
+| Playlists (Abschnitt 9) | Lokale Playlists mit Oberfläche: anlegen, löschen, Songs aus der Suche hinzufügen, Duplikat-Meldung, Reihenfolge per Pfeiltasten, 8 KI-Vorschläge am Ende mit Ersatz bei Ablehnung. Kompiliert, Repository-Test läuft in CI, **nicht auf einem Gerät getestet** | Drag-and-drop offen; Playlists werden nur lokal gespeichert (kein Abgleich mit YouTube Music); Vorschläge nutzen die Hörhistorie, die der Player noch nicht schreibt (siehe unten) |
 | AI Ente, Empfehlungen, Statistik (10) | Stufe 1 (Regelmotor, Auto-Playlists, Vorschläge) im Code, in CI getestet, keine Oberfläche; Statistik-Repository übernommen | Stufe 2 und 3 offen, siehe `docs/AI_ENTE.md` |
 | Charts (11) | Offen | Keine freie offizielle Quelle für deutsche Charts, Alternativen prüfen |
 | Webradio (12) | Offen | |
