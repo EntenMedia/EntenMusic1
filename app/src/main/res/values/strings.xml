@@ -70,6 +70,8 @@
     <string name="sound_data_off">Aus</string>
     <string name="sound_data_metered">Mobilfunk</string>
     <string name="sound_data_always">Immer</string>
+    <string name="output_title">Ausgabe</string>
+    <string name="output_failed">Das System bietet keine Geräteauswahl an.</string>
     <string name="sound_fade">Ein- und Ausblenden zwischen Songs (kein Überblenden)</string>
     <string name="sound_fade_off">Aus</string>
     <string name="sound_equalizer">Equalizer</string>

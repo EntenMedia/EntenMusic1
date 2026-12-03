@@ -60,6 +60,9 @@ import kotlinx.coroutines.launch
 import de.entenmusic.audio.AudioSettings
 import de.entenmusic.audio.DataSaver
 import de.entenmusic.audio.EqPreset
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import de.entenmusic.audio.OutputPicker
 import de.entenmusic.audio.SongFade
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
@@ -324,6 +327,7 @@ private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SleepControl(state.sleepEndsAt, player::setSleepTimer)
             SoundControl()
+            OutputControl()
         }
     }
 }
@@ -467,6 +471,16 @@ private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
             }
         },
     )
+}
+
+/** Where the sound goes: opens the system's choice of speaker, Bluetooth and cast devices. */
+@Composable
+private fun OutputControl() {
+    val context = LocalContext.current
+    val failed = stringResource(R.string.output_failed)
+    TextButton(onClick = {
+        if (!OutputPicker.open(context)) Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+    }) { Text(stringResource(R.string.output_title)) }
 }
 
 /** The sound: equalizer presets and the loudness leveling. */

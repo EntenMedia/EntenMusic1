@@ -50,7 +50,12 @@ Offen:
 - **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
-- Ausgabegeräte, Texte (Lyrics).
+- Texte (Lyrics).
+- **Ausgabegeräte:** Die Taste „Ausgabe“ öffnet die Geräteauswahl des Systems: ab Android 14 der
+  System-Ausgabewechsler, ab Android 10 das Lautstärke-Fenster, davor die Bluetooth-Einstellungen.
+  Die App hat keine eigene Geräteliste und schaltet nichts selbst um. Cast zu Chromecast oder
+  Lautsprechern hängt davon ab, was das System anbietet; eine eigene Cast-Anbindung gibt es nicht.
+  Nur kompiliert, **mit keinem Gerät ausprobiert**.
 - **Datensparmodus:** Im Klang-Dialog: aus, nur im Mobilfunk (Netz, das das System als getaktet
   meldet) oder immer. Dann fragt die App YouTube nach der niedrigen Tonqualität (`StreamQuality.LOW`).
   Die Wahl der Qualität ist in CI getestet, **wie niedrig die Qualität ist und wie viel Datenvolumen
