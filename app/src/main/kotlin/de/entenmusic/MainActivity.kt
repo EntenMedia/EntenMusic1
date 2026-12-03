@@ -46,6 +46,14 @@ import de.entenmusic.update.UpdateScreen
 import de.entenmusic.importing.ImportScreen
 import de.entenmusic.radio.RadioScreen
 import de.entenmusic.ui.EntenTheme
+import de.entenmusic.ui.isTelevision
+import de.entenmusic.ui.TvFocusIndication
+import de.entenmusic.ui.TV_SCALE
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.LocalIndication
 import org.koin.compose.koinInject
 import me.knighthat.kreate3.database.ActiveUser
 import de.entenmusic.ui.ThemeSettings
@@ -124,6 +132,13 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
+            // On a television everything is drawn bigger and the focus of the remote is framed
+            val tv = remember { isTelevision(this@MainActivity) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides if (tv) Density(density.density * TV_SCALE, density.fontScale) else density,
+                LocalIndication provides if (tv) TvFocusIndication else LocalIndication.current,
+            ) {
             EntenTheme(choice) {
               ProfileScope(profileId) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -188,6 +203,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
               }
+            }
             }
         }
     }

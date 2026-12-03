@@ -18,6 +18,7 @@
 package de.entenmusic.playback
 
 import de.entenmusic.alarm.AlarmSettings
+import de.entenmusic.audio.SongFade
 import de.entenmusic.widget.PlayerWidget
 import android.content.Intent
 import android.media.RingtoneManager
@@ -88,6 +89,7 @@ internal const val ARG_SLEEP_MINUTES = "minutes"
 internal const val EXTRA_SLEEP_ENDS_AT = "sleep_ends_at"
 
 private const val TICK_MS = 1_000L
+private const val FADE_TICK_MS = 100L
 
 /** The session extra that says the song's repeat is the single one. */
 internal const val EXTRA_REPEAT_ONCE = "repeat_once"
@@ -115,6 +117,10 @@ class PlaybackService : MediaLibraryService() {
 
     /** The cut of a loud song, part of the player's volume, the fade of the sleep timer is the other. */
     private var levelVolume = 1f
+
+    /** The fade between songs, 1 outside it, see [SongFade]. Part of the player's volume too. */
+    private var fadeGain = 1f
+    private var fadeJob: Job? = null
     private val timer = PlayTimer()
     private val repeatOnce = RepeatOnce()
     private val sleepTimer = SleepTimer()
@@ -148,7 +154,8 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(SoundWatcher())
         player.addListener(WidgetWatcher())
         effects.attach(player.audioSessionId)
-        audioSettings.state.onEach { applySound() }.launchIn(mainScope)
+        player.addListener(FadeWatcher())
+        audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
     }
 
@@ -365,8 +372,55 @@ class PlaybackService : MediaLibraryService() {
             LoudnessLeveler.Level.NONE
         levelVolume = level.volume
         // While the sleep timer fades the music out it sets the volume itself
-        if (!sleepTimer.isActive) player.volume = levelVolume
+        if (!sleepTimer.isActive) player.volume = levelVolume * fadeGain
         effects.applyBoost(level.boostMb)
+    }
+
+    /** Sets the fade again whenever the position or the playing state jumps. */
+    private inner class FadeWatcher : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_TIMELINE_CHANGED,
+                )
+            ) restartFade()
+        }
+    }
+
+    /**
+     * Follows the fade of the playing song. It waits until the next fade starts and only ticks
+     * while one runs, so a song without fades costs nothing.
+     */
+    private fun restartFade() {
+        fadeJob?.cancel()
+        val player = session?.player ?: return
+        fadeJob = mainScope.launch {
+            val fadeMs = audioSettings.state.value.fadeSeconds * 1000L
+            while (true) {
+                val duration = player.duration
+                val wait = if (!player.isPlaying || duration == C.TIME_UNSET || player.isCurrentMediaItemLive) null
+                else SongFade.msUntilFade(player.currentPosition, duration, fadeMs)
+                if (wait == null) {
+                    setFade(1f)
+                    return@launch
+                }
+                if (wait > 0) {
+                    setFade(1f)
+                    delay(wait)
+                    continue
+                }
+                setFade(SongFade.gain(player.currentPosition, duration, fadeMs))
+                delay(FADE_TICK_MS)
+            }
+        }
+    }
+
+    private fun setFade(gain: Float) {
+        if (gain == fadeGain) return
+        fadeGain = gain
+        val player = session?.player ?: return
+        // The sleep timer sets the volume on its own tick and includes the fade
+        if (!sleepTimer.isActive) player.volume = levelVolume * fadeGain
     }
 
     /** The sound is set again for each song, and when the player gets another audio session. */
@@ -405,7 +459,7 @@ class PlaybackService : MediaLibraryService() {
     /** Starts the sleep timer for [minutes], turns it off for `0`. */
     private fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
-        session?.player?.volume = levelVolume
+        session?.player?.volume = levelVolume * fadeGain
         if (minutes <= 0) {
             sleepTimer.cancel()
             publishRepeat()
@@ -423,10 +477,10 @@ class PlaybackService : MediaLibraryService() {
                         this@PlaybackService, R.string.sleep_warning, Toast.LENGTH_LONG
                     ).show()
                 }
-                player.volume = tick.volume * levelVolume
+                player.volume = tick.volume * levelVolume * fadeGain
                 if (tick.finished) {
                     player.pause()
-                    player.volume = levelVolume
+                    player.volume = levelVolume * fadeGain
                     publishRepeat()
                     break
                 }

@@ -59,6 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import de.entenmusic.audio.AudioSettings
 import de.entenmusic.audio.EqPreset
+import de.entenmusic.audio.SongFade
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
 import de.entenmusic.library.PlaylistsViewModel
@@ -484,6 +485,18 @@ private fun SoundControl() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.sound_loudness), modifier = Modifier.weight(1f))
                     Switch(checked = state.loudnessLeveling, onCheckedChange = settings::setLoudnessLeveling)
+                }
+                Text(stringResource(R.string.sound_fade), style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    SongFade.CHOICES.forEach { seconds ->
+                        TextButton(onClick = { settings.setFadeSeconds(seconds) }) {
+                            Text(
+                                if (seconds == 0) stringResource(R.string.sound_fade_off) else "$seconds s",
+                                color = if (seconds == state.fadeSeconds) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.sound_equalizer), modifier = Modifier.weight(1f))

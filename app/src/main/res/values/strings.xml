@@ -66,6 +66,8 @@
     <string name="sleep_warning">Die Musik endet in 3 Minuten.</string>
     <string name="sound_title">Klang</string>
     <string name="sound_loudness">Lautstärke angleichen</string>
+    <string name="sound_fade">Ein- und Ausblenden zwischen Songs (kein Überblenden)</string>
+    <string name="sound_fade_off">Aus</string>
     <string name="sound_equalizer">Equalizer</string>
     <string name="browse_recent">Zuletzt gespielt</string>
     <string name="radio_title">Radio</string>

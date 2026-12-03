@@ -28,6 +28,8 @@ data class AudioState(
     val equalizerEnabled: Boolean = false,
     val preset: EqPreset = EqPreset.FLAT,
     val loudnessLeveling: Boolean = true,
+    /** Seconds of fading out and in between songs, 0 is off. */
+    val fadeSeconds: Int = 0,
 )
 
 /**
@@ -43,6 +45,7 @@ class AudioSettings(context: Context) {
             equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED, false),
             preset = EqPreset.named(store.getString(KEY_PRESET, null)),
             loudnessLeveling = store.getBoolean(KEY_LOUDNESS, true),
+            fadeSeconds = store.getInt(KEY_FADE, 0).takeIf { it in SongFade.CHOICES } ?: 0,
         )
     )
     val state: StateFlow<AudioState> = _state.asStateFlow()
@@ -62,7 +65,14 @@ class AudioSettings(context: Context) {
         _state.value = _state.value.copy(loudnessLeveling = enabled)
     }
 
+    fun setFadeSeconds(seconds: Int) {
+        require(seconds in SongFade.CHOICES) { "No such fade" }
+        store.edit { putInt(KEY_FADE, seconds) }
+        _state.value = _state.value.copy(fadeSeconds = seconds)
+    }
+
     private companion object {
+        const val KEY_FADE = "fade_seconds"
         const val KEY_EQ_ENABLED = "equalizer_enabled"
         const val KEY_PRESET = "equalizer_preset"
         const val KEY_LOUDNESS = "loudness_leveling"
