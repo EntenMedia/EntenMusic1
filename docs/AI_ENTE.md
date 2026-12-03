@@ -36,9 +36,19 @@ und die App muss sie anzeigen.
 
 ## Offen
 
-Gleicher-Künstler-Quelle mit Künstlerseite statt Suche, Stufe 2 und 3. Die Oberfläche
+Gleicher-Künstler-Quelle mit Künstlerseite statt Suche, Stufe 3 (Online). Die Oberfläche
 (`EnteScreen`) ist gebaut, aber nur kompiliert und nicht auf einem Gerät gesehen. Radio wird nicht
 aufgezeichnet und fließt deshalb nicht in Statistik und Empfehlungen ein.
+
+## Gerätemodell (ersetzt Stufe 2)
+
+„Frag die Ente“ nutzt das Modell, das Android selbst mitbringt (Gemini Nano über AICore, ML Kit GenAI
+Prompt API `genai-prompt:1.0.0-beta4`). Die App erkennt per `checkStatus()`, ob es da ist, lädt es bei
+Bedarf und zeigt den Bereich sonst gar nicht. Ein Wunsch wird zu Suchanfragen bei YouTube Music, die
+Ente antwortet kurz dazu. Grenzen: Beta-Bibliothek, nur Geräte mit AICore (vor allem neuere
+Pixel- und Galaxy-Modelle), etwa 4000 Token Eingabe, Kontingent pro App, **minSdk 26**. Das Modell
+ist nicht auf einem Gerät ausprobiert, nur Prompt-Bau und Aufbereitung der Antwort laufen als Tests in CI.
+Ohne Modell fällt die Antwort auf einen festen Text zurück (`fallbackReply`).
 
 ## Avatar
 

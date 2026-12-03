@@ -119,11 +119,16 @@ Listen, die der Nutzer lädt. Titelanzeigen kommen, soweit der Sender sie mitsch
 
 Umgesetzt (kompiliert, Parser- und Abgleich-Tests laufen in CI, **nicht mit den echten Diensten
 getestet**):
-- **Charts:** Top 50 je Land (DE, AT, CH, US, GB, FR, ES, IT, NL) aus Apples freiem Chart-Feed
-  (`rss.applemarketingtools.com`, ohne Konto und Schlüssel). Ein Tipp sucht den Song auf YouTube
-  Music und spielt ihn, „Als Playlist speichern“ legt eine neue Playlist an. Das ist die Rangliste
-  des Apple-Stores, nicht von YouTube Music. Das Feed-Format ist nach Apples Dokumentation gebaut,
-  die Antwort des Dienstes selbst konnte ich in dieser Umgebung nicht abrufen.
+- **Charts:** Top 100 Songs für Deutschland, Österreich, Schweiz und USA sowie Top 50 Alben für
+  Deutschland aus einem freien, öffentlichen Chart-Feed von Apple (`rss.marketingtools.apple.com`,
+  ohne Konto und Schlüssel; die Antwort der Feeds habe ich geprüft, die App selbst lief nicht auf einem
+  Gerät). Ein Tipp auf einen Song sucht ihn auf YouTube Music und spielt ihn, „Als Playlist speichern“
+  legt eine neue Playlist an. Das ist die Rangliste des Apple-Stores, nicht von YouTube Music.
+  **Alben werden nur angezeigt**, abspielen oder speichern geht nicht (es gibt keine Album-Suche).
+  **Nicht vorhanden:** virale Charts (Spotify hat die Viral 50 laut Presse im Mai 2026 abgeschaltet,
+  Apple hat keine) und Genre-Charts (der neue Apple-Feed hat keine Genres, der alte Feed konnte von
+  hier nicht geprüft werden). Apples „Top-Playlists“-Feed liefert nur Playlist-Namen und Links, keine
+  Titel, deshalb ist er nicht eingebaut.
 - **Abgleich:** `TrackMatcher` nimmt einen Song nur, wenn der Titel gleich ist (ohne „(feat. X)“ und
   „- Remastered 2011“) und ein Künstler passt. „(Live)“ oder „(Remix)“ sind andere Songs. Längen, die
   über 30 Sekunden auseinanderliegen, schließen aus. Was nicht passt, wird als „nicht gefunden“ gemeldet.
@@ -142,8 +147,8 @@ echten Datei geprüft: Wenn eine Datei nicht erkannt wird, bitte melden.
 | Bereich | Stand | Hinweis |
 |---|---|---|
 | Playlists (Abschnitt 9) | Lokale Playlists mit Oberfläche: anlegen, löschen, Songs aus der Suche hinzufügen, Duplikat-Meldung, Reihenfolge per Pfeiltasten, 8 KI-Vorschläge am Ende mit Ersatz bei Ablehnung. Kompiliert, Repository-Test läuft in CI, **nicht auf einem Gerät getestet** | Drag-and-drop offen; Playlists werden nur lokal gespeichert (kein Abgleich mit YouTube Music); Vorschläge nutzen die Hörhistorie, die der Player noch nicht schreibt (siehe unten) |
-| AI Ente, Empfehlungen, Statistik (10) | Stufe 1 mit Oberfläche: Avatar, Ähnlichkeitsstufe pro Konto, Statistik der letzten 30 Tage, Empfehlungen (Ablehnen, Abspielen), Auto-Playlists Woche/Monat/Jahr als „Meine“ und „Alternative“, als echte Playlists gespeichert. Kompiliert, Logik in CI getestet, **Oberfläche nicht auf einem Gerät getestet** | Stufe 2 (lokales Sprachmodell) und 3 (Online) nicht begonnen; Spielzeit wird noch nicht pro Wiedergabe gelesen, jede zählt als gehört; Auto-Playlists „Alternative“ lassen Songs aus, die nicht mehr im Zwischenspeicher sind, die Playlist kann dadurch kürzer werden und die Lücke wird gemeldet; keine Genre-Auswahl; siehe `docs/AI_ENTE.md` |
-| Charts (11) | Offen | Keine freie offizielle Quelle für deutsche Charts, Alternativen prüfen |
+| AI Ente, Empfehlungen, Statistik (10) | Stufe 1 mit Oberfläche: Avatar, Ähnlichkeitsstufe pro Konto, Statistik der letzten 30 Tage, Empfehlungen (Ablehnen, Abspielen), Auto-Playlists Woche/Monat/Jahr als „Meine“ und „Alternative“, als echte Playlists gespeichert. Kompiliert, Logik in CI getestet, **Oberfläche nicht auf einem Gerät getestet** | Stufe 2 ersetzt durch das Gerätemodell (Gemini Nano über AICore, ML Kit GenAI Prompt API, Beta): der Bereich „Frag die Ente“ erscheint nur auf Geräten, die es unterstützen; **auf keinem Gerät getestet**; die Bibliothek verlangt **minSdk 26** (vorher 24, Android 7.x läuft nicht mehr); Stufe 3 (Online) nicht begonnen; Spielzeit wird noch nicht pro Wiedergabe gelesen, jede zählt als gehört; Auto-Playlists „Alternative“ lassen Songs aus, die nicht mehr im Zwischenspeicher sind, die Playlist kann dadurch kürzer werden und die Lücke wird gemeldet; keine Genre-Auswahl; siehe `docs/AI_ENTE.md` |
+| Charts (11) | Siehe „Charts und Spotify-Import“ | Keine viralen und keine Genre-Charts |
 | Webradio (12) | Offen | |
 | Smart Home (13) | Offen | Braucht Server-Komponenten und Zertifizierung |
 | Profile, Themes, Backup (14) | Backup gebaut: eine Datei mit Datenbank (Playlists, Verlauf, Bibliothek, Radiosender) und den Einstellungen aller Profile, verschlüsselt mit Passwort (AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA256, 300 000 Runden), Wiederherstellung beim nächsten App-Start. Verschlüsselung, Archiv und Schutz vor Pfadtricks in CI getestet, **Export und Wiederherstellung nicht auf einem Gerät getestet**. Profile: Oberfläche zum Anlegen, Wechseln, Umbenennen und Löschen (Standardprofil und aktives Profil lassen sich nicht löschen); Theme je Profil: Ente dunkel, OLED schwarz, Hell. Bildschirm-ViewModels werden beim Profilwechsel neu erstellt. Nur kompiliert, **nicht auf einem Gerät getestet** | Nicht im Backup: die Anmeldung (Sitzungen verlassen das Gerät nie, nach dem Wiederherstellen neu anmelden), Caches, Playlist-Bilder. Passwort vergessen heißt Backup verloren. Das Backup liegt vollständig im Speicher (Grenze 256 MB beim Lesen). Die App muss nach „Wiederherstellen“ beendet und neu geöffnet werden. Kein automatisches Backup, kein Cloud-Ziel. Launcher-Symbol: Kopf der Ente aus deinem Avatar-Bild (Foto-Ausschnitt, kein gezeichnetes Symbol; das Themed-Icon ab Android 13 nutzt weiter die einfache Platzhalter-Silhouette); ein Maskottchen in der App außer dem Avatar der KI-Ente gibt es nicht; das Hell-Theme ist eine Ergänzung. Beim Profilwechsel läuft die Wiedergabe-Warteschlange weiter, sie gehört noch keinem Profil; Profile ohne Namen zeigen die Kurz-ID |

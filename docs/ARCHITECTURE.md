@@ -20,7 +20,7 @@ app            EntenMusic: Oberfläche, Player, Radio, KI, Android Auto/TV (de.e
 | Wiedergabe | AndroidX Media3 (ExoPlayer, MediaSession), Schritt 3 | Vorgabe, Grundlage für Auto, TV, Benachrichtigung |
 | Backup | `allowBackup=false`, eigenes verschlüsseltes Backup (Schritt 7) | Sitzungen sind gerätegebunden |
 | Theme | nur dunkel, Blau/Gold/Orange (`EntenTheme`) | Vorgabe, spart Strom auf OLED |
-| Build | Gradle Kotlin DSL, Versionskatalog, Java 21, minSdk 24 | von Kreate übernommen |
+| Build | Gradle Kotlin DSL, Versionskatalog, Java 21, minSdk 26 | von Kreate übernommen |
 | Signierung | Schlüssel nur über Umgebungsvariablen/GitHub Secrets | nichts im Repository |
 
 ## Geplante Module (ab Schritt 3)
