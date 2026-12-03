@@ -13,7 +13,7 @@ Nichts davon ist als „fertig" zu verstehen, bevor die CI grün ist und ein Ger
 | Signierte Release-APK mit SHA-256 | Geschrieben, nie gelaufen, braucht 4 GitHub Secrets |
 | Smartphone | Offen (nur Statusbildschirm) |
 | Tablet (adaptive Layouts) | Offen |
-| Android TV / Google TV | Offen |
+| Android TV / Google TV | Teilweise: Fokusrahmen und größere Darstellung, nicht auf einem TV getestet (siehe unten) |
 | Android Auto | Offen, nur Medien-App-Vorlagen möglich |
 
 ## YouTube und YouTube Music (Abschnitt 6)
@@ -39,8 +39,14 @@ Werten von YouTube (Absenken über die Lautstärke bis 12 dB, Anheben über `Lou
 Wiedergaben im Verlauf (ab 10 s).
 
 Offen:
-- **Crossfade:** ExoPlayer kann das nicht von sich aus, es braucht zwei Player, die sich
-  überblenden. Das ist ein eigener Umbau und noch nicht begonnen.
+- **Crossfade (Überblenden):** Nicht gebaut. ExoPlayer kann das nicht von sich aus, es braucht zwei
+  Player, die sich überlappen, mit eigener Warteschlangen- und Lautstärkelogik. Stattdessen gibt es
+  **Ein- und Ausblenden** (aus, 3, 6 oder 10 s): das Ende eines Songs wird leiser, der nächste
+  kommt aus der Stille herauf. Das ist ein Lautstärke-Tal, kein Überlappen, und es heißt in der App
+  auch so. Es braucht keine Abfrage im Hintergrund: der Dienst wartet bis zum Beginn des Fades und
+  tickt nur während er läuft. Radio (ohne Länge) blendet nie. Die Rechnung ist in CI getestet,
+  **wie es klingt, ist nicht gehört**; die Lautstärke wird mit Angleichung und Schlaf-Timer
+  multipliziert, ein Zusammenspiel, das nur ein Gerät zeigt.
 - **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
@@ -76,7 +82,12 @@ Umgesetzt (kompiliert und lint-geprüft in CI, **nicht in einem Auto, auf einem 
 Grenzen:
 - Der Auto-Baum zeigt nur Songs, die in der Datenbank stehen (in Playlists oder schon gespielt),
   keine Suche und kein YouTube-Music-Konto-Katalog. Cover fehlen im Auto, es zeigt nur `content://`-Bilder.
-- Die Oberfläche ist für ein Handy gebaut. Auf dem TV ist sie mit der Fernbedienung nicht optimiert
+- TV, Stufe 1 (nicht auf einem TV gesehen): Auf einem Fernseher wird alles 1,3-fach größer
+  gezeichnet, und jedes anwählbare Element bekommt beim Fokus einen goldenen Rahmen. Die
+  Steuerkreuz-Reihenfolge ist die Standard-Reihenfolge von Compose, sie wurde nicht für jeden
+  Bildschirm geprüft. Es gibt keine eigenen TV-Layouts (Kacheln, Zeilen), kein Zurück-Verhalten
+  jenseits des normalen, und die Texteingabe (Suche, Passwort) braucht die Bildschirmtastatur.
+- (Alt, gilt für alles darüber hinaus) Die Oberfläche ist für ein Handy gebaut. Auf dem TV ist sie mit der Fernbedienung nicht optimiert
   (keine Großbild-Oberfläche), die YouTube-Anmeldung im WebView ist dort kaum bedienbar. Beides ist
   Arbeit im Schritt „Oberfläche“.
 - Google Home und Alexa sind nicht begonnen.
