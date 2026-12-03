@@ -126,6 +126,9 @@ fun AlarmScreen(onBack: () -> Unit, viewModel: AlarmViewModel = koinViewModel())
                     color = MaterialTheme.colorScheme.tertiary,
                 )
             }
+            if (config.enabled && state.nextAt == 0L) {
+                Text(stringResource(R.string.alarm_refused), color = MaterialTheme.colorScheme.error)
+            }
             Text(stringResource(R.string.alarm_limits), style = MaterialTheme.typography.bodySmall)
         }
     }

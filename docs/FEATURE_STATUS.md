@@ -45,6 +45,16 @@ Offen:
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
 - Ausgabegeräte, Texte (Lyrics), Datensparmodus.
+- **Wecker:** Zeit, Wochentage (ohne Auswahl einmalig) und Playlist oder Wecker-Ton. Er wird als
+  System-Weckalarm gesetzt, ist genau, läuft im Doze-Modus und nach einem Neustart wieder an. Die
+  Zeitberechnung (Wochentage, Zeitumstellung) ist in CI getestet, **das Klingeln selbst nicht auf einem
+  Gerät**: ob der Dienst aus dem Alarm heraus auf jedem Hersteller-Android startet und rechtzeitig
+  Ton gibt, ist ungeprüft. Grenzen: Musik läuft über den Medienkanal, Medienlautstärke aus oder
+  lautlos heißt stumm; kein Leiser-Anfangen, keine Schlummer-Taste, kein Ausschalten-Bildschirm, nur
+  die Wiedergabe-Benachrichtigung; fällt die Playlist aus (kein Netz), spielt der Wecker-Ton des
+  Handys; ein ausgeschaltetes Handy weckt nicht. Ab Android 13 darf die App genaue Alarme als
+  Wecker-App von selbst, auf Android 12 kann der Nutzer das in den Einstellungen entziehen, dann
+  meldet der Bildschirm es.
 - **Widget:** Ein Homescreen-Widget (250×56 dp, horizontal dehnbar) zeigt Titel und Künstler und hat
   Zurück, Play/Pause, Weiter. Die Tasten laufen als Medientasten über den Wiedergabedienst. Es
   aktualisiert sich nur bei Song- oder Statuswechsel. Kompiliert und Lint-sauber, **auf keinem Gerät

@@ -231,5 +231,6 @@
     <string name="alarm_plays">Was spielt</string>
     <string name="alarm_sound">Wecker-Ton</string>
     <string name="alarm_next">Nächstes Klingeln: %1$s</string>
+    <string name="alarm_refused">Android erlaubt der App keine genauen Alarme, der Wecker ist nicht gesetzt. Erlaube sie in den Systemeinstellungen unter Apps, EntenMusic, Wecker und Erinnerungen.</string>
     <string name="alarm_limits">Die Musik kommt über den Medienkanal: ist die Medienlautstärke aus oder das Handy lautlos, hörst du sie nicht. Ohne Internet oder bei einer Playlist, die nicht abspielt, wechselt die App auf den Wecker-Ton. Ein ausgeschaltetes Handy weckt nicht.</string>
 </resources>

@@ -26,15 +26,16 @@ import de.entenmusic.MainActivity
 /**
  * Sets the system alarm for the next time of the alarm.
  *
- * It is an alarm clock alarm: it is exact, rings in Doze, shows in the clock of the system, and
- * needs no special permission. A phone that is switched off doesn't ring, and the alarm is set
- * again after the phone starts, see [AlarmReceiver].
+ * It is an alarm clock alarm: it is exact, rings in Doze and shows in the clock of the system. It
+ * needs the permission for exact alarms, which Android 13 and later grant to alarm apps by
+ * themselves ([android.Manifest.permission.USE_EXACT_ALARM]). A phone that is switched off doesn't
+ * ring, and the alarm is set again after the phone starts, see [AlarmReceiver].
  */
 class AlarmScheduler(private val context: Context, private val settings: AlarmSettings) {
 
     private val manager = context.getSystemService(AlarmManager::class.java)
 
-    /** Sets, or removes, the alarm to match the saved settings. @return when it rings, `null` when off */
+    /** Sets, or removes, the alarm to match the saved settings. @return when it rings, `null` when off or when Android refuses exact alarms */
     fun reschedule(nowMillis: Long = System.currentTimeMillis()): Long? {
         val config = settings.read()
         if (!config.enabled) {
@@ -46,8 +47,13 @@ class AlarmScheduler(private val context: Context, private val settings: AlarmSe
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), fire())
-        return at
+        return try {
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), fire())
+            at
+        } catch (_: SecurityException) {
+            // Android 12: the permission can be taken away in the settings
+            null
+        }
     }
 
     private fun fire(): PendingIntent = PendingIntent.getBroadcast(
