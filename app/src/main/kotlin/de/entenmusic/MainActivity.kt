@@ -39,11 +39,21 @@ import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.charts.ChartsScreen
 import de.entenmusic.backup.BackupScreen
+import de.entenmusic.profile.ProfilesScreen
 import de.entenmusic.ente.EnteScreen
 import de.entenmusic.update.UpdateScreen
 import de.entenmusic.importing.ImportScreen
 import de.entenmusic.radio.RadioScreen
 import de.entenmusic.ui.EntenTheme
+import org.koin.compose.koinInject
+import me.knighthat.kreate3.database.ActiveUser
+import de.entenmusic.ui.ThemeSettings
+import de.entenmusic.ui.ThemeChoice
+import de.entenmusic.ui.ProfileScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
 import androidx.lifecycle.lifecycleScope
 import de.entenmusic.playback.VoiceSearch
@@ -51,7 +61,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES }
 
 class MainActivity : ComponentActivity() {
 
@@ -100,11 +110,25 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
-            EntenTheme {
+            val themes = koinInject<ThemeSettings>()
+            val activeUser = koinInject<ActiveUser>()
+            val choice by themes.choice.collectAsStateWithLifecycle(ThemeChoice.DEFAULT)
+            val profileId by activeUser.id.collectAsStateWithLifecycle()
+
+            // The bar icons follow the app's theme, not the system's
+            DisposableEffect(choice) {
+                val style = if (choice.isLight) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                else SystemBarStyle.dark(Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+
+            EntenTheme(choice) {
+              ProfileScope(profileId) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -119,7 +143,10 @@ class MainActivity : ComponentActivity() {
                         onOpenEnte = { screen = Screen.ENTE },
                         onOpenUpdate = { screen = Screen.UPDATE },
                         onOpenBackup = { screen = Screen.BACKUP },
+                        onOpenProfiles = { screen = Screen.PROFILES },
                     )
+
+                    Screen.PROFILES -> ProfilesScreen(onBack = { screen = Screen.HOME })
 
                     Screen.BACKUP -> BackupScreen(onBack = { screen = Screen.HOME })
 
@@ -156,6 +183,7 @@ class MainActivity : ComponentActivity() {
                         onSignedIn = { screen = Screen.ACCOUNT },
                     )
                 }
+              }
             }
         }
     }

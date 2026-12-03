@@ -198,4 +198,20 @@
     <string name="backup_too_new">Das Backup stammt aus einer neueren App-Version (Datenbank %1$d, diese App kennt %2$d). Aktualisiere die App zuerst.</string>
     <string name="backup_too_large">Die Datei ist größer als 256 MB und wird nicht gelesen.</string>
     <string name="backup_failed">Fehlgeschlagen: %1$s</string>
+    <string name="profiles_title">Profile und Theme</string>
+    <string name="profiles_help">Jedes Profil hat seine eigene Bibliothek, Playlists, Verlauf, Einstellungen und Ente-Einstellung. Beim Wechseln siehst du die Daten des anderen Profils.</string>
+    <string name="profiles_list">Profile</string>
+    <string name="profiles_create">Neues Profil</string>
+    <string name="profiles_active">(aktiv)</string>
+    <string name="profiles_switch">Wechseln</string>
+    <string name="profiles_rename">Umbenennen</string>
+    <string name="profiles_delete">Löschen</string>
+    <string name="profiles_name">Name</string>
+    <string name="profiles_delete_title">„%1$s“ löschen?</string>
+    <string name="profiles_delete_text">Das Profil mit seiner Bibliothek, den Playlists, dem Hörverlauf und der Warteschlange wird gelöscht. Das lässt sich nicht rückgängig machen, nur ein Backup hilft.</string>
+    <string name="theme_title">Theme dieses Profils</string>
+    <string name="theme_dark">Ente dunkel</string>
+    <string name="theme_oled">OLED schwarz</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_note">Das Theme gilt für das aktive Profil. Das Hell-Theme ist eine Ergänzung, das Maskottchen fehlt noch.</string>
 </resources>

@@ -19,6 +19,7 @@ package de.entenmusic.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
@@ -51,8 +52,35 @@ private val EntenDarkColors = darkColorScheme(
     error = EntenColors.Error,
 )
 
-/** The app is dark only, which also saves power on OLED screens. */
+private val EntenOledColors = EntenDarkColors.copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF0A0A0A),
+    surfaceVariant = Color(0xFF16161A),
+)
+
+private val EntenLightColors = lightColorScheme(
+    primary = Color(0xFF1F5FD0),
+    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF8A5A00),
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFB85300),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF7F9FF),
+    onBackground = Color(0xFF111729),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111729),
+    surfaceVariant = Color(0xFFE3E8F6),
+    onSurfaceVariant = Color(0xFF454C63),
+    error = Color(0xFFB3261E),
+)
+
+/** The look of the app, dark with the duck's colours unless another [choice] is made. */
 @Composable
-fun EntenTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = EntenDarkColors, content = content)
+fun EntenTheme(choice: ThemeChoice = ThemeChoice.DEFAULT, content: @Composable () -> Unit) {
+    val colors = when (choice) {
+        ThemeChoice.DARK -> EntenDarkColors
+        ThemeChoice.OLED -> EntenOledColors
+        ThemeChoice.LIGHT -> EntenLightColors
+    }
+    MaterialTheme(colorScheme = colors, content = content)
 }

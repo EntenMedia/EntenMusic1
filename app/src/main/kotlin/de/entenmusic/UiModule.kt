@@ -28,6 +28,8 @@ import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.backup.BackupManager
 import de.entenmusic.backup.BackupViewModel
 import de.entenmusic.library.PlaylistDetailViewModel
+import de.entenmusic.profile.ProfilesViewModel
+import de.entenmusic.ui.ThemeSettings
 import de.entenmusic.update.UpdateRepository
 import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.PlaylistsViewModel
@@ -73,6 +75,8 @@ val uiModule = module {
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }
+    single { ThemeSettings(androidContext(), get()) }
+    viewModel { ProfilesViewModel(get(), get(), get()) }
     single { BackupManager(androidContext(), get(), get(), BuildConfig.VERSION_NAME) }
     viewModel { BackupViewModel(get(), androidContext().contentResolver) }
     single { UpdateRepository(get(), androidContext().cacheDir) }

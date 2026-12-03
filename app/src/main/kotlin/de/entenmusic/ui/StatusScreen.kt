@@ -102,6 +102,7 @@ fun StatusScreen(
     onOpenEnte: () -> Unit,
     onOpenUpdate: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenProfiles: () -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -164,6 +165,9 @@ fun StatusScreen(
                 }
                 OutlinedButton(onClick = onOpenBackup) {
                     Text(stringResource(R.string.backup_title))
+                }
+                OutlinedButton(onClick = onOpenProfiles) {
+                    Text(stringResource(R.string.profiles_title))
                 }
             }
             notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
