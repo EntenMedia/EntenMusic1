@@ -26,6 +26,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.widget.RemoteViews
 import androidx.core.content.edit
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaButtonReceiver
 import de.entenmusic.MainActivity
 import de.entenmusic.R
@@ -85,6 +86,7 @@ class PlayerWidget : AppWidgetProvider() {
             }
         }
 
+        @OptIn(UnstableApi::class)
         private fun key(context: Context, code: Int): PendingIntent {
             val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
                 .setComponent(ComponentName(context, MediaButtonReceiver::class.java))
