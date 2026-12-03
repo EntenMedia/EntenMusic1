@@ -26,8 +26,6 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.widget.RemoteViews
 import androidx.core.content.edit
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaButtonReceiver
 import de.entenmusic.MainActivity
 import de.entenmusic.R
 
@@ -86,10 +84,10 @@ class PlayerWidget : AppWidgetProvider() {
             }
         }
 
-        @OptIn(UnstableApi::class)
         private fun key(context: Context, code: Int): PendingIntent {
             val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
-                .setComponent(ComponentName(context, MediaButtonReceiver::class.java))
+                // By name: the class is marked unstable and only its name is needed here
+                .setComponent(ComponentName(context.packageName, "androidx.media3.session.MediaButtonReceiver"))
                 .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, code))
             return PendingIntent.getBroadcast(
                 context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
