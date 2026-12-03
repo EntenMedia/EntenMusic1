@@ -17,6 +17,7 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.widget.PlayerWidget
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -138,9 +139,27 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(PlayCounter())
         player.addListener(RepeatWatcher())
         player.addListener(SoundWatcher())
+        player.addListener(WidgetWatcher())
         effects.attach(player.audioSessionId)
         audioSettings.state.onEach { applySound() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+    }
+
+    /** Tells the home screen widget what plays, only when the song or the playing state changes. */
+    private inner class WidgetWatcher : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (!events.containsAny(
+                    Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION
+                )
+            ) return
+            val meta = player.mediaMetadata
+            PlayerWidget.publish(
+                this@PlaybackService,
+                meta.title?.toString(),
+                meta.artist?.toString(),
+                player.isPlaying,
+            )
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =

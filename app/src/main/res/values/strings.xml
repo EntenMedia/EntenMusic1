@@ -214,4 +214,13 @@
     <string name="theme_oled">OLED schwarz</string>
     <string name="theme_light">Hell</string>
     <string name="theme_note">Das Theme gilt für das aktive Profil. Das Hell-Theme ist eine Ergänzung, das Maskottchen fehlt noch.</string>
+    <string name="widget_description">Zeigt den laufenden Song mit Zurück, Pause und Weiter</string>
+    <string name="widget_idle">EntenMusic</string>
+    <string name="widget_previous" translatable="false">⏮</string>
+    <string name="widget_play" translatable="false">▶</string>
+    <string name="widget_pause" translatable="false">⏸</string>
+    <string name="widget_next" translatable="false">⏭</string>
+    <string name="widget_previous_description">Zurück</string>
+    <string name="widget_play_description">Wiedergabe oder Pause</string>
+    <string name="widget_next_description">Weiter</string>
 </resources>
