@@ -18,6 +18,7 @@
 package de.entenmusic.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -37,11 +39,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import de.entenmusic.playback.PlayableSong
@@ -49,9 +58,10 @@ import de.entenmusic.playback.PlayerConnection
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
+import kotlin.math.roundToInt
 
 /**
- * One playlist. The order is changed with the arrow buttons (dragging is not built yet), a tap
+ * One playlist. The order is changed by dragging the ≡ handle or with the arrow buttons, a tap
  * plays from that song. At the end the AI's suggestions, which are only added when picked.
  */
 @Composable
@@ -70,8 +80,14 @@ fun PlaylistDetailScreen(
         PlayableSong(it.song.id, it.song.name ?: it.song.id, it.artists)
     }
 
+    val listState = rememberLazyListState()
+    // The song being dragged and how far it is, it moves with the finger and is placed on release
+    var draggedId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .safeDrawingPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -107,13 +123,49 @@ fun PlaylistDetailScreen(
             if (entries.isEmpty()) item { Text(stringResource(R.string.playlist_empty)) }
 
             itemsIndexed(entries, key = { _, entry -> entry.song.id }) { index, entry ->
+                val dragged = draggedId == entry.song.id
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .zIndex(if (dragged) 1f else 0f)
+                        .graphicsLayer { translationY = if (dragged) dragOffset else 0f }
                         .clickable { player.play(playable, index) }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Text(
+                        "≡",
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .pointerInput(entry.song.id, index, entries.size) {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        draggedId = entry.song.id
+                                        dragOffset = 0f
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount.y
+                                    },
+                                    onDragEnd = {
+                                        val height = listState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.key == entry.song.id }?.size
+                                        if (height != null && height > 0) {
+                                            val places = (dragOffset / height).roundToInt()
+                                                .coerceIn(-index, entries.lastIndex - index)
+                                            if (places != 0) viewModel.move(entry.song.id, places)
+                                        }
+                                        draggedId = null
+                                        dragOffset = 0f
+                                    },
+                                    onDragCancel = {
+                                        draggedId = null
+                                        dragOffset = 0f
+                                    },
+                                )
+                            },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(entry.song.name ?: entry.song.id, maxLines = 1)
                         Text(
