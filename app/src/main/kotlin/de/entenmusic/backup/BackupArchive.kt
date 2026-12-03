@@ -108,9 +108,9 @@ object BackupArchive {
             }
         }
         val database = File(root, DATABASE)
-        if (meta == null) throw IOException("The backup has no readable meta.txt")
+        val read = meta ?: throw IOException("The backup has no readable meta.txt")
         if (!database.isFile) throw IOException("The backup has no database")
-        return UnpackedBackup(meta!!, database, File(root, PREFS))
+        return UnpackedBackup(read, database, File(root, PREFS))
     }
 
     private fun ZipOutputStream.put(name: String, data: ByteArray) {

@@ -17,8 +17,8 @@
  */
 package de.entenmusic.backup
 
-import android.app.Activity
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -61,7 +61,7 @@ private enum class Action { EXPORT, RESTORE }
 /** Backup to an encrypted file, and restore from one. */
 @Composable
 fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = koinViewModel()) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The file is picked first, the password is asked for after
@@ -164,7 +164,9 @@ private fun PasswordDialog(confirm: Boolean, onCancel: () -> Unit, onDone: (Char
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (!long) Text(
-                        stringResource(R.string.backup_password_short, BackupCrypto.MIN_PASSWORD_LENGTH),
+                        pluralStringResource(
+                            R.plurals.backup_password_short, BackupCrypto.MIN_PASSWORD_LENGTH, BackupCrypto.MIN_PASSWORD_LENGTH
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
