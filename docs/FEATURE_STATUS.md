@@ -110,7 +110,7 @@ echten Datei geprüft: Wenn eine Datei nicht erkannt wird, bitte melden.
 | Webradio (12) | Offen | |
 | Smart Home (13) | Offen | Braucht Server-Komponenten und Zertifizierung |
 | Profile, Themes, Backup (14) | Profile und Einstellungen übernommen | Theme: Farben da, Maskottchen fehlt |
-| Updates über GitHub (15) | Offen | |
+| Updates über GitHub (15) | Updater gebaut: neuestes Release abfragen, Versionsvergleich, Download, SHA-256-Vergleich mit der `.sha256`-Datei des Releases (löscht den Download bei Abweichung), Übergabe an Androids Installer. Logik in CI getestet, **Download und Installation nicht auf einem Gerät getestet** | Das Repository ist **privat und hat noch kein Release**: ohne öffentliches Release meldet die App „nicht lesbar“, einen Zugangsschlüssel baue ich nicht ein. Die Prüfsumme erkennt kaputte Downloads, beweist aber nicht den Absender (sie kommt aus demselben Release); den Absender prüft Android über die Signatur. Debug-APKs und Release-APKs haben verschiedene Schlüssel und ersetzen sich nicht. Kein automatischer Hintergrund-Check, keine stille Installation. Auf Android TV oft kein Installer vorhanden |
 | Spotify-Import (7) | Offen | Spotify schränkt den Playlist-Zugriff stark ein |
 | Sicherheit (16) | Teilweise: Secrets getrennt, Logs redigiert, Backup aus | Keystore-Verschlüsselung der Secrets in `SecretStore` noch prüfen |
 
