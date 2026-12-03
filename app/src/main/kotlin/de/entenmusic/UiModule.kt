@@ -26,6 +26,8 @@ import de.entenmusic.audio.AudioSettings
 import de.entenmusic.ente.EnteSettings
 import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.library.PlaylistDetailViewModel
+import de.entenmusic.update.UpdateRepository
+import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
@@ -69,6 +71,8 @@ val uiModule = module {
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }
+    single { UpdateRepository(get(), androidContext().cacheDir) }
+    viewModel { UpdateViewModel(get(), BuildConfig.VERSION_NAME) }
     single { EnteSettings(androidContext(), get()) }
     viewModelOf(::EnteViewModel)
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }

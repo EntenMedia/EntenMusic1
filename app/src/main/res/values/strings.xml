@@ -163,4 +163,17 @@
         <item quantity="one">Es fehlt %1$d Song, mehr passende gab es nicht.</item>
         <item quantity="other">Es fehlen %1$d Songs, mehr passende gab es nicht.</item>
     </plurals>
+    <string name="update_title">Updates</string>
+    <string name="update_installed">Installiert: Version %1$s</string>
+    <string name="update_help">Sucht das neueste Release auf GitHub. Der Download wird mit der SHA-256-Prüfsumme des Releases verglichen, bevor Android ihn zur Installation bekommt. Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist wie die installierte App. Es wird nichts still installiert.</string>
+    <string name="update_check">Nach Update suchen</string>
+    <string name="update_busy">Einen Moment …</string>
+    <string name="update_available">Neue Version: %1$s</string>
+    <string name="update_download">Herunterladen und prüfen</string>
+    <string name="update_verified">Download geprüft, die SHA-256-Summe stimmt.</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_up_to_date">Du hast die neueste Version (%1$s).</string>
+    <string name="update_none">Es gibt kein öffentlich lesbares Release. Das Repository ist privat oder hat noch kein Release, ohne Zugangsschlüssel kann die App dann nichts abrufen.</string>
+    <string name="update_unusable">Das neueste Release hat keine APK mit passender .sha256-Datei. Ohne Prüfsumme wird nichts installiert.</string>
+    <string name="update_failed">Fehlgeschlagen: %1$s</string>
 </resources>

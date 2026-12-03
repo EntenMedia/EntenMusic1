@@ -39,6 +39,7 @@ import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.charts.ChartsScreen
 import de.entenmusic.ente.EnteScreen
+import de.entenmusic.update.UpdateScreen
 import de.entenmusic.importing.ImportScreen
 import de.entenmusic.radio.RadioScreen
 import de.entenmusic.ui.EntenTheme
@@ -49,7 +50,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE }
 
 class MainActivity : ComponentActivity() {
 
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -115,7 +116,10 @@ class MainActivity : ComponentActivity() {
                         onOpenCharts = { screen = Screen.CHARTS },
                         onOpenImport = { screen = Screen.IMPORT },
                         onOpenEnte = { screen = Screen.ENTE },
+                        onOpenUpdate = { screen = Screen.UPDATE },
                     )
+
+                    Screen.UPDATE -> UpdateScreen(onBack = { screen = Screen.HOME })
 
                     Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME })
 
