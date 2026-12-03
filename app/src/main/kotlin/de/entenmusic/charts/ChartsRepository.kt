@@ -23,29 +23,28 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-/** The countries of the free charts, with the code of the feed. */
-enum class ChartCountry(val code: String, val label: String) {
-    DE("de", "Deutschland"),
-    AT("at", "Österreich"),
-    CH("ch", "Schweiz"),
-    US("us", "USA"),
-    GB("gb", "Großbritannien"),
-    FR("fr", "Frankreich"),
-    ES("es", "Spanien"),
-    IT("it", "Italien"),
-    NL("nl", "Niederlande"),
+/**
+ * The charts on offer: the top 100 songs of Germany, Austria, Switzerland and the USA, and the top
+ * 50 albums of Germany. [count] and [albums] make up the feed's address.
+ */
+enum class ChartList(val code: String, val label: String, val albums: Boolean, val count: Int) {
+    DE("de", "Deutschland", false, 100),
+    AT("at", "Österreich", false, 100),
+    CH("ch", "Schweiz", false, 100),
+    US("us", "USA", false, 100),
+    ALBUMS_DE("de", "Alben Deutschland", true, 50),
 }
 
 /**
- * The top 50 songs of a country from Apple's free chart feed, which needs no account and no key.
- * It is a chart of the most played songs of that store, not of YouTube Music: the songs are looked
- * up on YouTube Music when they are played.
+ * A chart from Apple's free chart feed, which needs no account and no key. It is a chart of the
+ * most played of that store, not of YouTube Music: songs are looked up on YouTube Music when they
+ * are played. Albums are only listed, there is no way yet to play an album from the list.
  */
 class ChartsRepository(private val http: OkHttpClient) {
 
     /** @throws IOException when the feed can't be reached or does not answer with a chart */
-    suspend fun top(country: ChartCountry): List<ChartEntry> = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(urlOf(country)).build()
+    suspend fun top(list: ChartList): List<ChartEntry> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(urlOf(list)).build()
         val text = http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             response.body.string()
@@ -53,6 +52,8 @@ class ChartsRepository(private val http: OkHttpClient) {
         ChartsParser.parse(text).ifEmpty { throw IOException("The feed has no chart") }
     }
 
-    internal fun urlOf(country: ChartCountry) =
-        "https://rss.applemarketingtools.com/api/v2/${country.code}/music/most-played/50/songs.json"
+    internal fun urlOf(list: ChartList): String {
+        val kind = if (list.albums) "albums" else "songs"
+        return "https://rss.marketingtools.apple.com/api/v2/${list.code}/music/most-played/${list.count}/$kind.json"
+    }
 }

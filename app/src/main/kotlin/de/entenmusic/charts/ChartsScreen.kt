@@ -75,19 +75,21 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ChartCountry.entries.forEach { country ->
-                    val selected = country == state.country
-                    if (selected) Button(onClick = {}) { Text(country.label) }
-                    else OutlinedButton(onClick = { viewModel.load(country) }) { Text(country.label) }
+                ChartList.entries.forEach { list ->
+                    val selected = list == state.list
+                    if (selected) Button(onClick = {}) { Text(list.label) }
+                    else OutlinedButton(onClick = { viewModel.load(list) }) { Text(list.label) }
                 }
             }
-            Text(stringResource(R.string.charts_source), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(if (state.list.albums) R.string.charts_source_albums else R.string.charts_source),
+                style = MaterialTheme.typography.bodySmall)
 
             state.notice?.let { NoticeText(it, viewModel::noticeShown) }
             state.saving?.let { (done, total) ->
                 Text(pluralStringResource(R.plurals.charts_saving, total, done, total))
             }
-            if (state.entries.isNotEmpty()) {
+            if (state.entries.isNotEmpty() && !state.list.albums) {
                 OutlinedButton(enabled = state.saving == null, onClick = viewModel::saveAsPlaylist) {
                     Text(stringResource(R.string.charts_save))
                 }
@@ -105,7 +107,9 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { viewModel.play(entry) { player.play(listOf(it), 0) } }
+                                .clickable(enabled = !state.list.albums) {
+                                    viewModel.play(entry) { player.play(listOf(it), 0) }
+                                }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

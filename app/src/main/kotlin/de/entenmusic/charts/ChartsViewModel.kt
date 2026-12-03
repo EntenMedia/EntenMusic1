@@ -38,7 +38,7 @@ import java.util.Locale
 
 /** What the chart screen shows. */
 data class ChartsState(
-    val country: ChartCountry = ChartCountry.DE,
+    val list: ChartList = ChartList.DE,
     val entries: List<ChartEntry> = emptyList(),
     val loading: Boolean = true,
     val error: String? = null,
@@ -57,7 +57,7 @@ sealed interface Notice {
     data class Failed(val reason: String?) : Notice
 }
 
-/** The free charts: show a country's top 50, play a song, or keep the chart as a playlist. */
+/** The free charts: show a top list, play a song, or keep the chart as a playlist. */
 class ChartsViewModel(
     private val charts: ChartsRepository,
     private val resolver: TrackResolver,
@@ -70,15 +70,15 @@ class ChartsViewModel(
     private var loadJob: Job? = null
 
     init {
-        load(ChartCountry.DE)
+        load(ChartList.DE)
     }
 
-    fun load(country: ChartCountry) {
+    fun load(list: ChartList) {
         loadJob?.cancel()
-        _state.value = ChartsState(country = country)
+        _state.value = ChartsState(list = list)
         loadJob = viewModelScope.launch {
             _state.value = try {
-                _state.value.copy(entries = charts.top(country), loading = false)
+                _state.value.copy(entries = charts.top(list), loading = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -109,11 +109,12 @@ class ChartsViewModel(
     /** Looks every song of the chart up and keeps the ones found as a new playlist. */
     fun saveAsPlaylist() {
         val current = _state.value
-        if (current.entries.isEmpty() || current.saving != null) return
+        // An album is no song, there is nothing to look up for a playlist
+        if (current.entries.isEmpty() || current.saving != null || current.list.albums) return
 
         viewModelScope.launch {
             try {
-                val name = "Charts ${current.country.code.uppercase()} ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"
+                val name = "Charts ${current.list.code.uppercase()} ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())}"
                 _state.value = _state.value.copy(saving = 0 to current.entries.size)
                 val result = resolver.resolveAll(current.entries.map { it.wanted() }) { done, total ->
                     _state.value = _state.value.copy(saving = done to total)

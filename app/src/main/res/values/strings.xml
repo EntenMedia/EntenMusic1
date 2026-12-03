@@ -92,7 +92,8 @@
         <item quantity="other">%1$d Sender hinzugefügt.</item>
     </plurals>
     <string name="charts_title">Charts</string>
-    <string name="charts_source">Beliebteste Songs des Landes laut Apples freiem Chart-Feed, abgespielt wird von YouTube Music.</string>
+    <string name="charts_source">Top 100 der meistgespielten Songs laut einem freien, öffentlichen Chart-Feed (nur die Liste, ohne Konto). Abgespielt wird von YouTube Music.</string>
+    <string name="charts_source_albums">Top 50 der meistgespielten Alben in Deutschland laut dem freien Chart-Feed. Alben werden nur angezeigt, das Abspielen eines Albums aus der Liste gibt es noch nicht.</string>
     <string name="charts_loading">Lade Charts …</string>
     <string name="charts_failed">Charts nicht verfügbar: %1$s</string>
     <string name="charts_save">Als Playlist speichern</string>

@@ -20,6 +20,7 @@ package de.entenmusic.account
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -150,6 +151,17 @@ internal fun YouTubeSignInContent(
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             webViewClient = object : WebViewClient() {
+                                // This page is for signing in only: a song or playlist of YouTube
+                                // Music must never play in its web player, the app plays it
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                ): Boolean {
+                                    val path = request.url.path.orEmpty()
+                                    return request.url.host == YOUTUBE_MUSIC.toUri().host &&
+                                            (path.startsWith("/watch") || path.startsWith("/playlist"))
+                                }
+
                                 // YouTube Music finishes loading more than once, it signs in once
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     if (signedIn) return
