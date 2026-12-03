@@ -69,5 +69,5 @@ object EntePrompts {
 
     /** One line, no control characters, short: a song title can hold anything. */
     private fun clean(text: String): String =
-        text.filter { !it.isISOControl() || it == ' ' }.replace(Regex("\\s+"), " ").trim().take(MAX_WISH_CHARS)
+        text.map { if (it.isISOControl()) ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim().take(MAX_WISH_CHARS)
 }
