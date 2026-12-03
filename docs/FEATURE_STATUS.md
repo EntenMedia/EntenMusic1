@@ -44,7 +44,12 @@ Offen:
 - **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
-- Ausgabegeräte, Texte (Lyrics), Widgets, Datensparmodus.
+- Ausgabegeräte, Texte (Lyrics), Datensparmodus.
+- **Widget:** Ein Homescreen-Widget (250×56 dp, horizontal dehnbar) zeigt Titel und Künstler und hat
+  Zurück, Play/Pause, Weiter. Die Tasten laufen als Medientasten über den Wiedergabedienst. Es
+  aktualisiert sich nur bei Song- oder Statuswechsel. Kompiliert und Lint-sauber, **auf keinem Gerät
+  gesehen**: ob ein Start aus dem Widget heraus auf jedem Hersteller-Android den Dienst startet,
+  ist ungeprüft. Kein Cover, nur Text; ohne laufenden Dienst zeigt es den zuletzt gemerkten Song.
 - Der Equalizer kennt nur Presets, keine einzelnen Bänder. Ein Gerät kann Effekte ablehnen, dann
   spielt die Musik ohne sie.
 
