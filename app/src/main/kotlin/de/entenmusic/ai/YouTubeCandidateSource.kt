@@ -55,6 +55,15 @@ class YouTubeCandidateSource(private val provider: YouTubeProvider) : CandidateS
             .filter { it.id != seed.id }
             .take(limit)
 
+    /** The songs YouTube Music finds for [query], the best first, for a wish in the user's words. */
+    suspend fun searchSongs(query: String, limit: Int): List<Track> =
+        provider.search(query, YouTubeSearchFilter.SONGS).items
+            .filterIsInstance<YouTubeItem.SongItem>()
+            .map { it.song }
+            .remembered()
+            .mapNotNull { it.toTrack() }
+            .take(limit)
+
     /** The song results for the artist's name, kept to songs that credit the artist. */
     override suspend fun byArtist(artistName: String, limit: Int): List<Track> {
         val wanted = normalizeText(artistName)

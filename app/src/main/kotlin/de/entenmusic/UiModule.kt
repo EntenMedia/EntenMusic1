@@ -23,7 +23,9 @@ import de.entenmusic.ai.ListeningSource
 import de.entenmusic.ai.PlaylistSuggester
 import de.entenmusic.ai.YouTubeCandidateSource
 import de.entenmusic.audio.AudioSettings
+import de.entenmusic.ente.EnteLanguageModel
 import de.entenmusic.ente.EnteSettings
+import de.entenmusic.ente.GeminiNanoModel
 import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.alarm.AlarmScheduler
 import de.entenmusic.alarm.AlarmSettings
@@ -88,6 +90,7 @@ val uiModule = module {
     single { UpdateRepository(get(), androidContext().cacheDir) }
     viewModel { UpdateViewModel(get(), BuildConfig.VERSION_NAME) }
     single { EnteSettings(androidContext(), get()) }
+    single<EnteLanguageModel> { GeminiNanoModel() }
     viewModelOf(::EnteViewModel)
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
     viewModelOf(::PlaylistsViewModel)

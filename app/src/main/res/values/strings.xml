@@ -241,4 +241,11 @@
     <string name="alarm_next">Nächstes Klingeln: %1$s</string>
     <string name="alarm_refused">Android erlaubt der App keine genauen Alarme, der Wecker ist nicht gesetzt. Erlaube sie in den Systemeinstellungen unter Apps, EntenMusic, Wecker und Erinnerungen.</string>
     <string name="alarm_limits">Die Musik kommt über den Medienkanal: ist die Medienlautstärke aus oder das Handy lautlos, hörst du sie nicht. Ohne Internet oder bei einer Playlist, die nicht abspielt, wechselt die App auf den Wecker-Ton. Ein ausgeschaltetes Handy weckt nicht.</string>
+    <string name="ente_ask_title">Frag die Ente</string>
+    <string name="ente_ask_note">Dieses Handy hat ein KI-Modell (Gemini Nano). Es läuft auf dem Gerät und versteht deinen Wunsch in eigenen Worten. Welche Songs herauskommen, entscheiden weiter die Regeln der Ente, die Antwort formuliert das Modell.</string>
+    <string name="ente_ask_hint">Was möchtest du hören?</string>
+    <string name="ente_ask_button">Fragen</string>
+    <string name="ente_model_download">KI-Modell laden</string>
+    <string name="ente_model_downloading">Das Modell wird vom System geladen. Das kann dauern, du kannst die App weiter nutzen.</string>
+    <string name="ente_model_failed">Das Modell hat nicht geantwortet. Dein Wunsch wurde so gesucht, wie du ihn geschrieben hast.</string>
 </resources>

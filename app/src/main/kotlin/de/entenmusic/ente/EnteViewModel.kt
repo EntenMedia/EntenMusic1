@@ -20,6 +20,11 @@ package de.entenmusic.ente
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.entenmusic.ai.AutoPeriod
+import kotlinx.coroutines.withTimeout
+import de.entenmusic.ai.TasteProfile
+import de.entenmusic.ai.Recommender
+import de.entenmusic.ai.EntePrompts
+import de.entenmusic.ai.Candidate
 import de.entenmusic.ai.AutoPlaylist
 import de.entenmusic.ai.AutoPlaylistBuilder
 import de.entenmusic.ai.AutoVariant
@@ -57,6 +62,14 @@ data class EnteState(
     val loading: Boolean = false,
     val working: String? = null,
     val notice: EnteNotice? = null,
+    val model: ModelStatus = ModelStatus.UNAVAILABLE,
+    val modelDownloading: Boolean = false,
+    val wishWorking: Boolean = false,
+    /** What the Ente said to the last wish, and the songs she found. */
+    val wishReply: String? = null,
+    val wishTracks: List<Track> = emptyList(),
+    /** `true` when the last wish was answered without the model, because it failed. */
+    val wishWithoutModel: Boolean = false,
 )
 
 sealed interface EnteNotice {
@@ -79,6 +92,7 @@ class EnteViewModel(
     private val candidates: YouTubeCandidateSource,
     private val store: SongStore,
     private val playlists: PlaylistRepository,
+    private val model: EnteLanguageModel,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EnteState())
@@ -88,11 +102,14 @@ class EnteViewModel(
 
     private companion object {
         const val CACHE_MS = 60_000L
+        const val MODEL_TIMEOUT_MS = 30_000L
+        const val WISH_PER_TERM = 15
+        const val WISH_RESULTS = 10
     }
 
     init {
         viewModelScope.launch {
-            _state.value = _state.value.copy(level = settings.level())
+            _state.value = _state.value.copy(level = settings.level(), model = model.status())
             refresh()
         }
     }
@@ -121,6 +138,87 @@ class EnteViewModel(
                 _state.value = _state.value.copy(hasHistory = history.isNotEmpty(), stats = stats)
                 recommend()
             }
+        }
+    }
+
+    /** Loads Gemini Nano through the system, which asks nothing of the app but waiting. */
+    fun downloadModel() {
+        if (_state.value.modelDownloading) return
+        _state.value = _state.value.copy(modelDownloading = true)
+        viewModelScope.launch {
+            try {
+                model.download().collect { step ->
+                    if (step is ModelDownload.Failed) {
+                        _state.value = _state.value.copy(notice = EnteNotice.Failed(step.reason))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = EnteNotice.Failed(e.message))
+            }
+            _state.value = _state.value.copy(modelDownloading = false, model = model.status())
+        }
+    }
+
+    /**
+     * A wish in the user's own words. The model turns it into search terms, the songs found are
+     * ranked by the same rules as every recommendation, and the model words the reply. When the
+     * model fails, the wish is searched as it was written and the reply comes from a template.
+     */
+    fun wish(text: String) {
+        val wish = text.trim().take(EntePrompts.MAX_WISH_CHARS)
+        if (wish.isEmpty() || _state.value.wishWorking) return
+        _state.value = _state.value.copy(wishWorking = true, wishReply = null, wishTracks = emptyList())
+        viewModelScope.launch {
+            guarded {
+                var modelFailed = false
+                val terms = try {
+                    EntePrompts.queries(withTimeout(MODEL_TIMEOUT_MS) { model.generate(EntePrompts.wishPrompt(wish)) })
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    modelFailed = true
+                    emptyList()
+                }.ifEmpty { listOf(wish) }
+
+                val found = ArrayList<Candidate>()
+                for (term in terms) {
+                    try {
+                        val tracks = candidates.searchSongs(term, WISH_PER_TERM)
+                        tracks.forEachIndexed { i, t -> found += Candidate(t, 1.0 - i.toDouble() / WISH_PER_TERM) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // The other terms still count
+                    }
+                }
+                val history = history()
+                val ranked = withContext(Dispatchers.Default) {
+                    Recommender().recommend(
+                        profile = TasteProfile.from(history, now()),
+                        level = _state.value.level,
+                        candidates = found,
+                        count = WISH_RESULTS,
+                        allowHeard = true,
+                    ).tracks
+                }
+
+                val said = if (ranked.isEmpty() || modelFailed) null else try {
+                    EntePrompts.reply(withTimeout(MODEL_TIMEOUT_MS) { model.generate(EntePrompts.replyPrompt(wish, ranked)) })
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    modelFailed = true
+                    null
+                }
+                _state.value = _state.value.copy(
+                    wishReply = said ?: EntePrompts.fallbackReply(wish, ranked),
+                    wishTracks = ranked,
+                    wishWithoutModel = modelFailed,
+                )
+            }
+            _state.value = _state.value.copy(wishWorking = false)
         }
     }
 

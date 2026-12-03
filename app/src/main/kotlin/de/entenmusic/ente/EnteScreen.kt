@@ -35,11 +35,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import de.entenmusic.ai.EntePrompts
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +99,61 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
             }
             item { Text(stringResource(R.string.ente_stage_note), style = MaterialTheme.typography.bodySmall) }
             state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown) } }
+
+            // Only a phone with a language model gets this, the others see nothing of it
+            if (state.model != ModelStatus.UNAVAILABLE) {
+                item { SectionTitle(R.string.ente_ask_title) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.ente_ask_note), style = MaterialTheme.typography.bodySmall)
+                        when {
+                            state.model == ModelStatus.AVAILABLE -> {
+                                var wish by rememberSaveable { mutableStateOf("") }
+                                OutlinedTextField(
+                                    value = wish,
+                                    onValueChange = { wish = it.take(EntePrompts.MAX_WISH_CHARS) },
+                                    label = { Text(stringResource(R.string.ente_ask_hint)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(
+                                    enabled = wish.isNotBlank() && !state.wishWorking,
+                                    onClick = { viewModel.wish(wish) },
+                                ) { Text(stringResource(R.string.ente_ask_button)) }
+                            }
+
+                            state.modelDownloading || state.model == ModelStatus.DOWNLOADING ->
+                                Text(stringResource(R.string.ente_model_downloading))
+
+                            else -> Button(onClick = viewModel::downloadModel) {
+                                Text(stringResource(R.string.ente_model_download))
+                            }
+                        }
+                        if (state.wishWorking) Text(stringResource(R.string.ente_loading))
+                        state.wishReply?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
+                        if (state.wishWithoutModel) {
+                            Text(stringResource(R.string.ente_model_failed), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                items(state.wishTracks, key = { "wish-" + it.id }) { track ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { scope.launch { viewModel.playable(track)?.let { player.play(listOf(it), 0) } } }
+                            .padding(vertical = 6.dp),
+                    ) {
+                        Column {
+                            Text(track.title, maxLines = 1)
+                            Text(
+                                track.artists.joinToString(", "),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
 
             item { SectionTitle(R.string.ente_level_title) }
             item {
