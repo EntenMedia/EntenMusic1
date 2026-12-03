@@ -1,0 +1,231 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.ente
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.entenmusic.ai.AutoPeriod
+import de.entenmusic.ai.AutoPlaylist
+import de.entenmusic.ai.AutoPlaylistBuilder
+import de.entenmusic.ai.AutoVariant
+import de.entenmusic.ai.Discoverer
+import de.entenmusic.ai.Listen
+import de.entenmusic.ai.ListeningSource
+import de.entenmusic.ai.ListeningStats
+import de.entenmusic.ai.SimilarityLevel
+import de.entenmusic.ai.Track
+import de.entenmusic.ai.YouTubeCandidateSource
+import de.entenmusic.library.SongStore
+import de.entenmusic.playback.PlayableSong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import me.knighthat.kreate3.database.model.UserPlaylist
+import me.knighthat.kreate3.database.repository.PlaylistRepository
+import me.knighthat.kreate3.model.Origin
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+
+/** What the AI Ente screen shows. */
+data class EnteState(
+    val level: SimilarityLevel = SimilarityLevel.DEFAULT,
+    val stats: ListeningStats? = null,
+    /** Songs of the last 30 days that seeded nothing: no history at all. */
+    val hasHistory: Boolean = true,
+    val recommendations: List<Track> = emptyList(),
+    val recommendationShortfall: Int = 0,
+    val recommendationFailures: Int = 0,
+    val loading: Boolean = false,
+    val working: String? = null,
+    val notice: EnteNotice? = null,
+)
+
+sealed interface EnteNotice {
+    /** A playlist was made, [shortfall] songs fewer than its minimum are there. */
+    data class Made(val name: String, val count: Int, val shortfall: Int, val minimum: Int) : EnteNotice
+    data class Failed(val reason: String?) : EnteNotice
+    data object NoHistory : EnteNotice
+    data object GoneFromCache : EnteNotice
+}
+
+/**
+ * AI Ente, stage 1: rules on the user's own listening, no language model. It shows the personal
+ * statistics, recommends songs by the similarity level of the account, and makes the automatic
+ * playlists of the week, the month and the year (their own favourites, or songs that fit them and
+ * that the user never heard).
+ */
+class EnteViewModel(
+    private val settings: EnteSettings,
+    private val listening: ListeningSource,
+    private val candidates: YouTubeCandidateSource,
+    private val store: SongStore,
+    private val playlists: PlaylistRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(EnteState())
+    val state: StateFlow<EnteState> = _state.asStateFlow()
+
+    private val rejected = HashSet<String>()
+
+    init {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(level = settings.level())
+            refresh()
+        }
+    }
+
+    fun noticeShown() {
+        _state.value = _state.value.copy(notice = null)
+    }
+
+    fun setLevel(level: SimilarityLevel) {
+        _state.value = _state.value.copy(level = level)
+        viewModelScope.launch {
+            settings.setLevel(level)
+            recommend()
+        }
+    }
+
+    /** Reads the history again, then the statistics and the recommendations. */
+    fun refresh() {
+        viewModelScope.launch {
+            guarded {
+                val history = history()
+                _state.value = _state.value.copy(
+                    hasHistory = history.isNotEmpty(),
+                    stats = ListeningStats.of(history.filter { it.atMillis >= now() - 30.days.inWholeMilliseconds }),
+                )
+                recommend()
+            }
+        }
+    }
+
+    fun recommendAgain() {
+        viewModelScope.launch { recommend() }
+    }
+
+    /** Turns a recommendation down for good, it is replaced by the next one on the next ask. */
+    fun reject(track: Track) {
+        rejected += track.id
+        _state.value = _state.value.copy(recommendations = _state.value.recommendations.filter { it.id != track.id })
+    }
+
+    /** The song of a recommendation to play, stored first. `null` when it left the cache. */
+    suspend fun playable(track: Track): PlayableSong? {
+        val remote = candidates.remoteSong(track.id)
+        if (remote == null) {
+            _state.value = _state.value.copy(notice = EnteNotice.GoneFromCache)
+            return null
+        }
+        return try {
+            store.store(remote)
+            PlayableSong(track.id, track.title, track.artists)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(notice = EnteNotice.Failed(e.message))
+            null
+        }
+    }
+
+    /** Makes the automatic playlist of [period] and keeps it as a new playlist. */
+    fun makePlaylist(period: AutoPeriod, variant: AutoVariant) {
+        if (_state.value.working != null) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(working = periodLabel(period, variant))
+            guarded {
+                val history = history()
+                val builder = AutoPlaylistBuilder(candidates)
+                val span = history.filter { it.atMillis >= now() - period.days.days.inWholeMilliseconds }
+                val list: AutoPlaylist = when (variant) {
+                    AutoVariant.OWN -> builder.own(period, span)
+                    AutoVariant.ALTERNATIVE ->
+                        builder.alternative(period, span, history, now(), _state.value.level).first
+                }
+                if (list.tracks.isEmpty()) {
+                    _state.value = _state.value.copy(notice = EnteNotice.NoHistory)
+                    return@guarded
+                }
+                val id = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = periodLabel(period, variant)))
+                var added = 0
+                list.tracks.forEach { track ->
+                    // Their own songs are in the database already, new ones are stored first. A new
+                    // one that left the cache can't be stored and is left out, not guessed
+                    val remote = candidates.remoteSong(track.id)
+                    val stored = if (remote != null) runCatching { store.store(remote) }.isSuccess
+                    else variant == AutoVariant.OWN
+                    if (stored && playlists.addSong(id, track.id)) added++
+                }
+                _state.value = _state.value.copy(
+                    notice = EnteNotice.Made(
+                        periodLabel(period, variant), added, (period.minTracks - added).coerceAtLeast(0), period.minTracks
+                    )
+                )
+            }
+            _state.value = _state.value.copy(working = null)
+        }
+    }
+
+    private suspend fun recommend() {
+        _state.value = _state.value.copy(loading = true)
+        guarded {
+            val history = history()
+            val result = Discoverer(candidates).discover(history, now(), _state.value.level, rejectedIds = rejected)
+            _state.value = _state.value.copy(
+                recommendations = result.tracks,
+                recommendationShortfall = if (result.basedOnHistory) result.shortfall else 0,
+                recommendationFailures = result.failedSources,
+                hasHistory = history.isNotEmpty(),
+            )
+        }
+        _state.value = _state.value.copy(loading = false)
+    }
+
+    private suspend fun history(): List<Listen> =
+        listening.listens(Clock.System.now() - 3650.days, Clock.System.now())
+
+    private fun now() = Clock.System.now().toEpochMilliseconds()
+
+    private suspend fun guarded(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(notice = EnteNotice.Failed(e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun periodLabel(period: AutoPeriod, variant: AutoVariant): String {
+        val span = when (period) {
+            AutoPeriod.WEEK -> "Woche"
+            AutoPeriod.MONTH -> "Monat"
+            AutoPeriod.YEAR -> "Jahr"
+        }
+        return if (variant == AutoVariant.OWN) "Ente: Mein $span" else "Ente: $span, Alternative"
+    }
+
+    private val AutoPeriod.days: Int
+        get() = when (this) {
+            AutoPeriod.WEEK -> 7
+            AutoPeriod.MONTH -> 30
+            AutoPeriod.YEAR -> 365
+        }
+}

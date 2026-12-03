@@ -1,0 +1,248 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.ente
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.entenmusic.R
+import de.entenmusic.ai.AutoPeriod
+import de.entenmusic.ai.AutoVariant
+import de.entenmusic.ai.SimilarityLevel
+import de.entenmusic.playback.PlayerConnection
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
+
+/**
+ * AI Ente, stage 1. Everything here is made by rules from the user's own listening, there is no
+ * language model behind it yet.
+ */
+@Composable
+fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
+    val player = koinInject<PlayerConnection>()
+    val scope = rememberCoroutineScope()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        LazyColumn(
+            modifier = Modifier
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    Image(
+                        painter = painterResource(R.drawable.ente_avatar),
+                        contentDescription = stringResource(R.string.ente_avatar_description),
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .size(64.dp),
+                    )
+                    Text(
+                        stringResource(R.string.ente_title),
+                        modifier = Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+            }
+            item { Text(stringResource(R.string.ente_stage_note), style = MaterialTheme.typography.bodySmall) }
+            state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown) } }
+
+            item { SectionTitle(R.string.ente_level_title) }
+            item {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SimilarityLevel.entries.forEach { level ->
+                        if (level == state.level) Button(onClick = {}) { Text(levelLabel(level)) }
+                        else OutlinedButton(onClick = { viewModel.setLevel(level) }) { Text(levelLabel(level)) }
+                    }
+                }
+            }
+
+            item { SectionTitle(R.string.ente_stats_title) }
+            item {
+                val stats = state.stats
+                if (!state.hasHistory || stats == null || stats.plays == 0) {
+                    Text(stringResource(R.string.ente_no_history))
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(pluralStringResource(R.plurals.ente_stats_summary, stats.plays, stats.plays, stats.minutes))
+                        Text(stringResource(R.string.ente_top_songs), color = MaterialTheme.colorScheme.tertiary)
+                        stats.topSongs.forEach { Text("${it.plays}×  ${it.name}", style = MaterialTheme.typography.bodySmall) }
+                        Text(stringResource(R.string.ente_top_artists), color = MaterialTheme.colorScheme.tertiary)
+                        stats.topArtists.forEach { Text("${it.plays}×  ${it.name}", style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+            }
+
+            item { SectionTitle(R.string.ente_auto_title) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.ente_auto_help), style = MaterialTheme.typography.bodySmall)
+                    state.working?.let { Text(stringResource(R.string.ente_working, it)) }
+                    AutoPeriod.entries.forEach { period ->
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(periodLabel(period), modifier = Modifier.padding(end = 4.dp))
+                            OutlinedButton(
+                                enabled = state.working == null,
+                                onClick = { viewModel.makePlaylist(period, AutoVariant.OWN) },
+                            ) { Text(stringResource(R.string.ente_variant_own)) }
+                            OutlinedButton(
+                                enabled = state.working == null,
+                                onClick = { viewModel.makePlaylist(period, AutoVariant.ALTERNATIVE) },
+                            ) { Text(stringResource(R.string.ente_variant_alternative)) }
+                        }
+                    }
+                }
+            }
+
+            item { SectionTitle(R.string.ente_recommend_title) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(enabled = !state.loading, onClick = viewModel::recommendAgain) {
+                        Text(stringResource(R.string.ente_recommend_again))
+                    }
+                    if (state.loading) Text(stringResource(R.string.ente_loading), modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+            if (state.recommendationFailures > 0) {
+                item {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.ente_failures, state.recommendationFailures, state.recommendationFailures
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            if (state.recommendationShortfall > 0 && state.recommendations.isNotEmpty()) {
+                item {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.ente_shortfall, state.recommendationShortfall, state.recommendationShortfall
+                        ),
+                    )
+                }
+            }
+            items(state.recommendations, key = { it.id }) { track ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch { viewModel.playable(track)?.let { player.play(listOf(it), 0) } }
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(track.title, maxLines = 1)
+                        Text(
+                            track.artists.joinToString(", "),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { viewModel.reject(track) }) { Text(stringResource(R.string.ente_reject)) }
+                }
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(id: Int) {
+    Text(stringResource(id), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+}
+
+@Composable
+private fun levelLabel(level: SimilarityLevel): String = stringResource(
+    when (level) {
+        SimilarityLevel.VERY_SIMILAR -> R.string.ente_level_very_similar
+        SimilarityLevel.SAME_ARTIST -> R.string.ente_level_same_artist
+        SimilarityLevel.BALANCED -> R.string.ente_level_balanced
+        SimilarityLevel.DISCOVER -> R.string.ente_level_discover
+    }
+)
+
+@Composable
+private fun periodLabel(period: AutoPeriod): String = stringResource(
+    when (period) {
+        AutoPeriod.WEEK -> R.string.ente_period_week
+        AutoPeriod.MONTH -> R.string.ente_period_month
+        AutoPeriod.YEAR -> R.string.ente_period_year
+    }
+)
+
+@Composable
+private fun NoticeRow(notice: EnteNotice, onShown: () -> Unit) {
+    val text = when (notice) {
+        is EnteNotice.Made ->
+            pluralStringResource(R.plurals.ente_made, notice.count, notice.name, notice.count) +
+                    if (notice.shortfall > 0) " " + pluralStringResource(
+                        R.plurals.ente_made_short, notice.shortfall, notice.minimum, notice.shortfall
+                    ) else ""
+
+        is EnteNotice.Failed -> stringResource(R.string.ente_failed, notice.reason.orEmpty())
+        EnteNotice.NoHistory -> stringResource(R.string.ente_no_history_playlist)
+        EnteNotice.GoneFromCache -> stringResource(R.string.ente_gone)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
+        TextButton(onClick = onShown) { Text(stringResource(R.string.action_ok)) }
+    }
+}

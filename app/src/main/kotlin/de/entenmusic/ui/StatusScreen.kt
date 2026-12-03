@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
@@ -97,6 +99,7 @@ fun StatusScreen(
     onOpenRadio: () -> Unit,
     onOpenCharts: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenEnte: () -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -132,7 +135,13 @@ fun StatusScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = onOpenEnte) {
+                    Text(stringResource(R.string.ente_title))
+                }
                 OutlinedButton(onClick = onOpenAccount) {
                     Text(stringResource(R.string.account_title))
                 }

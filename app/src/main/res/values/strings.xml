@@ -116,4 +116,51 @@
         <item quantity="other">„%1$s“: %2$d von %3$d gefunden</item>
     </plurals>
     <string name="import_missing">Nicht gefunden:\n%1$s</string>
+    <string name="ente_title">KI-Ente</string>
+    <string name="ente_avatar_description">Die KI-Ente: gelbe Quietscheente mit Brille, Kopfhörern und Fliege</string>
+    <string name="ente_stage_note">Stufe 1: Die Ente arbeitet nach festen Regeln auf deinem eigenen Hörverlauf. Ein Sprachmodell ist noch nicht dabei.</string>
+    <string name="ente_level_title">Ähnlichkeit der Empfehlungen</string>
+    <string name="ente_level_very_similar">Sehr ähnlich</string>
+    <string name="ente_level_same_artist">Gleicher Künstler</string>
+    <string name="ente_level_balanced">Ausgewogen</string>
+    <string name="ente_level_discover">Neues entdecken</string>
+    <string name="ente_stats_title">Meine Statistik (30 Tage)</string>
+    <string name="ente_no_history">Noch kein Hörverlauf. Spiel ein paar Songs ab, dann zählt die Ente für dich. Radio zählt nicht mit.</string>
+    <plurals name="ente_stats_summary">
+        <item quantity="one">%1$d Wiedergabe, %2$d Minuten gehört</item>
+        <item quantity="other">%1$d Wiedergaben, %2$d Minuten gehört</item>
+    </plurals>
+    <string name="ente_top_songs">Meistgehörte Songs</string>
+    <string name="ente_top_artists">Meistgehörte Künstler</string>
+    <string name="ente_auto_title">Automatische Playlists</string>
+    <string name="ente_auto_help">„Meine“ sind deine meistgehörten Songs der Zeit. „Alternative“ sind Songs, die dazu passen und die du noch nie gehört hast. Fehlen passende Songs, wird die Playlist kürzer, es wird nichts aufgefüllt.</string>
+    <string name="ente_period_week">Woche</string>
+    <string name="ente_period_month">Monat</string>
+    <string name="ente_period_year">Jahr</string>
+    <string name="ente_variant_own">Meine</string>
+    <string name="ente_variant_alternative">Alternative</string>
+    <string name="ente_working">Erstelle „%1$s“ …</string>
+    <plurals name="ente_made">
+        <item quantity="one">„%1$s“ angelegt: %2$d Song.</item>
+        <item quantity="other">„%1$s“ angelegt: %2$d Songs.</item>
+    </plurals>
+    <plurals name="ente_made_short">
+        <item quantity="one">Vorgesehen sind mindestens %1$d, es fehlt %2$d.</item>
+        <item quantity="other">Vorgesehen sind mindestens %1$d, es fehlen %2$d.</item>
+    </plurals>
+    <string name="ente_no_history_playlist">Dafür gibt es in dieser Zeit noch keinen Hörverlauf.</string>
+    <string name="ente_failed">Fehlgeschlagen: %1$s</string>
+    <string name="ente_gone">Dieser Vorschlag ist nicht mehr im Zwischenspeicher. Hol dir neue Empfehlungen.</string>
+    <string name="ente_recommend_title">Für dich empfohlen</string>
+    <string name="ente_recommend_again">Neu laden</string>
+    <string name="ente_loading">Suche …</string>
+    <string name="ente_reject">Nicht mehr</string>
+    <plurals name="ente_failures">
+        <item quantity="one">%1$d Abfrage bei YouTube Music ist fehlgeschlagen, das Ergebnis ist ohne sie.</item>
+        <item quantity="other">%1$d Abfragen bei YouTube Music sind fehlgeschlagen, das Ergebnis ist ohne sie.</item>
+    </plurals>
+    <plurals name="ente_shortfall">
+        <item quantity="one">Es fehlt %1$d Song, mehr passende gab es nicht.</item>
+        <item quantity="other">Es fehlen %1$d Songs, mehr passende gab es nicht.</item>
+    </plurals>
 </resources>

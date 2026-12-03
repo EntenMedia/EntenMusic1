@@ -38,6 +38,7 @@ import de.entenmusic.library.PlaylistDetailScreen
 import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.charts.ChartsScreen
+import de.entenmusic.ente.EnteScreen
 import de.entenmusic.importing.ImportScreen
 import de.entenmusic.radio.RadioScreen
 import de.entenmusic.ui.EntenTheme
@@ -48,7 +49,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE }
 
 class MainActivity : ComponentActivity() {
 
@@ -101,7 +102,7 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -113,7 +114,10 @@ class MainActivity : ComponentActivity() {
                         onOpenRadio = { screen = Screen.RADIO },
                         onOpenCharts = { screen = Screen.CHARTS },
                         onOpenImport = { screen = Screen.IMPORT },
+                        onOpenEnte = { screen = Screen.ENTE },
                     )
+
+                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME })
 
                     Screen.IMPORT -> ImportScreen(onBack = { screen = Screen.HOME })
 
