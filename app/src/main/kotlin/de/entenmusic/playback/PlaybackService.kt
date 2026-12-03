@@ -17,8 +17,10 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.alarm.AlarmSettings
 import de.entenmusic.widget.PlayerWidget
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -122,6 +124,11 @@ class PlaybackService : MediaLibraryService() {
     private val library: BrowseLibrary by inject()
     private val voice: VoiceSearch by inject()
     private var session: MediaLibrarySession? = null
+
+    companion object {
+        /** Sent by [AlarmReceiver] when the alarm rings. */
+        const val ACTION_ALARM = "de.entenmusic.playback.ALARM"
+    }
     private lateinit var picker: StreamPicker
 
     /** The song whose refused address was asked again once, so a second refusal moves on. */
@@ -160,6 +167,56 @@ class PlaybackService : MediaLibraryService() {
                 player.isPlaying,
             )
         }
+    }
+
+    /** `true` from the start of an alarm until its first song plays, see [startAlarm]. */
+    private var alarmArmed = false
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_ALARM) startAlarm()
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    /**
+     * Plays the playlist of the alarm. When there is none, it is empty, or none of its songs plays
+     * (no network, say), the alarm sound of the phone plays instead, so the alarm is never silent.
+     */
+    private fun startAlarm() {
+        val player = session?.player ?: return
+        mainScope.launch {
+            val playlistId = AlarmSettings(this@PlaybackService).read().playlistId
+            val items = if (playlistId > 0) {
+                try {
+                    library.playlistQueue(playlistId)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } else emptyList()
+
+            if (items.isEmpty()) {
+                playAlarmSound(player)
+                return@launch
+            }
+            alarmArmed = true
+            failedInARow = 0
+            player.shuffleModeEnabled = false
+            player.repeatMode = Player.REPEAT_MODE_ALL
+            player.setMediaItems(items, 0, 0L)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    private fun playAlarmSound(player: Player) {
+        alarmArmed = false
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        player.shuffleModeEnabled = false
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.setMediaItem(MediaItem.fromUri(uri))
+        player.prepare()
+        player.play()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
@@ -233,6 +290,7 @@ class PlaybackService : MediaLibraryService() {
             if (playbackState == Player.STATE_READY) {
                 retriedId = null
                 failedInARow = 0
+                alarmArmed = false
             }
         }
 
@@ -251,7 +309,11 @@ class PlaybackService : MediaLibraryService() {
 
             // With repeat on, a queue whose songs all fail would go round forever
             failedInARow++
-            if (failedInARow >= player.mediaItemCount) return
+            if (failedInARow >= player.mediaItemCount) {
+                // An alarm that can't play its songs rings with the sound of the phone
+                if (alarmArmed) playAlarmSound(player)
+                return
+            }
 
             if (player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()

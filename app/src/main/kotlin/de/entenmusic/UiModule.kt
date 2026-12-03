@@ -25,6 +25,9 @@ import de.entenmusic.ai.YouTubeCandidateSource
 import de.entenmusic.audio.AudioSettings
 import de.entenmusic.ente.EnteSettings
 import de.entenmusic.ente.EnteViewModel
+import de.entenmusic.alarm.AlarmScheduler
+import de.entenmusic.alarm.AlarmSettings
+import de.entenmusic.alarm.AlarmViewModel
 import de.entenmusic.backup.BackupManager
 import de.entenmusic.backup.BackupViewModel
 import de.entenmusic.library.PlaylistDetailViewModel
@@ -75,6 +78,9 @@ val uiModule = module {
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }
+    single { AlarmSettings(androidContext()) }
+    single { AlarmScheduler(androidContext(), get()) }
+    viewModel { AlarmViewModel(get(), get(), get()) }
     single { ThemeSettings(androidContext(), get()) }
     viewModel { ProfilesViewModel(get(), get(), get()) }
     single { BackupManager(androidContext(), get(), get(), BuildConfig.VERSION_NAME) }

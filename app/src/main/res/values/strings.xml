@@ -223,4 +223,13 @@
     <string name="widget_previous_description">Zurück</string>
     <string name="widget_play_description">Wiedergabe oder Pause</string>
     <string name="widget_next_description">Weiter</string>
+    <string name="alarm_title">Wecker</string>
+    <string name="alarm_help">Spielt zur eingestellten Zeit eine Playlist, oder den Wecker-Ton des Handys. Der Wecker erscheint auch in der Uhr-App des Systems.</string>
+    <string name="alarm_on">Wecker an</string>
+    <string name="alarm_once">Ohne Wochentage klingelt er einmal und schaltet sich danach aus.</string>
+    <string name="alarm_weekly">Er klingelt an den gewählten Tagen.</string>
+    <string name="alarm_plays">Was spielt</string>
+    <string name="alarm_sound">Wecker-Ton</string>
+    <string name="alarm_next">Nächstes Klingeln: %1$s</string>
+    <string name="alarm_limits">Die Musik kommt über den Medienkanal: ist die Medienlautstärke aus oder das Handy lautlos, hörst du sie nicht. Ohne Internet oder bei einer Playlist, die nicht abspielt, wechselt die App auf den Wecker-Ton. Ein ausgeschaltetes Handy weckt nicht.</string>
 </resources>

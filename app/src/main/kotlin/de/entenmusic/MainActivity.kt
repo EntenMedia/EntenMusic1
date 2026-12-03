@@ -38,6 +38,7 @@ import de.entenmusic.library.PlaylistDetailScreen
 import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.charts.ChartsScreen
+import de.entenmusic.alarm.AlarmScreen
 import de.entenmusic.backup.BackupScreen
 import de.entenmusic.profile.ProfilesScreen
 import de.entenmusic.ente.EnteScreen
@@ -61,7 +62,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM }
 
 class MainActivity : ComponentActivity() {
 
@@ -128,7 +129,7 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -144,7 +145,10 @@ class MainActivity : ComponentActivity() {
                         onOpenUpdate = { screen = Screen.UPDATE },
                         onOpenBackup = { screen = Screen.BACKUP },
                         onOpenProfiles = { screen = Screen.PROFILES },
+                        onOpenAlarm = { screen = Screen.ALARM },
                     )
+
+                    Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.HOME })
 
                     Screen.PROFILES -> ProfilesScreen(onBack = { screen = Screen.HOME })
 

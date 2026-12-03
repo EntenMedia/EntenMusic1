@@ -88,6 +88,10 @@ class BrowseLibrary(
         return items to index
     }
 
+    /** The songs of a playlist as a queue, for the alarm. Empty when the playlist is gone or empty. */
+    suspend fun playlistQueue(playlistId: Long): List<MediaItem> =
+        playlists.songsInOrder(playlistId).first().map { queued(it) }
+
     private suspend fun recentSongs(): List<Song> =
         history.recentPlays(RECENT_LIMIT).first()
             .map { it.songId }
