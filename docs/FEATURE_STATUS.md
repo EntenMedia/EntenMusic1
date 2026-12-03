@@ -50,7 +50,13 @@ Offen:
 - **Gapless:** ExoPlayer spielt Songs ohne künstliche Pause hintereinander, die Lücke hängt aber vom
   Format ab. YouTubes Opus/WebM-Streams tragen keine Angaben für lückenloses Abspielen, ob eine
   kleine Lücke bleibt, ist nur auf einem Gerät zu prüfen. Nicht behauptet, bis es geprüft ist.
-- Ausgabegeräte, Texte (Lyrics), Datensparmodus.
+- Ausgabegeräte, Texte (Lyrics).
+- **Datensparmodus:** Im Klang-Dialog: aus, nur im Mobilfunk (Netz, das das System als getaktet
+  meldet) oder immer. Dann fragt die App YouTube nach der niedrigen Tonqualität (`StreamQuality.LOW`).
+  Die Wahl der Qualität ist in CI getestet, **wie niedrig die Qualität ist und wie viel Datenvolumen
+  es spart, ist nicht gemessen**: YouTube liefert die nächstliegende Stufe, die es hat. Der gerade
+  laufende Song behält seinen Stream, der nächste kommt in der neuen Qualität. Bilder und
+  Empfehlungen sparen nichts ein, nur der Ton.
 - **Wecker:** Zeit, Wochentage (ohne Auswahl einmalig) und Playlist oder Wecker-Ton. Er wird als
   System-Weckalarm gesetzt, ist genau, läuft im Doze-Modus und nach einem Neustart wieder an. Die
   Zeitberechnung (Wochentage, Zeitumstellung) ist in CI getestet, **das Klingeln selbst nicht auf einem
