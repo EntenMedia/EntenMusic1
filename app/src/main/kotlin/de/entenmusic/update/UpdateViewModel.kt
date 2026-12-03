@@ -47,20 +47,20 @@ class UpdateViewModel(
 
     fun check() {
         if (_state.value.busy) return
-        val version = installed ?: run {
+        if (installed == null) {
             _state.value = _state.value.copy(error = "Die eigene Version ist nicht lesbar")
             return
         }
-        run { repository.check(version).let { result -> _state.value = _state.value.copy(result = result, ready = null) } }
+        busy { repository.check(installed).let { result -> _state.value = _state.value.copy(result = result, ready = null) } }
     }
 
     fun download() {
         val release = (_state.value.result as? UpdateCheck.Available)?.release ?: return
         if (_state.value.busy) return
-        run { _state.value = _state.value.copy(ready = repository.download(release)) }
+        busy { _state.value = _state.value.copy(ready = repository.download(release)) }
     }
 
-    private fun run(block: suspend () -> Unit) {
+    private fun busy(block: suspend () -> Unit) {
         _state.value = _state.value.copy(busy = true, error = null)
         viewModelScope.launch {
             try {
