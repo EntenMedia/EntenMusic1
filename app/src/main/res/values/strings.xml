@@ -176,4 +176,23 @@
     <string name="update_none">Es gibt kein öffentlich lesbares Release. Das Repository ist privat oder hat noch kein Release, ohne Zugangsschlüssel kann die App dann nichts abrufen.</string>
     <string name="update_unusable">Das neueste Release hat keine APK mit passender .sha256-Datei. Ohne Prüfsumme wird nichts installiert.</string>
     <string name="update_failed">Fehlgeschlagen: %1$s</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_help">Speichert deine Playlists, den Hörverlauf, die Bibliothek, Radiosender und die Einstellungen aller Profile in einer Datei, verschlüsselt mit einem Passwort (AES-256). Ohne das Passwort lässt sich die Datei nicht öffnen, und es gibt keine Möglichkeit, es zurückzuholen.</string>
+    <string name="backup_not_included">Nicht enthalten: die Anmeldung bei YouTube Music (Sitzungen verlassen das Gerät nie, du meldest dich nach dem Wiederherstellen neu an), Caches und die Bilder der Playlists.</string>
+    <string name="backup_export">Backup speichern</string>
+    <string name="backup_restore">Backup wiederherstellen</string>
+    <string name="backup_busy">Einen Moment …</string>
+    <string name="backup_password_title">Passwort</string>
+    <string name="backup_password_warning">Dieses Passwort schützt das Backup. Merk es dir gut, ohne es ist das Backup verloren.</string>
+    <string name="backup_password">Passwort</string>
+    <string name="backup_password_repeat">Passwort wiederholen</string>
+    <string name="backup_password_short">Mindestens %1$d Zeichen.</string>
+    <string name="backup_done">Das Backup wurde gespeichert.</string>
+    <string name="backup_staged">Das Backup (aus Version %1$s) ist geprüft. Es wird beim nächsten Start der App eingespielt und ersetzt dann deine jetzigen Daten. Beende die App dazu jetzt und öffne sie wieder.</string>
+    <string name="backup_quit">App beenden</string>
+    <string name="backup_wrong_password">Falsches Passwort oder die Datei ist beschädigt. Beides sieht für die App gleich aus.</string>
+    <string name="backup_not_a_backup">Das ist kein EntenMusic-Backup oder die Datei ist unvollständig.</string>
+    <string name="backup_too_new">Das Backup stammt aus einer neueren App-Version (Datenbank %1$d, diese App kennt %2$d). Aktualisiere die App zuerst.</string>
+    <string name="backup_too_large">Die Datei ist größer als 256 MB und wird nicht gelesen.</string>
+    <string name="backup_failed">Fehlgeschlagen: %1$s</string>
 </resources>

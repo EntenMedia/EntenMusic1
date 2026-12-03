@@ -19,6 +19,7 @@ package de.entenmusic
 
 import android.app.Application
 import co.touchlab.kermit.Logger
+import de.entenmusic.backup.PendingRestore
 import co.touchlab.kermit.Severity
 import me.knighthat.kreate3.database.databaseModule
 import me.knighthat.kreate3.preferences.preferencesModule
@@ -33,6 +34,9 @@ class EntenApplication : Application() {
 
         // Release builds keep the log short, saves work and keeps less on the device
         Logger.setMinSeverity(if (BuildConfig.DEBUG) Severity.Debug else Severity.Info)
+
+        // A backup waiting from the last run goes in first, before anything opens the data
+        PendingRestore.applyIfAny(this)
 
         startKoin {
             androidContext(this@EntenApplication)
