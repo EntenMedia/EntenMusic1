@@ -19,6 +19,12 @@ package de.entenmusic.playback
 
 import de.entenmusic.alarm.AlarmSettings
 import de.entenmusic.audio.SongFade
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import me.knighthat.kreate3.constant.StreamQuality
+import de.entenmusic.audio.streamQualityFor
+import android.net.ConnectivityManager
 import de.entenmusic.widget.PlayerWidget
 import android.content.Intent
 import android.media.RingtoneManager
@@ -146,7 +152,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
 
-        picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused) })
+        picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused, streamQuality()) })
         val player = buildPlayer()
         player.addListener(ErrorHandler(player))
         player.addListener(PlayCounter())
@@ -155,6 +161,13 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(WidgetWatcher())
         effects.attach(player.audioSessionId)
         player.addListener(FadeWatcher())
+        audioSettings.state
+            .map { it.dataSaver }
+            .distinctUntilChanged()
+            .drop(1)
+            // The next song is asked for in the new quality, the one playing keeps its stream
+            .onEach { picker.forgetAll() }
+            .launchIn(mainScope)
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
     }
@@ -174,6 +187,12 @@ class PlaybackService : MediaLibraryService() {
                 player.isPlaying,
             )
         }
+    }
+
+    /** The quality to ask for: lower when the data saver says so for the network in use. */
+    private fun streamQuality(): StreamQuality {
+        val metered = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+        return streamQualityFor(audioSettings.state.value.dataSaver, metered)
     }
 
     /** `true` from the start of an alarm until its first song plays, see [startAlarm]. */

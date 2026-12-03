@@ -30,6 +30,7 @@ data class AudioState(
     val loudnessLeveling: Boolean = true,
     /** Seconds of fading out and in between songs, 0 is off. */
     val fadeSeconds: Int = 0,
+    val dataSaver: DataSaver = DataSaver.OFF,
 )
 
 /**
@@ -45,6 +46,7 @@ class AudioSettings(context: Context) {
             equalizerEnabled = store.getBoolean(KEY_EQ_ENABLED, false),
             preset = EqPreset.named(store.getString(KEY_PRESET, null)),
             loudnessLeveling = store.getBoolean(KEY_LOUDNESS, true),
+            dataSaver = DataSaver.named(store.getString(KEY_DATA_SAVER, null)),
             fadeSeconds = store.getInt(KEY_FADE, 0).takeIf { it in SongFade.CHOICES } ?: 0,
         )
     )
@@ -71,7 +73,13 @@ class AudioSettings(context: Context) {
         _state.value = _state.value.copy(fadeSeconds = seconds)
     }
 
+    fun setDataSaver(mode: DataSaver) {
+        store.edit { putString(KEY_DATA_SAVER, mode.name) }
+        _state.value = _state.value.copy(dataSaver = mode)
+    }
+
     private companion object {
+        const val KEY_DATA_SAVER = "data_saver"
         const val KEY_FADE = "fade_seconds"
         const val KEY_EQ_ENABLED = "equalizer_enabled"
         const val KEY_PRESET = "equalizer_preset"

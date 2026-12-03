@@ -58,6 +58,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import de.entenmusic.audio.AudioSettings
+import de.entenmusic.audio.DataSaver
 import de.entenmusic.audio.EqPreset
 import de.entenmusic.audio.SongFade
 import de.entenmusic.library.AddResult
@@ -485,6 +486,24 @@ private fun SoundControl() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.sound_loudness), modifier = Modifier.weight(1f))
                     Switch(checked = state.loudnessLeveling, onCheckedChange = settings::setLoudnessLeveling)
+                }
+                Text(stringResource(R.string.sound_data_saver), style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    DataSaver.entries.forEach { mode ->
+                        TextButton(onClick = { settings.setDataSaver(mode) }) {
+                            Text(
+                                stringResource(
+                                    when (mode) {
+                                        DataSaver.OFF -> R.string.sound_data_off
+                                        DataSaver.METERED -> R.string.sound_data_metered
+                                        DataSaver.ALWAYS -> R.string.sound_data_always
+                                    }
+                                ),
+                                color = if (mode == state.dataSaver) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Text(stringResource(R.string.sound_fade), style = MaterialTheme.typography.bodyMedium)
                 Row {

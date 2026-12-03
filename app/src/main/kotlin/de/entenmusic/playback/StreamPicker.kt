@@ -76,6 +76,11 @@ class StreamPicker(
         throw SongUnavailableException(songId)
     }
 
+    /** Drops what is known, the next [pick] asks again. For a change of the quality asked for. */
+    fun forgetAll() {
+        synchronized(known) { known.clear() }
+    }
+
     /** What YouTube says of the loudness of [songId] from its last stream, `null` when unknown. */
     fun loudnessOf(songId: String): Double? =
         synchronized(known) { known[songId]?.stream?.loudnessDb }
