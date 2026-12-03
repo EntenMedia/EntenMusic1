@@ -19,7 +19,9 @@ package de.entenmusic.ui
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -35,6 +37,8 @@ class ThemeSettings(context: Context, private val activeUser: ActiveUser) {
     /** The theme of the active profile, it follows a switch of profile. */
     val choice: Flow<ThemeChoice> = combine(activeUser.id, changes) { id, _ -> id }
         .map { id -> ThemeChoice.fromName(store.getString(keyOf(id), null)) }
+        // The first read of the file is disk work, off the main thread
+        .flowOn(Dispatchers.IO)
 
     fun set(choice: ThemeChoice) {
         store.edit { putString(keyOf(activeUser.id.value), choice.name) }

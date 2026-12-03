@@ -20,6 +20,8 @@ package de.entenmusic.ente
 import android.content.Context
 import androidx.core.content.edit
 import de.entenmusic.ai.SimilarityLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import me.knighthat.kreate3.database.ActiveUser
 
 /**
@@ -31,9 +33,11 @@ class EnteSettings(context: Context, private val activeUser: ActiveUser) {
     private val store = context.getSharedPreferences("ente", Context.MODE_PRIVATE)
 
     /** The level of the active account. */
-    fun level(): SimilarityLevel = store.getString(keyOf(activeUser.id.value), null)
-        ?.let { name -> SimilarityLevel.entries.firstOrNull { it.name == name } }
-        ?: SimilarityLevel.DEFAULT
+    suspend fun level(): SimilarityLevel = withContext(Dispatchers.IO) {
+        store.getString(keyOf(activeUser.id.value), null)
+            ?.let { name -> SimilarityLevel.entries.firstOrNull { it.name == name } }
+            ?: SimilarityLevel.DEFAULT
+    }
 
     fun setLevel(level: SimilarityLevel) {
         store.edit { putString(keyOf(activeUser.id.value), level.name) }

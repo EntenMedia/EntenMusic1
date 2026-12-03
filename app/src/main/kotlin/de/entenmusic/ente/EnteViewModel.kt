@@ -33,6 +33,8 @@ import de.entenmusic.ai.YouTubeCandidateSource
 import de.entenmusic.library.SongStore
 import de.entenmusic.playback.PlayableSong
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,6 +86,10 @@ class EnteViewModel(
 
     private val rejected = HashSet<String>()
 
+    private companion object {
+        const val CACHE_MS = 60_000L
+    }
+
     init {
         viewModelScope.launch {
             _state.value = _state.value.copy(level = settings.level())
@@ -107,11 +113,12 @@ class EnteViewModel(
     fun refresh() {
         viewModelScope.launch {
             guarded {
-                val history = history()
-                _state.value = _state.value.copy(
-                    hasHistory = history.isNotEmpty(),
-                    stats = ListeningStats.of(history.filter { it.atMillis >= now() - 30.days.inWholeMilliseconds }),
-                )
+                val history = history(forceFresh = true)
+                // Counting years of listens is no work for the main thread
+                val stats = withContext(Dispatchers.Default) {
+                    ListeningStats.of(history.filter { it.atMillis >= now() - 30.days.inWholeMilliseconds })
+                }
+                _state.value = _state.value.copy(hasHistory = history.isNotEmpty(), stats = stats)
                 recommend()
             }
         }
@@ -154,10 +161,12 @@ class EnteViewModel(
                 val history = history()
                 val builder = AutoPlaylistBuilder(candidates)
                 val span = history.filter { it.atMillis >= now() - period.days.days.inWholeMilliseconds }
-                val list: AutoPlaylist = when (variant) {
-                    AutoVariant.OWN -> builder.own(period, span)
-                    AutoVariant.ALTERNATIVE ->
-                        builder.alternative(period, span, history, now(), _state.value.level).first
+                val list: AutoPlaylist = withContext(Dispatchers.Default) {
+                    when (variant) {
+                        AutoVariant.OWN -> builder.own(period, span)
+                        AutoVariant.ALTERNATIVE ->
+                            builder.alternative(period, span, history, now(), _state.value.level).first
+                    }
                 }
                 if (list.tracks.isEmpty()) {
                     _state.value = _state.value.copy(notice = EnteNotice.NoHistory)
@@ -187,7 +196,9 @@ class EnteViewModel(
         _state.value = _state.value.copy(loading = true)
         guarded {
             val history = history()
-            val result = Discoverer(candidates).discover(history, now(), _state.value.level, rejectedIds = rejected)
+            val result = withContext(Dispatchers.Default) {
+                Discoverer(candidates).discover(history, now(), _state.value.level, rejectedIds = rejected.toSet())
+            }
             _state.value = _state.value.copy(
                 recommendations = result.tracks,
                 recommendationShortfall = if (result.basedOnHistory) result.shortfall else 0,
@@ -198,8 +209,18 @@ class EnteViewModel(
         _state.value = _state.value.copy(loading = false)
     }
 
-    private suspend fun history(): List<Listen> =
-        listening.listens(Clock.System.now() - 3650.days, Clock.System.now())
+    // The history can be years of listens. It is read once and reused for a minute, so changing the
+    // level or making several playlists in a row doesn't read it all again
+    private var cached: List<Listen> = emptyList()
+    private var cachedAt = Long.MIN_VALUE
+
+    private suspend fun history(forceFresh: Boolean = false): List<Listen> {
+        if (!forceFresh && now() - cachedAt < CACHE_MS) return cached
+        val read = listening.listens(Clock.System.now() - 3650.days, Clock.System.now())
+        cached = read
+        cachedAt = now()
+        return read
+    }
 
     private fun now() = Clock.System.now().toEpochMilliseconds()
 

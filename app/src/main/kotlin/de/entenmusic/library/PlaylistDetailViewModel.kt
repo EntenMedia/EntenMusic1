@@ -78,7 +78,12 @@ class PlaylistDetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_DELAY_MS), null)
 
     val entries: StateFlow<List<PlaylistEntry>> = playlists.songsInOrder(playlistId)
-        .map { list -> list.map { PlaylistEntry(it, songs.artistsOf(it.id).first().mapNotNull { a -> a.name }) } }
+        .map { list ->
+            // One query for the artists of all songs, not one per song
+            val artists = songs.sourceValues(list.map { it.id })
+                .associate { it.song.id to it.artists.mapNotNull { artist -> artist.name } }
+            list.map { PlaylistEntry(it, artists[it.id].orEmpty()) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_DELAY_MS), emptyList())
 
     private val _suggestions = MutableStateFlow<SuggestionsState>(SuggestionsState.Idle)
