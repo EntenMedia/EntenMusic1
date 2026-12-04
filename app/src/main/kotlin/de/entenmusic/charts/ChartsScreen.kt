@@ -107,8 +107,9 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = !state.list.albums) {
-                                    viewModel.play(entry) { player.play(listOf(it), 0) }
+                                .clickable {
+                                    if (state.list.albums) viewModel.playAlbum(entry) { player.play(it, 0) }
+                                    else viewModel.play(entry) { player.play(listOf(it), 0) }
                                 }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,

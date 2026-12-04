@@ -32,6 +32,10 @@ import me.knighthat.kreate3.database.model.UserPlaylist
 import me.knighthat.kreate3.database.repository.PlaylistRepository
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.model.Origin
+import me.knighthat.kreate3.provider.youtube.YouTubeItem
+import me.knighthat.kreate3.provider.youtube.YouTubeProvider
+import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
+import de.entenmusic.library.SongStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,6 +66,8 @@ class ChartsViewModel(
     private val charts: ChartsRepository,
     private val resolver: TrackResolver,
     private val playlists: PlaylistRepository,
+    private val youTube: YouTubeProvider,
+    private val store: SongStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ChartsState())
@@ -98,6 +104,35 @@ class ChartsViewModel(
                 val song = resolver.resolve(entry.wanted())
                 if (song == null) _state.value = _state.value.copy(notice = Notice.NotFound(entry))
                 else onFound(song.toPlayable())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    /**
+     * Looks the album up on YouTube Music (only an album with the same title and one of the same
+     * artists is taken) and gives its songs to [onFound] to play.
+     */
+    fun playAlbum(entry: ChartEntry, onFound: (List<PlayableSong>) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val albums = youTube.search("${entry.title} ${entry.artist}", YouTubeSearchFilter.ALBUMS).items
+                    .filterIsInstance<YouTubeItem.AlbumItem>()
+                    .map { it.album }
+                val index = AlbumMatcher.pick(
+                    entry.title, splitArtists(entry.artist),
+                    albums.map { AlbumMatcher.Candidate(it.name.orEmpty(), it.artists.orEmpty()) },
+                )
+                val songs = if (index < 0) emptyList() else youTube.albumPage(albums[index].id)?.songs.orEmpty()
+                if (songs.isEmpty()) {
+                    _state.value = _state.value.copy(notice = Notice.NotFound(entry))
+                    return@launch
+                }
+                songs.forEach { runCatching { store.store(it) } }
+                onFound(songs.map { it.toPlayable() })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

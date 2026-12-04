@@ -124,7 +124,9 @@ getestet**):
   ohne Konto und Schlüssel; die Antwort der Feeds habe ich geprüft, die App selbst lief nicht auf einem
   Gerät). Ein Tipp auf einen Song sucht ihn auf YouTube Music und spielt ihn, „Als Playlist speichern“
   legt eine neue Playlist an. Das ist die Rangliste des Apple-Stores, nicht von YouTube Music.
-  **Alben werden nur angezeigt**, abspielen oder speichern geht nicht (es gibt keine Album-Suche).
+  Ein Tipp auf ein Album sucht es auf YouTube Music und spielt es, aber nur bei gleichem Titel und
+  gleichem Interpreten (`AlbumMatcher`, getestet); sonst kommt „nicht gefunden“. Speichern als Playlist
+  gibt es für Alben nicht.
   **Nicht vorhanden:** virale Charts (Spotify hat die Viral 50 laut Presse im Mai 2026 abgeschaltet,
   Apple hat keine) und Genre-Charts (der neue Apple-Feed hat keine Genres, der alte Feed konnte von
   hier nicht geprüft werden). Apples „Top-Playlists“-Feed liefert nur Playlist-Namen und Links, keine
