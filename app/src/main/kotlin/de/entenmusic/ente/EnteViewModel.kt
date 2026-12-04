@@ -31,6 +31,7 @@ import de.entenmusic.ai.AutoVariant
 import de.entenmusic.ai.Discoverer
 import de.entenmusic.ai.Listen
 import de.entenmusic.ai.ListeningSource
+import de.entenmusic.ai.ListeningRecap
 import de.entenmusic.ai.ListeningStats
 import de.entenmusic.ai.SimilarityLevel
 import de.entenmusic.ai.Track
@@ -64,6 +65,8 @@ data class EnteState(
     val notice: EnteNotice? = null,
     val model: ModelStatus = ModelStatus.UNAVAILABLE,
     val modelDownloading: Boolean = false,
+    /** The recap on show, `null` when none is. */
+    val recap: ListeningRecap? = null,
     /** `true` when the model runs on a server: its answers cost mobile data. */
     val modelOnline: Boolean = false,
     val wishWorking: Boolean = false,
@@ -76,7 +79,9 @@ data class EnteState(
 
 sealed interface EnteNotice {
     /** A playlist was made, [shortfall] songs fewer than its minimum are there. */
-    data class Made(val name: String, val count: Int, val shortfall: Int, val minimum: Int) : EnteNotice
+    data class Made(
+        val name: String, val count: Int, val shortfall: Int, val minimum: Int, val period: AutoPeriod,
+    ) : EnteNotice
     data class Failed(val reason: String?) : EnteNotice
     data object NoHistory : EnteNotice
     data object GoneFromCache : EnteNotice
@@ -121,6 +126,23 @@ class EnteViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(model = model.status(), modelOnline = model.isOnline())
         }
+    }
+
+    /** Shows the slideshow of what was listened to in the span, counted from the history. */
+    fun showRecap(period: AutoPeriod) {
+        viewModelScope.launch {
+            guarded {
+                val history = history()
+                val recap = withContext(Dispatchers.Default) {
+                    ListeningRecap.of(period, history, now(), java.time.ZoneId.systemDefault())
+                }
+                _state.value = _state.value.copy(recap = recap)
+            }
+        }
+    }
+
+    fun closeRecap() {
+        _state.value = _state.value.copy(recap = null)
     }
 
     fun noticeShown() {
@@ -291,7 +313,7 @@ class EnteViewModel(
                 }
                 _state.value = _state.value.copy(
                     notice = EnteNotice.Made(
-                        periodLabel(period, variant), added, (period.minTracks - added).coerceAtLeast(0), period.minTracks
+                        periodLabel(period, variant), added, (period.minTracks - added).coerceAtLeast(0), period.minTracks, period
                     )
                 )
             }

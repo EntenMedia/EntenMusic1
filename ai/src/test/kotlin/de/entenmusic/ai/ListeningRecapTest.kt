@@ -1,0 +1,101 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.ai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+class ListeningRecapTest {
+
+    // 1970-02-20 12:00 UTC, so a week back starts on the 13th
+    private val now = 50 * DAY + DAY / 2
+
+    private fun recap(period: AutoPeriod, vararg listens: Listen) =
+        ListeningRecap.of(period, listens.toList(), now, ZoneOffset.UTC)
+
+    @Test
+    fun `nothing in the span gives an empty recap`() {
+        val old = listen(track("a"), now - 20 * DAY)
+        val result = recap(AutoPeriod.WEEK, old)
+        assertTrue(result.isEmpty)
+        assertNull(result.topSong)
+        assertNull(result.busiestDay)
+    }
+
+    @Test
+    fun `minutes, songs, artists and the top song are counted in the span`() {
+        val a = track("a", artist = "A")
+        val b = track("b", artist = "B")
+        val result = recap(
+            AutoPeriod.WEEK,
+            listen(a, now - DAY, 180), listen(a, now - DAY + 1, 180), listen(b, now - 2 * DAY, 120),
+            listen(b, now - 30 * DAY, 600),
+        )
+        assertEquals(3, result.plays)
+        assertEquals(8, result.minutes)
+        assertEquals(2, result.songs)
+        assertEquals(2, result.artists)
+        assertEquals(2, result.topSong?.plays)
+    }
+
+    @Test
+    fun `an artist never heard before the span is new`() {
+        val old = track("old", artist = "Alt")
+        val fresh = track("new", artist = "Neu")
+        val result = recap(
+            AutoPeriod.WEEK,
+            listen(old, now - 40 * DAY), listen(old, now - DAY), listen(fresh, now - 2 * DAY), listen(fresh, now - DAY),
+        )
+        assertEquals(listOf("Neu"), result.newArtists)
+        assertEquals(1, result.newArtistCount)
+    }
+
+    @Test
+    fun `days with music and the busiest day`() {
+        val a = track("a")
+        val result = recap(
+            AutoPeriod.WEEK,
+            listen(a, now - DAY, 100), listen(a, now - DAY + 1000, 100), listen(a, now - 3 * DAY, 100),
+        )
+        assertEquals(2, result.activeDays)
+        assertEquals(LocalDate.ofEpochDay(49), result.busiestDay?.date)
+        assertEquals(3, result.busiestDay?.minutes)
+    }
+
+    @Test
+    fun `the span before it gives the comparison`() {
+        val a = track("a")
+        val result = recap(
+            AutoPeriod.WEEK,
+            listen(a, now - DAY, 200), listen(a, now - 10 * DAY, 600),
+        )
+        assertEquals(3, result.minutes)
+        assertEquals(10, result.previousMinutes)
+    }
+
+    @Test
+    fun `a skipped listen counts nowhere`() {
+        val a = track("a")
+        val result = recap(AutoPeriod.WEEK, listen(a, now - DAY, 5))
+        assertTrue(result.isEmpty)
+    }
+}

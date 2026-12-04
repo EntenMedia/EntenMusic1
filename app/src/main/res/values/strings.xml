@@ -51,6 +51,49 @@
         <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
+    <string name="recap_title">Rückblick</string>
+    <string name="recap_open">Rückblick ansehen</string>
+    <string name="recap_empty">Für diesen Zeitraum gibt es noch keinen Rückblick: Es fehlen gehörte Songs.</string>
+    <string name="recap_back">Zurück</string>
+    <string name="recap_next">Weiter</string>
+    <string name="recap_pause">Pause</string>
+    <string name="recap_resume">Weiter laufen</string>
+    <string name="recap_close">Schließen</string>
+    <string name="recap_intro_week">Deine Woche mit der Ente</string>
+    <string name="recap_intro_month">Dein Monat mit der Ente</string>
+    <string name="recap_intro_year">Dein Jahr mit der Ente</string>
+    <string name="recap_intro_note">Gezählt wird nur, was du selbst in dieser App gehört hast. Übersprungene Songs und Radio zählen nicht mit.</string>
+    <string name="recap_songs_artists">%1$d verschiedene Songs von %2$d Künstlern</string>
+    <string name="recap_more">%1$d %% mehr als im Zeitraum davor (%2$d Minuten)</string>
+    <string name="recap_less">%1$d %% weniger als im Zeitraum davor (%2$d Minuten)</string>
+    <string name="recap_top_song">Dein meistgespielter Titel</string>
+    <string name="recap_top_songs">Deine Lieblingssongs</string>
+    <string name="recap_top_artists">Deine Lieblingskünstler</string>
+    <string name="recap_and_more">und %1$d weitere</string>
+    <string name="recap_new_note">Neu heißt: vorher nie bei dir gehört, soweit die Hörhistorie reicht.</string>
+    <string name="recap_busiest">Dein stärkster Tag war der %1$s mit %2$d Minuten.</string>
+    <string name="recap_outro">Das war dein Rückblick.</string>
+    <string name="recap_outro_note">Aus deinen Lieblingen macht die Ente auch gern eine Playlist.</string>
+    <plurals name="recap_minutes">
+        <item quantity="one">%1$d Minute Musik</item>
+        <item quantity="other">%1$d Minuten Musik</item>
+    </plurals>
+    <plurals name="recap_plays">
+        <item quantity="one">%1$d Wiedergabe</item>
+        <item quantity="other">%1$d Wiedergaben</item>
+    </plurals>
+    <plurals name="recap_times">
+        <item quantity="one">%1$d-mal gespielt</item>
+        <item quantity="other">%1$d-mal gespielt</item>
+    </plurals>
+    <plurals name="recap_new_artists">
+        <item quantity="one">%1$d neuer Künstler entdeckt</item>
+        <item quantity="other">%1$d neue Künstler entdeckt</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">An %1$d Tag Musik gehört</item>
+        <item quantity="other">An %1$d Tagen Musik gehört</item>
+    </plurals>
     <string name="settings_title">Profil und Einstellungen</string>
     <string name="settings_section_profile">Profil und Konto</string>
     <string name="settings_section_playback">Wiedergabe</string>

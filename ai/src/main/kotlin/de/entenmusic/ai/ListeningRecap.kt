@@ -1,0 +1,123 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.ai
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** How many days a span of the automatic playlists is, counted back from now. */
+val AutoPeriod.spanDays: Int
+    get() = when (this) {
+        AutoPeriod.WEEK -> 7
+        AutoPeriod.MONTH -> 30
+        AutoPeriod.YEAR -> 365
+    }
+
+/** The day of the span with the most listening and how long it was, in whole minutes. */
+data class BusiestDay(val date: LocalDate, val minutes: Int)
+
+/**
+ * The look back at a week, a month or a year, counted from the user's own listens only: the time
+ * listened, what was played most, which artists were heard for the first time, on how many days
+ * there was music. A skipped listen does not count, as in [ListeningStats].
+ *
+ * @property minutes the time listened in the span, whole minutes
+ * @property previousMinutes the same for the span of the same length before it
+ * @property songs how many different songs
+ * @property artists how many different artists
+ * @property topSong the most played song, `null` when nothing was played
+ * @property newArtists the artists heard for the first time in the span, the most played first
+ * @property newArtistCount how many there are, [newArtists] holds the first few
+ * @property activeDays on how many days there was something played
+ * @property busiestDay the day with the most minutes, `null` when nothing was played
+ */
+data class ListeningRecap(
+    val period: AutoPeriod,
+    val plays: Int,
+    val minutes: Int,
+    val previousMinutes: Int,
+    val songs: Int,
+    val artists: Int,
+    val topSong: Ranked?,
+    val topSongs: List<Ranked>,
+    val topArtists: List<Ranked>,
+    val newArtists: List<String>,
+    val newArtistCount: Int,
+    val activeDays: Int,
+    val busiestDay: BusiestDay?,
+) {
+
+    val isEmpty: Boolean get() = plays == 0
+
+    companion object {
+        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+        private const val NEW_ARTISTS_SHOWN = 5
+
+        fun of(period: AutoPeriod, history: List<Listen>, nowMillis: Long, zone: ZoneId): ListeningRecap {
+            val length = period.spanDays * DAY_MILLIS
+            val start = nowMillis - length
+            val counted = history.filter { TasteProfile.weightOf(it, it.atMillis, 1.0) > 0.0 }
+            val span = counted.filter { it.atMillis in start..nowMillis }
+            val before = counted.filter { it.atMillis < start }
+            val previous = before.filter { it.atMillis >= start - length }
+
+            val stats = ListeningStats.of(span, top = 5)
+            if (span.isEmpty()) {
+                return ListeningRecap(
+                    period, 0, 0, minutesOf(previous), 0, 0, null, emptyList(), emptyList(), emptyList(), 0, 0, null,
+                )
+            }
+
+            // The artists of the span, by how often they were played in it
+            val plays = LinkedHashMap<String, Pair<String, Int>>()
+            span.forEach { listen ->
+                listen.track.artists.distinctBy { normalizeText(it) }.forEach { name ->
+                    val key = normalizeText(name)
+                    if (key.isNotEmpty()) plays.merge(key, name to 1) { old, _ -> old.first to old.second + 1 }
+                }
+            }
+            val knownBefore = before.flatMap { it.track.artistKeys }.toHashSet()
+            val fresh = plays.filterKeys { it !in knownBefore }.values
+                .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+
+            val perDay = span.groupBy { Instant.ofEpochMilli(it.atMillis).atZone(zone).toLocalDate() }
+            val busiest = perDay.entries
+                .map { (date, listens) -> BusiestDay(date, minutesOf(listens)) }
+                .maxWithOrNull(compareBy<BusiestDay> { it.minutes }.thenByDescending { it.date })
+
+            return ListeningRecap(
+                period = period,
+                plays = stats.plays,
+                minutes = stats.minutes,
+                previousMinutes = minutesOf(previous),
+                songs = span.map { it.track.key }.toSet().size,
+                artists = plays.size,
+                topSong = stats.topSongs.firstOrNull(),
+                topSongs = stats.topSongs,
+                topArtists = stats.topArtists,
+                newArtists = fresh.take(NEW_ARTISTS_SHOWN).map { it.first },
+                newArtistCount = fresh.size,
+                activeDays = perDay.size,
+                busiestDay = busiest,
+            )
+        }
+
+        private fun minutesOf(listens: List<Listen>) = listens.sumOf { it.playedSeconds } / 60
+    }
+}

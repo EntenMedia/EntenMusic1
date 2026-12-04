@@ -50,6 +50,19 @@ Pixel- und Galaxy-Modelle), etwa 4000 Token Eingabe, Kontingent pro App, **minSd
 ist nicht auf einem Gerät ausprobiert, nur Prompt-Bau und Aufbereitung der Antwort laufen als Tests in CI.
 Ohne Modell fällt die Antwort auf einen festen Text zurück (`fallbackReply`).
 
+## Rückblick (Slideshow)
+
+Zu Woche, Monat und Jahr zeigt die Ente einen kleinen Rückblick als Slideshow (`ListeningRecap`,
+`RecapScreen`): gehörte Minuten und Wiedergaben (mit Vergleich zum gleich langen Zeitraum davor),
+verschiedene Songs und Künstler, meistgespielter Titel, Lieblingssongs und -künstler, neu entdeckte
+Künstler, Tage mit Musik und der stärkste Tag. Er läuft alle 5 Sekunden von allein weiter, mit
+Pause, Zurück und Weiter. Zu sehen ist er nach jeder angelegten Playlist über „Rückblick ansehen“ und
+jederzeit über den Knopf „Rückblick“ neben dem Zeitraum. Gezählt wird nur das eigene Hören in dieser
+App, übersprungene Songs und Radio zählen nicht. „Neu“ heißt: vorher nie gehört, soweit die
+Hörhistorie reicht (bis zu 10 Jahre). Monat sind 30 und Jahr 365 Tage rückwärts ab jetzt, keine
+Kalendermonate oder -jahre. Rechnung und Seitenauswahl sind getestet, das Aussehen nicht auf einem
+Gerät. Kein Teilen als Bild, keine Musik zur Show.
+
 ## Online-Stufe (Stufe 3)
 
 Hat das Gerät kein eigenes Modell (Gemini Nano), kann die Ente stattdessen Googles Gemini-API im

@@ -20,6 +20,7 @@ package de.entenmusic.ente
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,6 +75,13 @@ fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteVie
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    // The slideshow takes the whole screen, back closes it
+    state.recap?.let { recap ->
+        BackHandler(onBack = viewModel::closeRecap)
+        RecapScreen(recap, onClose = viewModel::closeRecap)
+        return
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
             modifier = Modifier
@@ -100,7 +108,7 @@ fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteVie
                 }
             }
             item { Text(stringResource(R.string.ente_stage_note), style = MaterialTheme.typography.bodySmall) }
-            state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown) } }
+            state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown, viewModel::showRecap) } }
 
             // Only a phone with a language model gets this, the others see nothing of it
             if (state.model == ModelStatus.UNAVAILABLE) item {
@@ -212,6 +220,9 @@ fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteVie
                                 enabled = state.working == null,
                                 onClick = { viewModel.makePlaylist(period, AutoVariant.ALTERNATIVE) },
                             ) { Text(stringResource(R.string.ente_variant_alternative)) }
+                            OutlinedButton(onClick = { viewModel.showRecap(period) }) {
+                                Text(stringResource(R.string.recap_title))
+                            }
                         }
                     }
                 }
@@ -297,7 +308,7 @@ private fun periodLabel(period: AutoPeriod): String = stringResource(
 )
 
 @Composable
-private fun NoticeRow(notice: EnteNotice, onShown: () -> Unit) {
+private fun NoticeRow(notice: EnteNotice, onShown: () -> Unit, onRecap: (AutoPeriod) -> Unit) {
     val text = when (notice) {
         is EnteNotice.Made ->
             pluralStringResource(R.plurals.ente_made, notice.count, notice.name, notice.count) +
@@ -311,6 +322,10 @@ private fun NoticeRow(notice: EnteNotice, onShown: () -> Unit) {
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(text, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
+        // A new playlist of a span comes with the look back at it
+        if (notice is EnteNotice.Made) {
+            TextButton(onClick = { onRecap(notice.period) }) { Text(stringResource(R.string.recap_open)) }
+        }
         TextButton(onClick = onShown) { Text(stringResource(R.string.action_ok)) }
     }
 }
