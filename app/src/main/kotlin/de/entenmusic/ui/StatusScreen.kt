@@ -59,7 +59,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
+import android.app.TimePickerDialog
 import android.os.SystemClock
+import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -455,6 +457,7 @@ private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
 /** The moon: sets the sleep timer, and counts down while it runs. */
 @Composable
 private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
+    val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
     val remainingMs by produceState(0L, endsAt) {
         while (endsAt != 0L) {
@@ -500,6 +503,19 @@ private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
                         choosing = false
                     }) { Text(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes)) }
                 }
+                TextButton(onClick = {
+                    choosing = false
+                    // The platform's clock dialog, the timer ends when the clock shows the time
+                    TimePickerDialog(context, { _, hour, minute ->
+                        val now = Calendar.getInstance()
+                        onSet(
+                            SleepTimer.minutesUntil(
+                                hour, minute,
+                                now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), now.get(Calendar.SECOND),
+                            )
+                        )
+                    }, 23, 0, true).show()
+                }) { Text(stringResource(R.string.sleep_at_time)) }
                 if (endsAt != 0L) TextButton(onClick = {
                     onSet(0)
                     choosing = false

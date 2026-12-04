@@ -89,4 +89,20 @@ class SleepTimerTest {
     fun `a duration of zero is rejected`() {
         timer.start(0, 0)
     }
+
+    @Test
+    fun `a time of day later today counts the minutes to it`() {
+        assertEquals(90, SleepTimer.minutesUntil(23, 0, 21, 30, 0))
+    }
+
+    @Test
+    fun `a time of day that has passed means tomorrow`() {
+        assertEquals(22 * 60, SleepTimer.minutesUntil(1, 0, 3, 0, 0))
+    }
+
+    @Test
+    fun `the same minute means tomorrow and a part of a minute counts whole`() {
+        assertEquals(24 * 60, SleepTimer.minutesUntil(22, 15, 22, 15, 0))
+        assertEquals(1, SleepTimer.minutesUntil(22, 15, 22, 14, 30))
+    }
 }

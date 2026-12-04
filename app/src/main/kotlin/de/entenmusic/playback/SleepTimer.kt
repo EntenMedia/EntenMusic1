@@ -75,6 +75,22 @@ class SleepTimer {
     }
 
     companion object {
+        /**
+         * The minutes from the time of day `now` to the next time the clock shows the target, for a
+         * timer that ends at a time of day. The target is always ahead: the same minute as now
+         * means tomorrow. A part of a minute counts as a whole one, so the timer never ends early.
+         */
+        fun minutesUntil(
+            targetHour: Int, targetMinute: Int,
+            nowHour: Int, nowMinute: Int, nowSecond: Int,
+        ): Int {
+            val target = targetHour * 3600 + targetMinute * 60
+            val now = nowHour * 3600 + nowMinute * 60 + nowSecond
+            var seconds = target - now
+            if (seconds <= 0) seconds += 24 * 3600
+            return (seconds + 59) / 60
+        }
+
         const val WARNING_MS = 3 * 60 * 1000L
         const val FADE_MS = 15 * 1000L
     }
