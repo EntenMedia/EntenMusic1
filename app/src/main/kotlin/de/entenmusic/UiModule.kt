@@ -53,6 +53,7 @@ import de.entenmusic.charts.ChartsViewModel
 import de.entenmusic.importing.ImportViewModel
 import de.entenmusic.importing.TrackResolver
 import de.entenmusic.playback.BrowseLibrary
+import de.entenmusic.radio.RadioBrowserClient
 import de.entenmusic.radio.RadioStore
 import de.entenmusic.radio.RadioViewModel
 import de.entenmusic.playback.PlayRecorder
@@ -86,6 +87,7 @@ val uiModule = module {
         )
     }
     single { RadioStore(androidContext()) }
+    single { RadioBrowserClient(get()) }
     viewModelOf(::RadioViewModel)
     single { SongStore(get(), get()) }
     single { TrackResolver(get(), get()) }

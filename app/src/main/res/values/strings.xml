@@ -352,4 +352,15 @@
     <string name="download_settings_hint">Heruntergeladene Songs spielen ohne Netz. Die Nutzungsbedingungen von YouTube erlauben das Speichern von Streams nicht, die Entscheidung liegt bei dir.</string>
     <string name="charts_save_album">Als Playlist speichern</string>
     <string name="radio_hls_hint">Auch HLS-Streams (Adressen mit .m3u8) werden abgespielt. Eine HLS-Adresse ohne .m3u8 am Ende erkennt die App nicht, dann bitte die Adresse mit .m3u8 eintragen.</string>
+    <string name="radio_search_title">Sender suchen</string>
+    <string name="radio_search_query">Name des Senders (leer lassen für die beliebtesten)</string>
+    <string name="radio_country_all">D-A-CH</string>
+    <string name="radio_search_go">Suchen</string>
+    <string name="radio_search_hint">Gesucht wird im Senderverzeichnis radio-browser.info, nur deutschsprachige Sender aus Deutschland, Österreich und der Schweiz. Ein Sender kann trotzdem gerade nicht erreichbar sein.</string>
+    <string name="radio_searching">Suche läuft …</string>
+    <string name="radio_search_failed">Suche fehlgeschlagen: %1$s</string>
+    <string name="radio_found_title">Suchergebnisse</string>
+    <string name="radio_saved_title">Gespeicherte Sender</string>
+    <string name="radio_search_empty">Dazu hat das Verzeichnis keinen Sender geliefert.</string>
+    <string name="radio_save">Speichern</string>
 </resources>

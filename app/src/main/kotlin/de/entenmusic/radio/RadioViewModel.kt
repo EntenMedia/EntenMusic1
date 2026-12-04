@@ -42,7 +42,37 @@ sealed interface RadioMessage {
 class RadioViewModel(
     private val store: RadioStore,
     private val http: OkHttpClient,
+    private val directory: RadioBrowserClient,
 ) : ViewModel() {
+
+    /** What the search of the directory came to. */
+    data class Search(
+        val searching: Boolean = false,
+        val found: List<FoundStation>? = null,
+        val error: String? = null,
+    )
+
+    private val _search = MutableStateFlow(Search())
+    val search: StateFlow<Search> = _search.asStateFlow()
+
+    /** Looks stations up in the directory, German speaking ones of Germany, Austria and Switzerland. */
+    fun find(query: String, country: RadioCountry?, tag: String?) {
+        _search.value = Search(searching = true)
+        viewModelScope.launch {
+            _search.value = try {
+                Search(found = directory.find(query, country, tag))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Search(error = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    /** Saves a station of the search. */
+    fun save(station: FoundStation) {
+        _message.value = RadioMessage.Added(store.add(listOf(ParsedStation(station.name, station.url))))
+    }
 
     val stations: StateFlow<List<RadioStation>> = store.stations
 

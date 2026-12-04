@@ -21,6 +21,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -67,6 +69,10 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val search by viewModel.search.collectAsStateWithLifecycle()
+    var searchText by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf<RadioCountry?>(null) }
+    var genre by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     var address by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
@@ -96,6 +102,62 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                 modifier = Modifier.padding(start = 12.dp),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+    }
+    val finding: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.radio_search_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            OutlinedTextField(
+                value = searchText,
+                onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.radio_search_query)) },
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(
+                    selected = country == null,
+                    onClick = { country = null },
+                    label = { Text(stringResource(R.string.radio_country_all)) },
+                )
+                RadioCountry.entries.forEach { each ->
+                    FilterChip(
+                        selected = country == each,
+                        onClick = { country = each },
+                        label = { Text(each.code) },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                GENRES.forEach { (label, tag) ->
+                    FilterChip(
+                        selected = genre == tag,
+                        onClick = {
+                            genre = if (genre == tag) null else tag
+                        },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            Button(
+                enabled = !search.searching,
+                onClick = { viewModel.find(searchText, country, genre) },
+            ) { Text(stringResource(R.string.radio_search_go)) }
+            Text(
+                stringResource(R.string.radio_search_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -136,6 +198,63 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
     }
     val list: @Composable (Modifier) -> Unit = { modifier ->
         LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (search.searching) item { Text(stringResource(R.string.radio_searching)) }
+            search.error?.let { reason ->
+                item { Text(stringResource(R.string.radio_search_failed, reason), color = MaterialTheme.colorScheme.error) }
+            }
+            search.found?.let { found ->
+                item {
+                    Text(
+                        stringResource(R.string.radio_found_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                if (found.isEmpty()) item { Text(stringResource(R.string.radio_search_empty)) }
+                items(found.size, key = { "found:" + found[it].id }) { index ->
+                    val station = found[index]
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                // Played from the search, saved only when the user says so
+                                player.play(
+                                    listOf(
+                                        PlayableSong(
+                                            RadioIds.of(station.id), station.name, emptyList(),
+                                            uri = station.url.toUri(),
+                                        )
+                                    ),
+                                    0,
+                                )
+                            }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(station.name, maxLines = 1)
+                            Text(
+                                listOfNotNull(
+                                    station.countryCode,
+                                    station.codec,
+                                    station.bitrate.takeIf { it > 0 }?.let { "$it kbit/s" },
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = { viewModel.save(station) }) { Text(stringResource(R.string.radio_save)) }
+                    }
+                    HorizontalDivider()
+                }
+                item {
+                    Text(
+                        stringResource(R.string.radio_saved_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+            }
             if (stations.isEmpty()) item { Text(stringResource(R.string.radio_empty)) }
             items(stations.size, key = { stations[it].id }) { index ->
                 val station = stations[index]
@@ -170,6 +289,7 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     header()
+                    finding()
                     adding()
                 }
                 list(Modifier.weight(1f))
@@ -182,6 +302,7 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 header()
+                finding()
                 adding()
                 list(Modifier.weight(1f))
             }
@@ -210,6 +331,13 @@ private fun RadioMessageText(message: RadioMessage, onShown: () -> Unit) {
 }
 
 private const val MAX_FILE_BYTES = 1_000_000
+
+/** The genres to pick from: what the user reads, and the tag the directory knows it by. */
+private val GENRES = listOf(
+    "Pop" to "pop", "Rock" to "rock", "Schlager" to "schlager", "Hits" to "hits", "Charts" to "charts",
+    "Dance" to "dance", "Elektronik" to "electronic", "Oldies" to "oldies", "80er" to "80s", "90er" to "90s",
+    "Jazz" to "jazz", "Klassik" to "classical", "Volksmusik" to "volksmusik", "Nachrichten" to "news",
+)
 
 /** Reads at most one character more than the limit, so a file over it is told from one at it. */
 private fun readCapped(reader: java.io.Reader): String {
