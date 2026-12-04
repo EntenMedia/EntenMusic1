@@ -17,6 +17,7 @@
  */
 package de.entenmusic
 
+import android.net.ConnectivityManager
 import de.entenmusic.account.YouTubeAccountViewModel
 import de.entenmusic.R
 import de.entenmusic.ai.ListeningSource
@@ -25,6 +26,9 @@ import de.entenmusic.ai.YouTubeCandidateSource
 import de.entenmusic.audio.AudioSettings
 import de.entenmusic.ente.EnteLanguageModel
 import de.entenmusic.ente.EnteSettings
+import de.entenmusic.ente.CloudAiSettings
+import de.entenmusic.ente.FallbackLanguageModel
+import de.entenmusic.ente.GeminiCloudModel
 import de.entenmusic.ente.GeminiNanoModel
 import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.alarm.AlarmScheduler
@@ -100,7 +104,9 @@ val uiModule = module {
     single { UpdateRepository(get(), androidContext().cacheDir) }
     viewModel { UpdateViewModel(get(), BuildConfig.VERSION_NAME) }
     single { EnteSettings(androidContext(), get()) }
-    single<EnteLanguageModel> { GeminiNanoModel() }
+    single { CloudAiSettings(androidContext()) }
+    single { GeminiCloudModel(get(), get(), androidContext().getSystemService(ConnectivityManager::class.java)) }
+    single<EnteLanguageModel> { FallbackLanguageModel(GeminiNanoModel(), get<GeminiCloudModel>()) }
     viewModelOf(::EnteViewModel)
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
     viewModelOf(::PlaylistsViewModel)

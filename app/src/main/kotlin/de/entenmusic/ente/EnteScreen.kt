@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import de.entenmusic.ai.EntePrompts
 import androidx.compose.runtime.setValue
@@ -67,7 +68,8 @@ import org.koin.compose.koinInject
  * language model behind it yet.
  */
 @Composable
-fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
+fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
+    LaunchedEffect(Unit) { viewModel.refreshModel() }
     val player = koinInject<PlayerConnection>()
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -101,11 +103,17 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
             state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown) } }
 
             // Only a phone with a language model gets this, the others see nothing of it
+            if (state.model == ModelStatus.UNAVAILABLE) item {
+                TextButton(onClick = onOpenCloudAi) { Text(stringResource(R.string.ente_cloud_setup)) }
+            }
             if (state.model != ModelStatus.UNAVAILABLE) {
                 item { SectionTitle(R.string.ente_ask_title) }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.ente_ask_note), style = MaterialTheme.typography.bodySmall)
+                        if (state.modelOnline) {
+                            Text(stringResource(R.string.ente_model_online), style = MaterialTheme.typography.bodySmall)
+                        }
                         when {
                             state.model == ModelStatus.AVAILABLE -> {
                                 var wish by rememberSaveable { mutableStateOf("") }

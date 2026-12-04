@@ -66,6 +66,8 @@ import androidx.activity.SystemBarStyle
 import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
 import de.entenmusic.smarthome.SmartHomeScreen
+import de.entenmusic.settings.SettingsScreen
+import de.entenmusic.ente.CloudAiScreen
 import de.entenmusic.playback.PlayerScreen
 import de.entenmusic.playback.PlayerSettings
 import androidx.lifecycle.lifecycleScope
@@ -74,7 +76,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI }
 
 class MainActivity : ComponentActivity() {
 
@@ -159,26 +161,25 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM || screen == Screen.SMARTHOME) {
-                    screen = Screen.HOME
-                }
+                // What belongs to the settings goes back to them, the other screens to the home screen
+                val settingsChildren = setOf(
+                    Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP, Screen.IMPORT,
+                    Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI,
+                )
+                BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
+                BackHandler(
+                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS),
+                ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
 
                 when (screen) {
                     Screen.HOME -> StatusScreen(
-                        onOpenAccount = { screen = Screen.ACCOUNT },
                         onOpenPlaylists = { screen = Screen.PLAYLISTS },
                         onOpenRadio = { screen = Screen.RADIO },
                         onOpenCharts = { screen = Screen.CHARTS },
-                        onOpenImport = { screen = Screen.IMPORT },
                         onOpenEnte = { screen = Screen.ENTE },
-                        onOpenUpdate = { screen = Screen.UPDATE },
-                        onOpenBackup = { screen = Screen.BACKUP },
-                        onOpenProfiles = { screen = Screen.PROFILES },
-                        onOpenAlarm = { screen = Screen.ALARM },
-                        onOpenSmartHome = { screen = Screen.SMARTHOME },
+                        onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenPlayer = {
                             playerReturn = Screen.HOME
                             screen = Screen.PLAYER
@@ -191,19 +192,33 @@ class MainActivity : ComponentActivity() {
 
                     Screen.PLAYER -> PlayerScreen(onBack = { screen = playerReturn })
 
-                    Screen.SMARTHOME -> SmartHomeScreen(onBack = { screen = Screen.HOME })
+                    Screen.SMARTHOME -> SmartHomeScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.HOME })
+                    Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.PROFILES -> ProfilesScreen(onBack = { screen = Screen.HOME })
+                    Screen.PROFILES -> ProfilesScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.BACKUP -> BackupScreen(onBack = { screen = Screen.HOME })
+                    Screen.BACKUP -> BackupScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.UPDATE -> UpdateScreen(onBack = { screen = Screen.HOME })
+                    Screen.UPDATE -> UpdateScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME })
+                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME }, onOpenCloudAi = { screen = Screen.CLOUDAI })
 
-                    Screen.IMPORT -> ImportScreen(onBack = { screen = Screen.HOME })
+                    Screen.CLOUDAI -> CloudAiScreen(onBack = { screen = Screen.SETTINGS })
+
+                    Screen.SETTINGS -> SettingsScreen(
+                        onBack = { screen = Screen.HOME },
+                        onOpenAccount = { screen = Screen.ACCOUNT },
+                        onOpenProfiles = { screen = Screen.PROFILES },
+                        onOpenAlarm = { screen = Screen.ALARM },
+                        onOpenBackup = { screen = Screen.BACKUP },
+                        onOpenImport = { screen = Screen.IMPORT },
+                        onOpenCloudAi = { screen = Screen.CLOUDAI },
+                        onOpenSmartHome = { screen = Screen.SMARTHOME },
+                        onOpenUpdate = { screen = Screen.UPDATE },
+                    )
+
+                    Screen.IMPORT -> ImportScreen(onBack = { screen = Screen.SETTINGS })
 
                     Screen.CHARTS -> ChartsScreen(onBack = { screen = Screen.HOME })
 
@@ -223,7 +238,7 @@ class MainActivity : ComponentActivity() {
                     )
 
                     Screen.ACCOUNT -> AccountScreen(
-                        onBack = { screen = Screen.HOME },
+                        onBack = { screen = Screen.SETTINGS },
                         onSignIn = { screen = Screen.SIGN_IN },
                     )
 

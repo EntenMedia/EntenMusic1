@@ -33,10 +33,13 @@ sealed interface ModelDownload {
     data class Failed(val reason: String?) : ModelDownload
 }
 
-/** The language model of the phone itself. Nothing is sent to a server by the app. */
+/** A language model the Ente can use: the phone's own, or the online one when the user allowed it. */
 interface EnteLanguageModel {
     suspend fun status(): ModelStatus
     fun download(): Flow<ModelDownload>
+
+    /** Whether the model runs on a server (the answer then costs mobile data and leaves the phone). */
+    suspend fun isOnline(): Boolean = false
 
     /** The model's answer, `null` when there is none. @throws Exception when the model fails */
     suspend fun generate(prompt: String): String?

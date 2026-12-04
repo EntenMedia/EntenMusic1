@@ -50,6 +50,22 @@ Pixel- und Galaxy-Modelle), etwa 4000 Token Eingabe, Kontingent pro App, **minSd
 ist nicht auf einem Gerät ausprobiert, nur Prompt-Bau und Aufbereitung der Antwort laufen als Tests in CI.
 Ohne Modell fällt die Antwort auf einen festen Text zurück (`fallbackReply`).
 
+## Online-Stufe (Stufe 3)
+
+Hat das Gerät kein eigenes Modell (Gemini Nano), kann die Ente stattdessen Googles Gemini-API im
+Internet fragen (`GeminiCloudModel`, `FallbackLanguageModel`). Regeln:
+- **Standardmäßig aus.** Der Nutzer schaltet sie unter „Profil und Einstellungen › Online-KI (Gemini)“
+  ein und trägt **seinen eigenen API-Schlüssel** ein (im Quelltext steht keiner). Der Schlüssel liegt
+  nur auf dem Gerät und ist nicht im Backup.
+- **Nur im WLAN** ist vorgewählt (Schalter), damit kein Mobilfunk-Datenvolumen verbraucht wird.
+- **Reihenfolge:** erst das Gerätemodell, nur wenn das fehlt die Online-KI, sonst die festen Regeln.
+- **Was das Gerät verlässt:** der Wunsch und die Titel der dazu gefundenen Songs gehen an Google.
+  Die Hörhistorie selbst wird nicht gesendet. In der Ente steht dann ein Hinweis „läuft online“.
+- **Modell:** Voreinstellung `gemini-3.5-flash-lite`; Google ersetzt Modelle alle paar Monate, deshalb
+  ist der Name einstellbar. Ob und wie viel kostenlos nutzbar ist, bestimmt Google (AI Studio zeigt es).
+- **Getestet:** Anfrage- und Antwortformat und die Reihenfolge der Modelle laufen als Tests in CI;
+  **ein echter Aufruf bei Google ist nicht getestet** (kein Schlüssel hier), ebenso nichts auf einem Gerät.
+
 ## Avatar
 
 Der Avatar der KI-Ente ist eine gelbe Gummiente mit Brille, Kopfhörern, Fliege und einem Buch

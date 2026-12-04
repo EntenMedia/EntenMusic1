@@ -51,6 +51,23 @@
         <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
+    <string name="settings_title">Profil und Einstellungen</string>
+    <string name="settings_section_profile">Profil und Konto</string>
+    <string name="settings_section_playback">Wiedergabe</string>
+    <string name="settings_section_data">Daten</string>
+    <string name="settings_section_connected">KI und Smart Home</string>
+    <string name="settings_section_app">App</string>
+    <string name="cloudai_title">Online-KI (Gemini)</string>
+    <string name="cloudai_explain">Hat dein Gerät kein eigenes KI-Modell (Gemini Nano), kann die Ente stattdessen Googles Gemini im Internet fragen. Dabei gehen dein Wunsch und die Titel der gefundenen Songs an Google, mit deinem eigenen Schlüssel (kostenlos erzeugbar in Google AI Studio, ob und wie viel gratis möglich ist, bestimmt Google). Es verbraucht Datenvolumen. Standardmäßig ist die Online-KI aus. Der Schlüssel bleibt auf diesem Gerät und ist nicht im Backup.</string>
+    <string name="cloudai_enabled">Online-KI verwenden</string>
+    <string name="cloudai_wifi_only">Nur im WLAN, nicht im Mobilfunk</string>
+    <string name="cloudai_key">API-Schlüssel</string>
+    <string name="cloudai_model">Modell (Google ersetzt sie regelmäßig)</string>
+    <string name="cloudai_test">Verbindung testen</string>
+    <string name="cloudai_test_ok">Gemini hat geantwortet.</string>
+    <string name="cloudai_test_failed">Fehlgeschlagen: %1$s</string>
+    <string name="ente_model_online">Läuft online über Google Gemini und verbraucht Datenvolumen.</string>
+    <string name="ente_cloud_setup">Online-KI einrichten</string>
     <string name="smarthome_title">Smart Home</string>
     <string name="smarthome_explain">Die App sendet bei Play, Pause und Songwechsel eine Nachricht (JSON) an eine Webhook-Adresse, die du einträgst, zum Beispiel von Home Assistant (/api/webhook/…), Node-RED oder IFTTT. Was dann passiert, etwa das Licht dimmen, bestimmt deine Automatisierung. Die App ist kein Gerät, das Google Home, Alexa oder Matter finden könnten, und sie steuert keine Geräte selbst. Nur https-Adressen sind erlaubt, die Nachricht enthält Titel und Interpret.</string>
     <string name="smarthome_url">Webhook-Adresse (https://…)</string>
