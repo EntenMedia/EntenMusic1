@@ -163,12 +163,13 @@ fun PlayerScreen(onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
                 maxLines = 2,
             )
+            val error = state.error
             Text(
-                text = if (state.error != null) stringResource(R.string.player_error, state.error)
+                text = if (error != null) stringResource(R.string.player_error, error)
                 else state.artist.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = if (state.error != null) MaterialTheme.colorScheme.error
+                color = if (error != null) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
