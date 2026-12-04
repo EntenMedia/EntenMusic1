@@ -134,7 +134,8 @@ fun PlayerScreen(onBack: () -> Unit) {
     }
     var dragging by remember { mutableStateOf<Float?>(null) }
 
-    val tv = remember { isTelevision(LocalContext.current) }
+    val context = LocalContext.current
+    val tv = remember { isTelevision(context) }
     // A song brings its cover, for the others YouTube's picture of the video is used
     val cover = state.artwork ?: id?.takeIf { !radio }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
     val coverImage: @Composable () -> Unit = {
