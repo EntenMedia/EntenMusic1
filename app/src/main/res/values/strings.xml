@@ -334,4 +334,22 @@
     <string name="ente_model_download">KI-Modell laden</string>
     <string name="ente_model_downloading">Das Modell wird vom System geladen. Das kann dauern, du kannst die App weiter nutzen.</string>
     <string name="ente_model_failed">Das Modell hat nicht geantwortet. Dein Wunsch wurde so gesucht, wie du ihn geschrieben hast.</string>
+    <string name="download_channel">Downloads</string>
+    <string name="download_notification_title">Songs werden geladen</string>
+    <string name="download_notification_text">Song %1$d von %2$d</string>
+    <string name="download_all">Alle Songs laden</string>
+    <string name="download_stop">Laden stoppen</string>
+    <string name="download_remove_all">Heruntergeladene Songs dieser Playlist löschen</string>
+    <string name="download_progress">Lädt: %1$d von %2$d (%3$d %%)</string>
+    <string name="download_result">%1$d geladen, %2$d fehlgeschlagen</string>
+    <string name="download_song">Laden</string>
+    <string name="download_song_remove">Löschen</string>
+    <string name="download_song_done">Offline</string>
+    <string name="download_settings_title">Downloads</string>
+    <string name="download_settings_wifi">Nur im WLAN herunterladen</string>
+    <string name="download_settings_used">Belegt auf dem Gerät: %1$s</string>
+    <string name="download_settings_clear">Alle Downloads löschen</string>
+    <string name="download_settings_hint">Heruntergeladene Songs spielen ohne Netz. Die Nutzungsbedingungen von YouTube erlauben das Speichern von Streams nicht, die Entscheidung liegt bei dir.</string>
+    <string name="charts_save_album">Als Playlist speichern</string>
+    <string name="radio_hls_hint">Auch HLS-Streams (Adressen mit .m3u8) werden abgespielt. Eine HLS-Adresse ohne .m3u8 am Ende erkennt die App nicht, dann bitte die Adresse mit .m3u8 eintragen.</string>
 </resources>

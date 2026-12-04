@@ -69,6 +69,11 @@ class RadioViewModel(
 
     /** The text of a list file the user picked. */
     fun importText(text: String) {
+        // A file that is an HLS playlist has no address of its own to add
+        if (StationListParser.isHlsPlaylist(text)) {
+            _message.value = RadioMessage.NothingFound
+            return
+        }
         val stations = StationListParser.parse(text)
         _message.value = if (stations.isEmpty())
             RadioMessage.NothingFound
@@ -106,14 +111,20 @@ class RadioViewModel(
             if (!response.isSuccessful) return RadioMessage.Failed("HTTP ${response.code}")
 
             val type = response.header("Content-Type").orEmpty().lowercase()
-            if (type.startsWith("audio/") || type.startsWith("application/ogg"))
+            // A list in audio clothing (audio/mpegurl) is read, any other audio is a stream itself
+            if ((type.startsWith("audio/") && !type.contains("mpegurl")) || type.startsWith("application/ogg"))
                 return RadioMessage.Added(store.add(listOf(ParsedStation(address, address))))
 
             val source = response.body.source()
             source.request(MAX_BYTES + 1)
             if (source.buffer.size > MAX_BYTES) return RadioMessage.TooBig
 
-            val stations = StationListParser.parse(source.readUtf8())
+            val text = source.readUtf8()
+            // An HLS playlist is a stream, the address is the station
+            if (StationListParser.isHlsPlaylist(text))
+                return RadioMessage.Added(store.add(listOf(ParsedStation(address, address))))
+
+            val stations = StationListParser.parse(text)
             if (stations.isEmpty()) RadioMessage.NothingFound
             else RadioMessage.Added(store.add(stations))
         }

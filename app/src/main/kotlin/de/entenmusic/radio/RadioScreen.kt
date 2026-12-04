@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.ui.rememberIsWide
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -83,54 +86,56 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
         PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri())
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-                    Text(
-                        stringResource(R.string.radio_title),
-                        modifier = Modifier.padding(start = 12.dp),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
+    val wide = rememberIsWide()
+
+    val header: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            Text(
+                stringResource(R.string.radio_title),
+                modifier = Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+    }
+    val adding: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.radio_address)) },
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.radio_name_optional)) },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !busy && address.isNotBlank(), onClick = {
+                    viewModel.importUrl(address)
+                }) { Text(stringResource(R.string.radio_import_list)) }
+                OutlinedButton(enabled = address.isNotBlank(), onClick = {
+                    viewModel.add(name, address)
+                }) { Text(stringResource(R.string.radio_add_station)) }
+                OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.radio_import_file))
                 }
             }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = address,
-                        onValueChange = { address = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.radio_address)) },
-                    )
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.radio_name_optional)) },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = !busy && address.isNotBlank(), onClick = {
-                            viewModel.importUrl(address)
-                        }) { Text(stringResource(R.string.radio_import_list)) }
-                        OutlinedButton(enabled = address.isNotBlank(), onClick = {
-                            viewModel.add(name, address)
-                        }) { Text(stringResource(R.string.radio_add_station)) }
-                        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) {
-                            Text(stringResource(R.string.radio_import_file))
-                        }
-                    }
-                    message?.let { RadioMessageText(it, viewModel::messageShown) }
-                }
-            }
+            message?.let { RadioMessageText(it, viewModel::messageShown) }
+            Text(
+                stringResource(R.string.radio_hls_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (stations.isEmpty()) item { Text(stringResource(R.string.radio_empty)) }
             items(stations.size, key = { stations[it].id }) { index ->
                 val station = stations[index]
@@ -145,6 +150,40 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                     TextButton(onClick = { viewModel.remove(station.id) }) { Text("✕") }
                 }
                 HorizontalDivider()
+            }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (wide) {
+            // Adding on the left, the stations on the right, each scrolls on its own
+            Row(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    header()
+                    adding()
+                }
+                list(Modifier.weight(1f))
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                header()
+                adding()
+                list(Modifier.weight(1f))
             }
         }
     }

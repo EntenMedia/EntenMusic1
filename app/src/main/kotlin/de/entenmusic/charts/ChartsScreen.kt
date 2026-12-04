@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.ui.rememberIsWide
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -54,33 +56,24 @@ import org.koin.compose.koinInject
 fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel()) {
     val player = koinInject<PlayerConnection>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val wide = rememberIsWide()
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-                Text(
-                    stringResource(R.string.charts_title),
-                    modifier = Modifier.padding(start = 12.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ChartList.entries.forEach { list ->
-                    val selected = list == state.list
-                    if (selected) Button(onClick = {}) { Text(list.label) }
-                    else OutlinedButton(onClick = { viewModel.load(list) }) { Text(list.label) }
-                }
-            }
+    val header: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            Text(
+                stringResource(R.string.charts_title),
+                modifier = Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+    }
+    val lists: @Composable () -> Unit = {
+        ChartLists(state.list, vertical = wide, onPick = viewModel::load)
+    }
+    val details: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(if (state.list.albums) R.string.charts_source_albums else R.string.charts_source),
                 style = MaterialTheme.typography.bodySmall)
@@ -94,43 +87,103 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
                     Text(stringResource(R.string.charts_save))
                 }
             }
+        }
+    }
+    val entries: @Composable (Modifier) -> Unit = { modifier ->
+        when {
+            state.loading -> Text(stringResource(R.string.charts_loading))
+            state.error != null -> Text(
+                stringResource(R.string.charts_failed, state.error.orEmpty()),
+                color = MaterialTheme.colorScheme.error,
+            )
 
-            when {
-                state.loading -> Text(stringResource(R.string.charts_loading))
-                state.error != null -> Text(
-                    stringResource(R.string.charts_failed, state.error.orEmpty()),
-                    color = MaterialTheme.colorScheme.error,
-                )
-
-                else -> LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                    items(state.entries, key = { it.rank }) { entry ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (state.list.albums) viewModel.playAlbum(entry) { player.play(it, 0) }
-                                    else viewModel.play(entry) { player.play(listOf(it), 0) }
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("${entry.rank}", modifier = Modifier.padding(end = 12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(entry.title, maxLines = 1)
-                                Text(
-                                    entry.artist,
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+            else -> LazyColumn(modifier = modifier.fillMaxWidth()) {
+                items(state.entries, key = { it.rank }) { entry ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (state.list.albums) viewModel.playAlbum(entry) { player.play(it, 0) }
+                                else viewModel.play(entry) { player.play(listOf(it), 0) }
                             }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${entry.rank}", modifier = Modifier.padding(end = 12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(entry.title, maxLines = 1)
+                            Text(
+                                entry.artist,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        HorizontalDivider()
+                        if (state.list.albums) {
+                            TextButton(
+                                enabled = state.saving == null,
+                                onClick = { viewModel.saveAlbum(entry) },
+                            ) { Text(stringResource(R.string.charts_save_album)) }
+                        }
                     }
+                    HorizontalDivider()
                 }
             }
         }
     }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (wide) {
+            // The choice of the chart on the left, the chart on the right, both scroll on their own
+            Row(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    header()
+                    lists()
+                    details()
+                }
+                Column(modifier = Modifier.weight(2f)) { entries(Modifier.weight(1f)) }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                header()
+                lists()
+                details()
+                entries(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** The charts to choose from: in a row that scrolls sideways, or one below the other when wide. */
+@Composable
+private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList) -> Unit) {
+    val buttons: @Composable () -> Unit = {
+        ChartList.entries.forEach { list ->
+            val modifier = if (vertical) Modifier.fillMaxWidth() else Modifier
+            if (list == current) Button(onClick = {}, modifier = modifier) { Text(list.label) }
+            else OutlinedButton(onClick = { onPick(list) }, modifier = modifier) { Text(list.label) }
+        }
+    }
+    if (vertical) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
+    else Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) { buttons() }
 }
 
 @Composable

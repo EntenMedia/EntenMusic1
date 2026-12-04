@@ -119,19 +119,11 @@ class ChartsViewModel(
     fun playAlbum(entry: ChartEntry, onFound: (List<PlayableSong>) -> Unit) {
         viewModelScope.launch {
             try {
-                val albums = youTube.search("${entry.title} ${entry.artist}", YouTubeSearchFilter.ALBUMS).items
-                    .filterIsInstance<YouTubeItem.AlbumItem>()
-                    .map { it.album }
-                val index = AlbumMatcher.pick(
-                    entry.title, splitArtists(entry.artist),
-                    albums.map { AlbumMatcher.Candidate(it.name.orEmpty(), it.artists.orEmpty()) },
-                )
-                val songs = if (index < 0) emptyList() else youTube.albumPage(albums[index].id)?.songs.orEmpty()
+                val songs = albumSongs(entry)
                 if (songs.isEmpty()) {
                     _state.value = _state.value.copy(notice = Notice.NotFound(entry))
                     return@launch
                 }
-                songs.forEach { runCatching { store.store(it) } }
                 onFound(songs.map { it.toPlayable() })
             } catch (e: CancellationException) {
                 throw e
@@ -139,6 +131,49 @@ class ChartsViewModel(
                 _state.value = _state.value.copy(notice = Notice.Failed(e.message))
             }
         }
+    }
+
+    /** Keeps the songs of the album as a new playlist named after it. */
+    fun saveAlbum(entry: ChartEntry) {
+        if (_state.value.saving != null) return
+        viewModelScope.launch {
+            try {
+                _state.value = _state.value.copy(saving = 0 to 1)
+                val songs = albumSongs(entry)
+                if (songs.isEmpty()) {
+                    _state.value = _state.value.copy(saving = null, notice = Notice.NotFound(entry))
+                    return@launch
+                }
+                val name = "${entry.title} – ${entry.artist}"
+                val id = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = name))
+                songs.forEach { playlists.addSong(id, it.song.id) }
+                _state.value = _state.value.copy(
+                    saving = null,
+                    notice = Notice.Saved(name, songs.size, songs.size, emptyList()),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saving = null, notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    /**
+     * Looks the album up on YouTube Music (only an album with the same title and one of the same
+     * artists is taken) and keeps its songs in the database. Empty when there is no such album.
+     */
+    private suspend fun albumSongs(entry: ChartEntry): List<RemoteSong> {
+        val albums = youTube.search("${entry.title} ${entry.artist}", YouTubeSearchFilter.ALBUMS).items
+            .filterIsInstance<YouTubeItem.AlbumItem>()
+            .map { it.album }
+        val index = AlbumMatcher.pick(
+            entry.title, splitArtists(entry.artist),
+            albums.map { AlbumMatcher.Candidate(it.name.orEmpty(), it.artists.orEmpty()) },
+        )
+        val songs = if (index < 0) emptyList() else youTube.albumPage(albums[index].id)?.songs.orEmpty()
+        songs.forEach { runCatching { store.store(it) } }
+        return songs
     }
 
     /** Looks every song of the chart up and keeps the ones found as a new playlist. */

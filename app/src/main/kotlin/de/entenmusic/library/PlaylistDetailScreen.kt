@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
+import de.entenmusic.download.SongDownloads
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
 import org.koin.androidx.compose.koinViewModel
@@ -75,6 +76,8 @@ fun PlaylistDetailScreen(
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val downloads = koinInject<SongDownloads>()
+    val downloadState by downloads.state.collectAsStateWithLifecycle()
 
     val playable = entries.map {
         PlayableSong(it.song.id, it.song.name ?: it.song.id, it.artists)
@@ -108,6 +111,55 @@ fun PlaylistDetailScreen(
                         enabled = playable.isNotEmpty(),
                         onClick = { player.play(playable, 0) },
                     ) { Text(stringResource(R.string.player_play)) }
+                }
+            }
+            item {
+                // The songs of the playlist, one after the other; what is on the device stays there
+                val ids = entries.map { it.song.id }
+                val onDevice = ids.count { it in downloadState.downloaded }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(
+                            enabled = ids.isNotEmpty() && onDevice < ids.size,
+                            onClick = { downloads.download(ids) },
+                        ) { Text(stringResource(R.string.download_all)) }
+                        if (downloadState.busy) {
+                            TextButton(onClick = downloads::cancelAll) { Text(stringResource(R.string.download_stop)) }
+                        }
+                        if (onDevice > 0) {
+                            TextButton(onClick = { downloads.remove(ids) }) {
+                                Text(stringResource(R.string.download_remove_all))
+                            }
+                        }
+                    }
+                    if (ids.isNotEmpty()) Text(
+                        "$onDevice / ${ids.size} " + stringResource(R.string.download_song_done),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (downloadState.busy) {
+                        val total = downloadState.done + downloadState.failed + downloadState.queued + 1
+                        Text(
+                            stringResource(
+                                R.string.download_progress,
+                                downloadState.done + downloadState.failed + 1, total, downloadState.percent,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else if (downloadState.done + downloadState.failed > 0) {
+                        Text(
+                            stringResource(R.string.download_result, downloadState.done, downloadState.failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (downloadState.failed > 0) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    downloadState.message?.let { text ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
+                            TextButton(onClick = downloads::messageShown) { Text(stringResource(R.string.action_ok)) }
+                        }
+                    }
                 }
             }
             message?.let { text ->
@@ -167,7 +219,11 @@ fun PlaylistDetailScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(entry.song.name ?: entry.song.id, maxLines = 1)
+                        Text(
+                            (if (entry.song.id in downloadState.downloaded) "⬇ " else "") +
+                                (entry.song.name ?: entry.song.id),
+                            maxLines = 1,
+                        )
                         Text(
                             entry.artists.joinToString(", "),
                             maxLines = 1,

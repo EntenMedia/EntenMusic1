@@ -67,11 +67,13 @@ import de.entenmusic.R
 import de.entenmusic.ai.DUPLICATE_MESSAGE
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.PlaylistsViewModel
+import de.entenmusic.download.SongDownloads
 import de.entenmusic.lyrics.LrcLibClient
 import de.entenmusic.lyrics.LrcLine
 import de.entenmusic.lyrics.LrcParser
 import de.entenmusic.radio.RadioIds
 import de.entenmusic.ui.isTelevision
+import de.entenmusic.ui.rememberIsWide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,6 +108,8 @@ fun PlayerScreen(onBack: () -> Unit) {
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
+    val downloads = koinInject<SongDownloads>()
+    val downloadState by downloads.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
@@ -150,6 +154,7 @@ fun PlayerScreen(onBack: () -> Unit) {
 
     val context = LocalContext.current
     val tv = remember { isTelevision(context) }
+    val wide = rememberIsWide()
     val playFocus = remember { FocusRequester() }
     // On a television the remote starts on the play button
     LaunchedEffect(tv, state.hasMedia) { if (tv && state.hasMedia) runCatching { playFocus.requestFocus() } }
@@ -161,7 +166,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .heightIn(max = if (tv) 420.dp else 320.dp)
+                .heightIn(max = if (wide) 420.dp else 320.dp)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(16.dp)),
         )
@@ -241,9 +246,22 @@ fun PlayerScreen(onBack: () -> Unit) {
                 OutlinedButton(enabled = !radio, onClick = { notice = null; adding = true }) {
                     Text(stringResource(R.string.playlist_add))
                 }
+                val offline = id != null && id in downloadState.downloaded
+                OutlinedButton(
+                    enabled = !radio && id != null,
+                    onClick = {
+                        if (id == null) return@OutlinedButton
+                        if (offline) downloads.remove(listOf(id)) else downloads.download(listOf(id))
+                    },
+                ) {
+                    Text(stringResource(if (offline) R.string.download_song_remove else R.string.download_song))
+                }
                 OutlinedButton(onClick = { showLyrics = !showLyrics }) {
                     Text(stringResource(if (showLyrics) R.string.player_lyrics_hide else R.string.player_lyrics))
                 }
+            }
+            downloadState.message?.let {
+                Text(it, color = MaterialTheme.colorScheme.tertiary, textAlign = TextAlign.Center)
             }
             notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, textAlign = TextAlign.Center) }
 
@@ -305,7 +323,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .safeDrawingPadding()
                 // On a television the two columns scroll on their own
-                .then(if (tv) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .then(if (wide) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -330,7 +348,7 @@ fun PlayerScreen(onBack: () -> Unit) {
 
             if (!state.hasMedia) {
                 Text(stringResource(R.string.player_nothing))
-            } else if (tv) {
+            } else if (wide) {
                 // Cover on the left, everything else on the right, as the screen is wide
                 Row(
                     modifier = Modifier

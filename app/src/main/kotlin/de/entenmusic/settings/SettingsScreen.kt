@@ -29,11 +29,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.text.format.Formatter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.entenmusic.download.DownloadSettings
+import de.entenmusic.download.SongDownloads
+import org.koin.compose.koinInject
 import androidx.compose.ui.unit.dp
 import de.entenmusic.R
 
@@ -75,6 +86,9 @@ fun SettingsScreen(
             Section(R.string.settings_section_playback)
             Entry(R.string.alarm_title, onOpenAlarm)
 
+            Section(R.string.download_settings_title)
+            DownloadSettingsBlock()
+
             Section(R.string.settings_section_data)
             Entry(R.string.backup_title, onOpenBackup)
             Entry(R.string.import_title, onOpenImport)
@@ -102,4 +116,38 @@ private fun Section(title: Int) {
 @Composable
 private fun Entry(label: Int, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+}
+
+/** Whether to download on mobile data, what the downloads take and deleting them. */
+@Composable
+private fun DownloadSettingsBlock() {
+    val settings = koinInject<DownloadSettings>()
+    val downloads = koinInject<SongDownloads>()
+    val state by downloads.state.collectAsStateWithLifecycle()
+    var wifiOnly by remember { mutableStateOf(settings.wifiOnly) }
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Switch(checked = wifiOnly, onCheckedChange = {
+            wifiOnly = it
+            settings.wifiOnly = it
+        })
+        Text(stringResource(R.string.download_settings_wifi))
+    }
+    Text(
+        stringResource(
+            R.string.download_settings_used,
+            Formatter.formatShortFileSize(LocalContext.current, state.usedBytes),
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    OutlinedButton(
+        enabled = state.usedBytes > 0 || state.busy,
+        onClick = downloads::removeAll,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.download_settings_clear)) }
+    Text(
+        stringResource(R.string.download_settings_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

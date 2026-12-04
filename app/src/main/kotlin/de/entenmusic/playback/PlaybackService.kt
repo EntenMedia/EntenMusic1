@@ -30,19 +30,17 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import de.entenmusic.download.DownloadCache
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.LibraryParams
@@ -68,7 +66,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import de.entenmusic.R
 import de.entenmusic.audio.AudioEffectsController
 import de.entenmusic.audio.AudioSettings
@@ -77,12 +74,10 @@ import de.entenmusic.audio.LoudnessLeveler
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
-import okhttp3.Call
-import okhttp3.Request
 import org.koin.android.ext.android.inject
 
-private const val SCHEME = "entenmusic"
-private const val HOST_YOUTUBE = "youtube"
+internal const val SCHEME = "entenmusic"
+internal const val HOST_YOUTUBE = "youtube"
 
 /** The command of the controllers to set the repeat, [ARG_REPEAT] is the ordinal of a [Repeat]. */
 internal const val COMMAND_SET_REPEAT = "de.entenmusic.SET_REPEAT"
@@ -118,6 +113,7 @@ internal fun songUri(songId: String): Uri =
 class PlaybackService : MediaLibraryService() {
 
     private val youTube: YouTubeProvider by inject()
+    private val downloads: DownloadCache by inject()
     private val recorder: PlayRecorder by inject()
     private val audioSettings: AudioSettings by inject()
     private val smartHome: SmartHomeWebhook by inject()
@@ -285,20 +281,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun buildPlayer(): ExoPlayer {
-        // YouTube refuses an address read from another network than the one that asked for it,
-        // so every request goes through the client the provider says, which follows its proxy
-        val callFactory = object : Call.Factory {
-            override fun newCall(request: Request): Call =
-                runBlocking { youTube.streamClient() }.newCall(request)
-        }
-        val dataSources = ResolvingDataSource.Factory(
-            OkHttpDataSource.Factory(callFactory),
-            ResolvingDataSource.Resolver { spec -> resolve(spec) },
-        )
+        val dataSources = playbackDataSources(downloads.cache, streamDataSources(youTube, picker))
         return ExoPlayer.Builder(this)
             .setMediaSourceFactory(
-                ProgressiveMediaSource.Factory(dataSources)
-                    .setContinueLoadingCheckIntervalBytes(CHECK_INTERVAL_BYTES)
+                RoutingMediaSourceFactory(
+                    ProgressiveMediaSource.Factory(dataSources)
+                        .setContinueLoadingCheckIntervalBytes(CHECK_INTERVAL_BYTES),
+                    HlsMediaSource.Factory(dataSources),
+                )
             )
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -309,17 +299,6 @@ class PlaybackService : MediaLibraryService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
-    }
-
-    private fun resolve(spec: DataSpec): DataSpec {
-        if (spec.uri.scheme != SCHEME) return spec
-
-        val songId = spec.uri.lastPathSegment ?: throw SongUnavailableException(spec.uri.toString())
-        val stream = picker.pick(songId)
-        return spec.buildUpon()
-            .setUri(stream.url.toUri())
-            .setHttpRequestHeaders(spec.httpRequestHeaders + stream.headers)
             .build()
     }
 

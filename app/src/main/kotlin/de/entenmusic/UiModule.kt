@@ -58,6 +58,9 @@ import de.entenmusic.radio.RadioViewModel
 import de.entenmusic.playback.PlayRecorder
 import de.entenmusic.playback.VoiceSearch
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.download.DownloadSettings
+import de.entenmusic.download.SongDownloads
+import de.entenmusic.download.DownloadCache
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -67,6 +70,9 @@ import org.koin.dsl.module
 val uiModule = module {
     viewModelOf(::YouTubeAccountViewModel)
     single { PlayerConnection(androidContext()) }
+    single { DownloadCache(androidContext()) }
+    single { DownloadSettings(androidContext()) }
+    single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get()) }
 
     single { AudioSettings(androidContext()) }
     single { PlayRecorder(get(), get()) }

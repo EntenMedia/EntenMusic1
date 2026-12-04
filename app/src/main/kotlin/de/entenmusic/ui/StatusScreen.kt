@@ -138,6 +138,7 @@ fun StatusScreen(
     var search by remember { mutableStateOf<SearchState>(SearchState.Idle) }
 
     val tv = remember { isTelevision(context) }
+    val wide = rememberIsWide()
     val nav = listOf(
         NavItem(R.string.ente_title, onOpenEnte, true),
         NavItem(R.string.playlists_open, onOpenPlaylists, false),
@@ -251,8 +252,8 @@ fun StatusScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (tv) {
-            // Seen from the couch: the sections as a column on the left, which the remote's up and
+        if (wide) {
+            // Seen from the couch or on a tablet: the sections as a column on the left, which the remote's up and
             // down reaches one after the other, search and player on the right
             Row(
                 modifier = Modifier
@@ -287,7 +288,7 @@ fun StatusScreen(
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
             }
-            LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+            LaunchedEffect(tv) { if (tv) runCatching { firstFocus.requestFocus() } }
         } else {
             Column(
                 modifier = Modifier

@@ -75,6 +75,26 @@ object StationListParser {
         }
     }
 
+    /**
+     * Whether [text] is an HLS playlist, a stream and not a list of stations: it carries tags only
+     * HLS has. Such an address is one station, the player reads it (see `isHlsAddress`).
+     */
+    fun isHlsPlaylist(text: String): Boolean =
+        text.lineSequence().any { line ->
+            val tag = line.trim()
+            HLS_TAGS.any { tag.startsWith(it) }
+        }
+
+    /** Whether [url] points at an HLS playlist by its name (`….m3u8`, a query is ignored). */
+    fun isHlsAddress(url: String): Boolean =
+        try {
+            URI(url).path.orEmpty().endsWith(".m3u8", ignoreCase = true)
+        } catch (_: Exception) {
+            false
+        }
+
+    private val HLS_TAGS = listOf("#EXT-X-TARGETDURATION", "#EXT-X-STREAM-INF", "#EXT-X-MEDIA-SEQUENCE", "#EXT-X-MEDIA:")
+
     /** Whether [text] is an http or https address with a host. */
     fun isWebAddress(text: String): Boolean {
         val uri = try {

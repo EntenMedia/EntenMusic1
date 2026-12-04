@@ -105,4 +105,28 @@ class StationListParserTest {
         assertFalse(StationListParser.isWebAddress("http://"))
         assertFalse(StationListParser.isWebAddress("javascript:alert(1)"))
     }
+
+    @Test
+    fun `an hls playlist is a stream and no station list`() {
+        val master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\nhttps://a.example.org/low.m3u8\n"
+        val media = "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:5\n#EXTINF:10,\nseg5.aac\n"
+
+        assertTrue(StationListParser.isHlsPlaylist(master))
+        assertTrue(StationListParser.isHlsPlaylist(media))
+    }
+
+    @Test
+    fun `a station list is no hls playlist`() {
+        assertFalse(StationListParser.isHlsPlaylist("#EXTM3U\n#EXTINF:-1,Eins\nhttp://a.example.org/eins\n"))
+        assertFalse(StationListParser.isHlsPlaylist(""))
+    }
+
+    @Test
+    fun `an hls address is known by its name, a query does not matter`() {
+        assertTrue(StationListParser.isHlsAddress("https://a.example.org/live/index.m3u8"))
+        assertTrue(StationListParser.isHlsAddress("https://a.example.org/live/INDEX.M3U8?token=abc"))
+        assertFalse(StationListParser.isHlsAddress("https://a.example.org/live.mp3"))
+        assertFalse(StationListParser.isHlsAddress("https://a.example.org/stream?x=.m3u8"))
+        assertFalse(StationListParser.isHlsAddress("not an address"))
+    }
 }

@@ -24,6 +24,8 @@ import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import de.entenmusic.radio.StationListParser
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -219,6 +221,8 @@ internal fun PlayableSong.toMediaItem(): MediaItem =
     MediaItem.Builder()
         .setMediaId(id)
         .setUri(uri ?: songUri(id))
+        // A station that is an HLS playlist is read by the HLS source, see RoutingMediaSourceFactory
+        .setMimeType(if (uri != null && StationListParser.isHlsAddress(uri.toString())) MimeTypes.APPLICATION_M3U8 else null)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
