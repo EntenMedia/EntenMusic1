@@ -1,0 +1,199 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.home
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.entenmusic.library.SongStore
+import de.entenmusic.playback.PlayableSong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import me.knighthat.kreate3.database.repository.RemoteSong
+import me.knighthat.kreate3.provider.youtube.YouTubeItem
+import me.knighthat.kreate3.provider.youtube.YouTubeProvider
+import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
+import java.util.Calendar
+
+/** What a tap on a card of the home screen plays. */
+sealed interface HomeAction {
+    data class Song(val remote: RemoteSong) : HomeAction
+    data class Album(val id: String) : HomeAction
+    data class Playlist(val remoteId: String) : HomeAction
+}
+
+data class HomeCard(
+    val key: String,
+    val title: String,
+    val subtitle: String?,
+    val image: Uri?,
+    val action: HomeAction,
+)
+
+data class HomeRow(val title: String, val cards: List<HomeCard>)
+
+/**
+ * @property seasonal playlists of the time of the year
+ * @property rows the rows of YouTube Music's home page: quick picks, new releases and the like
+ */
+data class HomeState(
+    val seasonal: List<HomeRow> = emptyList(),
+    val rows: List<HomeRow> = emptyList(),
+    val loading: Boolean = true,
+    val error: String? = null,
+    val notice: String? = null,
+)
+
+/**
+ * The home screen's offers: the rows of YouTube Music's home page (they depend on the country,
+ * nobody is signed in there) and playlists for the season, found by searching. Nothing here is
+ * made up, when YouTube has no rows the screen says so.
+ */
+class HomeViewModel(
+    private val youTube: YouTubeProvider,
+    private val store: SongStore,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(HomeState())
+    val state: StateFlow<HomeState> = _state.asStateFlow()
+
+    init {
+        load()
+    }
+
+    fun load() {
+        _state.value = HomeState()
+        viewModelScope.launch {
+            try {
+                coroutineScope {
+                    val seasonal = async { seasonal() }
+                    val home = async { rows() }
+                    // The season's rows are shown when they are there, the home page may take longer
+                    _state.value = _state.value.copy(seasonal = seasonal.await())
+                    _state.value = _state.value.copy(rows = home.await(), loading = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(loading = false, error = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun noticeShown() {
+        _state.value = _state.value.copy(notice = null)
+    }
+
+    /** Looks up the songs of the card and gives them to [onReady] to play. */
+    fun play(action: HomeAction, onReady: (List<PlayableSong>) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val remote = when (action) {
+                    is HomeAction.Song -> listOf(action.remote)
+                    is HomeAction.Album -> youTube.albumPage(action.id)?.songs.orEmpty()
+                    is HomeAction.Playlist -> youTube.allPlaylistSongs(action.remoteId).orEmpty()
+                }
+                if (remote.isEmpty()) {
+                    _state.value = _state.value.copy(notice = "Dazu hat YouTube Music keine abspielbaren Songs geliefert.")
+                    return@launch
+                }
+                // The history links to stored songs, so they are stored before they play
+                remote.forEach { runCatching { store.store(it) } }
+                onReady(remote.map { it.toPlayable() })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    private suspend fun seasonal(): List<HomeRow> = coroutineScope {
+        val month = Calendar.getInstance().get(Calendar.MONTH) + 1
+        SeasonalThemes.of(month).map { theme ->
+            async {
+                try {
+                    val cards = youTube.search(theme.query, YouTubeSearchFilter.FEATURED_PLAYLISTS).items
+                        .mapNotNull { it.toCard() }
+                        .take(MAX_CARDS)
+                    HomeRow(theme.title, cards)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    HomeRow(theme.title, emptyList())
+                }
+            }
+        }.map { it.await() }.filter { it.cards.isNotEmpty() }
+    }
+
+    private suspend fun rows(): List<HomeRow> =
+        youTube.home().items
+            .mapNotNull { section ->
+                val title = section.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val cards = section.items.mapNotNull { it.toCard() }.take(MAX_CARDS)
+                if (cards.isEmpty()) null else HomeRow(title, cards)
+            }
+            .take(MAX_ROWS)
+
+    private fun YouTubeItem.toCard(): HomeCard? = when (this) {
+        is YouTubeItem.SongItem -> HomeCard(
+            key = "song:${song.song.id}",
+            title = song.song.name ?: song.song.id,
+            subtitle = song.artists.mapNotNull { it.name }.joinToString(", ").ifBlank { null },
+            image = song.song.thumbnail ?: song.album?.thumbnail,
+            action = HomeAction.Song(song),
+        )
+
+        is YouTubeItem.AlbumItem -> HomeCard(
+            key = "album:${album.id}",
+            title = album.name ?: album.id,
+            subtitle = album.artists?.joinToString(", ")?.ifBlank { null },
+            image = album.thumbnail,
+            action = HomeAction.Album(album.id),
+        )
+
+        is YouTubeItem.PlaylistItem -> playlist.remoteId?.let {
+            HomeCard(
+                key = "playlist:$it",
+                title = playlist.name,
+                subtitle = null,
+                image = playlist.thumbnail,
+                action = HomeAction.Playlist(it),
+            )
+        }
+
+        is YouTubeItem.ArtistItem -> null
+    }
+
+    private fun RemoteSong.toPlayable() = PlayableSong(
+        id = song.id,
+        title = song.name ?: song.id,
+        artists = artists.mapNotNull { it.name },
+        artwork = song.thumbnail ?: album?.thumbnail,
+    )
+
+    private companion object {
+        const val MAX_CARDS = 12
+        const val MAX_ROWS = 8
+    }
+}

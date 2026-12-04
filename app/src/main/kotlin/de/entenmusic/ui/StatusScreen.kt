@@ -72,6 +72,7 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import de.entenmusic.audio.OutputPicker
 import de.entenmusic.audio.SongFade
+import de.entenmusic.home.HomeFeed
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.NamePlaylistDialog
 import de.entenmusic.library.PlaylistsViewModel
@@ -120,6 +121,7 @@ fun StatusScreen(
     onOpenProfiles: () -> Unit,
     onOpenAlarm: () -> Unit,
     onOpenPlayer: () -> Unit,
+    onOpenPlaylist: (Long) -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -162,7 +164,11 @@ fun StatusScreen(
         ) {
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    // An emptied field brings the home offers back
+                    if (it.isBlank()) search = SearchState.Idle
+                },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 label = { Text(stringResource(R.string.search_label)) },
@@ -201,7 +207,11 @@ fun StatusScreen(
         }
 
         when (val state = search) {
-            SearchState.Idle -> Unit
+            SearchState.Idle -> HomeFeed(
+                playlists = playlists,
+                onOpenPlaylist = onOpenPlaylist,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
             SearchState.Loading -> Text(stringResource(R.string.search_loading))
             is SearchState.Failed -> Text(
                 text = stringResource(R.string.search_failed, state.reason.orEmpty()),

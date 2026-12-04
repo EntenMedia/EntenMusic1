@@ -40,6 +40,7 @@ import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
+import de.entenmusic.home.HomeViewModel
 import de.entenmusic.charts.ChartsViewModel
 import de.entenmusic.importing.ImportViewModel
 import de.entenmusic.importing.TrackResolver
@@ -77,6 +78,7 @@ val uiModule = module {
     viewModelOf(::ImportViewModel)
     single { ChartsRepository(get()) }
     viewModelOf(::ChartsViewModel)
+    viewModelOf(::HomeViewModel)
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }

@@ -51,6 +51,11 @@
         <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
+    <string name="home_my_playlists">Meine Playlists</string>
+    <string name="home_loading">Lade Empfehlungen von YouTube Music …</string>
+    <string name="home_failed">Startseite nicht verfügbar: %1$s</string>
+    <string name="home_retry">Erneut laden</string>
+    <string name="home_empty">YouTube Music hat keine Empfehlungen geliefert.</string>
     <string name="player_title">Player</string>
     <string name="player_open">Player öffnen</string>
     <string name="player_lyrics">Songtext</string>

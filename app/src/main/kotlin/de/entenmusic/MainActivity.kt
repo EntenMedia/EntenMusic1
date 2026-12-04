@@ -163,6 +163,10 @@ class MainActivity : ComponentActivity() {
                         onOpenProfiles = { screen = Screen.PROFILES },
                         onOpenAlarm = { screen = Screen.ALARM },
                         onOpenPlayer = { screen = Screen.PLAYER },
+                        onOpenPlaylist = {
+                            playlistId = it
+                            screen = Screen.PLAYLIST
+                        },
                     )
 
                     Screen.PLAYER -> PlayerScreen(onBack = { screen = Screen.HOME })
