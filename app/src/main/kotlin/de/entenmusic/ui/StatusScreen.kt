@@ -19,6 +19,12 @@ package de.entenmusic.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +89,8 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import de.entenmusic.ai.DUPLICATE_MESSAGE
 
+private class NavItem(val label: Int, val onClick: () -> Unit, val primary: Boolean)
+
 private class Hit(val playable: PlayableSong, val remote: RemoteSong)
 
 private sealed interface SearchState {
@@ -123,17 +131,167 @@ fun StatusScreen(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val account by accounts.state.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    val firstFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var search by remember { mutableStateOf<SearchState>(SearchState.Idle) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    val tv = remember { isTelevision(context) }
+    val nav = listOf(
+        NavItem(R.string.ente_title, onOpenEnte, true),
+        NavItem(R.string.account_title, onOpenAccount, false),
+        NavItem(R.string.playlists_open, onOpenPlaylists, false),
+        NavItem(R.string.radio_title, onOpenRadio, false),
+        NavItem(R.string.charts_title, onOpenCharts, false),
+        NavItem(R.string.import_title, onOpenImport, false),
+        NavItem(R.string.update_title, onOpenUpdate, false),
+        NavItem(R.string.backup_title, onOpenBackup, false),
+        NavItem(R.string.alarm_title, onOpenAlarm, false),
+        NavItem(R.string.profiles_title, onOpenProfiles, false),
+    )
+    val body: @Composable ColumnScope.() -> Unit = {
+        notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text(stringResource(R.string.search_label)) },
+            )
+            Button(
+                enabled = query.isNotBlank() && search !is SearchState.Loading,
+                onClick = {
+                    val text = query.trim()
+                    scope.launch {
+                        search = SearchState.Loading
+                        search = try {
+                            SearchState.Done(
+                                provider.search(text, YouTubeSearchFilter.SONGS).items
+                                    .filterIsInstance<YouTubeItem.SongItem>()
+                                    .map { item ->
+                                        Hit(
+                                            PlayableSong(
+                                                id = item.song.song.id,
+                                                title = item.song.song.name ?: item.song.song.id,
+                                                artists = item.song.artists.mapNotNull { it.name },
+                                            ),
+                                            item.song,
+                                        )
+                                    }
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            SearchState.Failed(e.message)
+                        }
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.search_button))
+            }
+        }
+
+        when (val state = search) {
+            SearchState.Idle -> Unit
+            SearchState.Loading -> Text(stringResource(R.string.search_loading))
+            is SearchState.Failed -> Text(
+                text = stringResource(R.string.search_failed, state.reason.orEmpty()),
+                color = MaterialTheme.colorScheme.error,
+            )
+
+            is SearchState.Done ->
+                if (state.songs.isEmpty())
+                    Text(stringResource(R.string.search_empty))
+                else
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        itemsIndexed(state.songs, key = { _, hit -> hit.playable.id }) { index, hit ->
+                            val song = hit.playable
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        // The history links to stored songs, so they are
+                                        // stored before they play
+                                        scope.launch {
+                                            state.songs.forEach { runCatching { songStore.store(it.remote) } }
+                                        }
+                                        player.play(state.songs.map { it.playable }, index)
+                                    }
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(song.title, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    song.artists.joinToString(", "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            OutlinedButton(onClick = {
+                                notice = null
+                                adding = hit.remote
+                            }) { Text(stringResource(R.string.playlist_add)) }
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+        }
+
+        if (playerState.hasMedia) MiniPlayer(playerState, player)
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (tv) {
+            // Seen from the couch: the sections as a column on the left, which the remote's up and
+            // down reaches one after the other, search and player on the right
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(220.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Text(
+                    text = accountText(account),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                    nav.forEachIndexed { index, item ->
+                        val modifier = Modifier.fillMaxWidth()
+                        // The first section has the focus when the screen opens
+                        val first = if (index == 0) modifier.focusRequester(firstFocus) else modifier
+                        if (item.primary) Button(onClick = item.onClick, modifier = first) { Text(stringResource(item.label)) }
+                        else OutlinedButton(onClick = item.onClick, modifier = first) { Text(stringResource(item.label)) }
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
+            }
+            LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+        } else {
+            Column(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
@@ -144,135 +302,17 @@ fun StatusScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(onClick = onOpenEnte) {
-                    Text(stringResource(R.string.ente_title))
-                }
-                OutlinedButton(onClick = onOpenAccount) {
-                    Text(stringResource(R.string.account_title))
-                }
-                OutlinedButton(onClick = onOpenPlaylists) {
-                    Text(stringResource(R.string.playlists_open))
-                }
-                OutlinedButton(onClick = onOpenRadio) {
-                    Text(stringResource(R.string.radio_title))
-                }
-                OutlinedButton(onClick = onOpenCharts) {
-                    Text(stringResource(R.string.charts_title))
-                }
-                OutlinedButton(onClick = onOpenImport) {
-                    Text(stringResource(R.string.import_title))
-                }
-                OutlinedButton(onClick = onOpenUpdate) {
-                    Text(stringResource(R.string.update_title))
-                }
-                OutlinedButton(onClick = onOpenBackup) {
-                    Text(stringResource(R.string.backup_title))
-                }
-                OutlinedButton(onClick = onOpenAlarm) {
-                    Text(stringResource(R.string.alarm_title))
-                }
-                OutlinedButton(onClick = onOpenProfiles) {
-                    Text(stringResource(R.string.profiles_title))
-                }
-            }
-            notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.search_label)) },
-                )
-                Button(
-                    enabled = query.isNotBlank() && search !is SearchState.Loading,
-                    onClick = {
-                        val text = query.trim()
-                        scope.launch {
-                            search = SearchState.Loading
-                            search = try {
-                                SearchState.Done(
-                                    provider.search(text, YouTubeSearchFilter.SONGS).items
-                                        .filterIsInstance<YouTubeItem.SongItem>()
-                                        .map { item ->
-                                            Hit(
-                                                PlayableSong(
-                                                    id = item.song.song.id,
-                                                    title = item.song.song.name ?: item.song.song.id,
-                                                    artists = item.song.artists.mapNotNull { it.name },
-                                                ),
-                                                item.song,
-                                            )
-                                        }
-                                )
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                SearchState.Failed(e.message)
-                            }
-                        }
-                    },
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(stringResource(R.string.search_button))
+                    nav.forEach { item ->
+                        if (item.primary) Button(onClick = item.onClick) { Text(stringResource(item.label)) }
+                        else OutlinedButton(onClick = item.onClick) { Text(stringResource(item.label)) }
+                    }
                 }
+                body()
             }
-
-            when (val state = search) {
-                SearchState.Idle -> Unit
-                SearchState.Loading -> Text(stringResource(R.string.search_loading))
-                is SearchState.Failed -> Text(
-                    text = stringResource(R.string.search_failed, state.reason.orEmpty()),
-                    color = MaterialTheme.colorScheme.error,
-                )
-
-                is SearchState.Done ->
-                    if (state.songs.isEmpty())
-                        Text(stringResource(R.string.search_empty))
-                    else
-                        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            itemsIndexed(state.songs, key = { _, hit -> hit.playable.id }) { index, hit ->
-                                val song = hit.playable
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            // The history links to stored songs, so they are
-                                            // stored before they play
-                                            scope.launch {
-                                                state.songs.forEach { runCatching { songStore.store(it.remote) } }
-                                            }
-                                            player.play(state.songs.map { it.playable }, index)
-                                        }
-                                        .padding(vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(song.title, style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        song.artists.joinToString(", "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                OutlinedButton(onClick = {
-                                    notice = null
-                                    adding = hit.remote
-                                }) { Text(stringResource(R.string.playlist_add)) }
-                                }
-                                HorizontalDivider()
-                            }
-                        }
-            }
-
-            if (playerState.hasMedia) MiniPlayer(playerState, player)
         }
     }
 
