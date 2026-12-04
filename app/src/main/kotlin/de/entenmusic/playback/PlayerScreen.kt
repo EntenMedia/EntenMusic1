@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,6 +98,8 @@ fun PlayerScreen(onBack: () -> Unit) {
     val player = koinInject<PlayerConnection>()
     val provider = koinInject<YouTubeProvider>()
     val lrclib = koinInject<LrcLibClient>()
+    val settings = koinInject<PlayerSettings>()
+    var openOnPlay by remember { mutableStateOf(settings.openOnPlay) }
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
@@ -306,6 +309,14 @@ fun PlayerScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = openOnPlay, onCheckedChange = {
+                    openOnPlay = it
+                    settings.openOnPlay = it
+                })
+                Text(stringResource(R.string.player_open_on_play), style = MaterialTheme.typography.bodyMedium)
             }
 
             if (!state.hasMedia) {

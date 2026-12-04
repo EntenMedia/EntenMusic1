@@ -156,7 +156,7 @@ Alles kompiliert und in CI getestet, soweit Logik, **nichts davon auf einem Ger�
   die Länge auf 5 Sekunden). Better Lyrics und LyricsPlus stehen im Modell, sind aber nicht
   angebunden. Das Treffen von LRCLIB ist nicht gegen die echte Schnittstelle der App getestet, nur
   gegen deren Antwortformat. Für Radiosender gibt es weder Songtext noch
-  „Zu Playlist“. Der Player öffnet sich, sobald auf einem Bildschirm ein Song gestartet wird (Suche, Playlist, Charts, Startseite, Sprachsuche, Radio); „Zurück“ führt zum Bildschirm davor. Das lässt sich nicht abschalten.
+  „Zu Playlist“. Der Player öffnet sich, sobald auf einem Bildschirm ein Song gestartet wird (Suche, Playlist, Charts, Startseite, Sprachsuche, Radio); „Zurück“ führt zum Bildschirm davor. Das lässt sich im Player mit dem Schalter „Player beim Abspielen öffnen“ abschalten.
 - **Startseite:** unter der Suche, solange nichts gesucht ist: eigene Playlists, Playlists zur
   Jahreszeit (Suche bei YouTube Music nach Wörtern je Monat, `SeasonalThemes`) und bis zu 8 Reihen der
   Startseite von YouTube Music (Neuheiten, Empfehlungen; was dort steht, entscheidet YouTube und

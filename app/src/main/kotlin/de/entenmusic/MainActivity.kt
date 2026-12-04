@@ -67,6 +67,7 @@ import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
 import de.entenmusic.smarthome.SmartHomeScreen
 import de.entenmusic.playback.PlayerScreen
+import de.entenmusic.playback.PlayerSettings
 import androidx.lifecycle.lifecycleScope
 import de.entenmusic.playback.VoiceSearch
 import kotlinx.coroutines.launch
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
 
     private val player: PlayerConnection by inject()
     private val voice: VoiceSearch by inject()
+    private val playerSettings: PlayerSettings by inject()
 
     /** Without the permission the player still plays, only its notification is not shown. */
     private val notificationPermission =
@@ -151,7 +153,7 @@ class MainActivity : ComponentActivity() {
                 // Starting a song shows the player with its cover, as the user asked for
                 LaunchedEffect(Unit) {
                     player.playStarted.collect {
-                        if (screen != Screen.PLAYER) {
+                        if (screen != Screen.PLAYER && playerSettings.openOnPlay) {
                             playerReturn = screen
                             screen = Screen.PLAYER
                         }

@@ -64,6 +64,7 @@
     <string name="home_failed">Startseite nicht verfügbar: %1$s</string>
     <string name="home_retry">Erneut laden</string>
     <string name="home_empty">YouTube Music hat keine Empfehlungen geliefert.</string>
+    <string name="player_open_on_play">Player beim Abspielen öffnen</string>
     <string name="player_title">Player</string>
     <string name="player_open">Player öffnen</string>
     <string name="player_lyrics">Songtext</string>

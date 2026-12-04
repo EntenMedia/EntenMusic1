@@ -1,0 +1,31 @@
+/*
+ * EntenMusic
+ * Copyright (C) 2026 EntenMusic contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package de.entenmusic.playback
+
+import android.content.Context
+import androidx.core.content.edit
+
+/** Whether the player opens by itself when a song is started, in a small file of its own. */
+class PlayerSettings(context: Context) {
+
+    private val store = context.applicationContext.getSharedPreferences("player", Context.MODE_PRIVATE)
+
+    var openOnPlay: Boolean
+        get() = store.getBoolean("open_on_play", true)
+        set(value) = store.edit { putBoolean("open_on_play", value) }
+}
