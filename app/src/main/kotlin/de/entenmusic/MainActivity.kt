@@ -175,7 +175,10 @@ class MainActivity : ComponentActivity() {
                         onOpenBackup = { screen = Screen.BACKUP },
                         onOpenProfiles = { screen = Screen.PROFILES },
                         onOpenAlarm = { screen = Screen.ALARM },
-                        onOpenPlayer = { screen = Screen.PLAYER },
+                        onOpenPlayer = {
+                            playerReturn = Screen.HOME
+                            screen = Screen.PLAYER
+                        },
                         onOpenPlaylist = {
                             playlistId = it
                             screen = Screen.PLAYLIST
