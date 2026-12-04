@@ -172,6 +172,16 @@ Alles kompiliert und in CI getestet, soweit Logik, **nichts davon auf einem Ger�
 - **Playlists:** Reihenfolge per Ziehen.
 - **Überblenden:** Es gibt weiter nur das Aus- und Einblenden (Abschnitt Audio). Ein echtes Überblenden bräuchte einen zweiten Player, dessen Übergabe ohne Aussetzer ich ohne Gerät nicht prüfen kann, deshalb nicht gebaut.
 
+### Stabilität, Tempo, Energie, Speicher: was geprüft ist
+
+**Gemessen ist nichts**: Ich habe weder ein Gerät noch einen Emulator, also keine Zahlen zu
+Reaktionszeit, Akkuverbrauch oder Arbeitsspeicher. Geprüft ist nur der Quelltext, behoben wurde dabei:
+Der Player fragt die Position nur noch ab, solange ein Song läuft und der Bildschirm vorn ist (vorher
+auch bei Pause und im Hintergrund); die Startseite baut ihre Reihenliste nicht bei jedem Zeichnen neu.
+Größe: die Debug-APK aus CI ist rund 26,5 MB; die Release-Fassung (R8 und Ressourcen-Verkleinerung sind
+an) baut CI nicht, ihre Größe ist unbekannt. Echte Messwerte braucht ein Test auf dem Gerät (Android
+Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
+
 ## Weitere Bereiche
 
 | Bereich | Stand | Hinweis |

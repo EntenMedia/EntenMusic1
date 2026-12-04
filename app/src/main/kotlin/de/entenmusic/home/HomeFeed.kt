@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ fun HomeFeed(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val enteState by ente.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val rows = remember(state.seasonal, state.rows) { state.seasonal + state.rows }
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         state.notice?.let { text ->
@@ -102,7 +104,7 @@ fun HomeFeed(
             }
         }
 
-        (state.seasonal + state.rows).forEach { row ->
+        rows.forEach { row ->
             item {
                 RowOfCards(row.title) {
                     items(row.cards, key = { it.key }) { card ->

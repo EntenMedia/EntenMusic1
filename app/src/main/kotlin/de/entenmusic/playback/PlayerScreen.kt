@@ -58,7 +58,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import de.entenmusic.R
 import de.entenmusic.ai.DUPLICATE_MESSAGE
@@ -130,11 +133,17 @@ fun PlayerScreen(onBack: () -> Unit) {
         }
     }
 
-    // Where the song is, asked twice a second while the screen is shown
-    val progress by produceState(0L to 0L, id, state.isPlaying) {
-        while (true) {
-            value = player.progress()
-            delay(PROGRESS_MS)
+    // Where the song is, asked twice a second, but only while a song plays and the screen is in
+    // front: a paused player or one in the background doesn't wake the processor for it
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val playing = state.isPlaying
+    val progress by produceState(0L to 0L, id, playing) {
+        value = player.progress()
+        if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = player.progress()
+                delay(PROGRESS_MS)
+            }
         }
     }
     var dragging by remember { mutableStateOf<Float?>(null) }
