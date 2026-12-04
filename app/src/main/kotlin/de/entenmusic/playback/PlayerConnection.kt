@@ -208,7 +208,10 @@ class PlayerConnection(private val context: Context) {
             ),
             shuffle = player.shuffleModeEnabled,
             sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
-            error = player.playerError?.errorCodeName,
+            error = player.playerError?.let { failure ->
+                // The code says what kind of failure it is, the message why (the controller gets no cause)
+                listOfNotNull(failure.errorCodeName, failure.message?.take(120)).joinToString(": ")
+            },
         )
     }
 

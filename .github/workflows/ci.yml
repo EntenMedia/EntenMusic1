@@ -71,6 +71,7 @@ jobs:
             **/build/reports/tests/**
             **/build/reports/lint-results-*.html
           if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
@@ -78,3 +79,4 @@ jobs:
           name: EntenMusic-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 3
