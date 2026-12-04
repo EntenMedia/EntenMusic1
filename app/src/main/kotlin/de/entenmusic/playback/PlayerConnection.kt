@@ -31,8 +31,11 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** A song the player can play. */
@@ -80,6 +83,11 @@ class PlayerConnection(private val context: Context) {
 
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    private val _playStarted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits when a screen starts a queue, the app then shows the player. */
+    val playStarted: SharedFlow<Unit> = _playStarted.asSharedFlow()
 
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -129,6 +137,7 @@ class PlayerConnection(private val context: Context) {
         if (songs.isEmpty()) return
 
         val items = songs.map { it.toMediaItem() }
+        _playStarted.tryEmit(Unit)
         run {
             it.setMediaItems(items, startIndex.coerceIn(songs.indices), C.TIME_UNSET)
             it.prepare()

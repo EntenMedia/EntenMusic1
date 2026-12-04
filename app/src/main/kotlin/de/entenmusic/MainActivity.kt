@@ -61,6 +61,7 @@ import de.entenmusic.ui.ThemeChoice
 import de.entenmusic.ui.ProfileScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.SystemBarStyle
 import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
@@ -144,10 +145,22 @@ class MainActivity : ComponentActivity() {
               ProfileScope(profileId) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
+                // Where the back button of the player leads: the screen a song was started on
+                var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
+                // Starting a song shows the player with its cover, as the user asked for
+                LaunchedEffect(Unit) {
+                    player.playStarted.collect {
+                        if (screen != Screen.PLAYER) {
+                            playerReturn = screen
+                            screen = Screen.PLAYER
+                        }
+                    }
+                }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM || screen == Screen.PLAYER) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM) {
                     screen = Screen.HOME
                 }
+                BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
 
                 when (screen) {
@@ -169,7 +182,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
 
-                    Screen.PLAYER -> PlayerScreen(onBack = { screen = Screen.HOME })
+                    Screen.PLAYER -> PlayerScreen(onBack = { screen = playerReturn })
 
                     Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.HOME })
 
