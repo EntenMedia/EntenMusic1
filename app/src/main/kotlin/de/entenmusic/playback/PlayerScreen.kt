@@ -49,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -136,6 +138,9 @@ fun PlayerScreen(onBack: () -> Unit) {
 
     val context = LocalContext.current
     val tv = remember { isTelevision(context) }
+    val playFocus = remember { FocusRequester() }
+    // On a television the remote starts on the play button
+    LaunchedEffect(tv, state.hasMedia) { if (tv && state.hasMedia) runCatching { playFocus.requestFocus() } }
     // A song brings its cover, for the others YouTube's picture of the video is used
     val cover = state.artwork ?: id?.takeIf { !radio }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
     val coverImage: @Composable () -> Unit = {
@@ -198,7 +203,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                 OutlinedButton(onClick = player::previous, enabled = state.hasPrevious) {
                     Text(stringResource(R.string.player_previous))
                 }
-                Button(onClick = player::togglePlayback) {
+                Button(onClick = player::togglePlayback, modifier = Modifier.focusRequester(playFocus)) {
                     Text(stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play))
                 }
                 OutlinedButton(onClick = player::next, enabled = state.hasNext) {

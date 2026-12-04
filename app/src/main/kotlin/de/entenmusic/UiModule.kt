@@ -41,6 +41,8 @@ import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
 import de.entenmusic.home.HomeViewModel
+import de.entenmusic.smarthome.SmartHomeSettings
+import de.entenmusic.smarthome.SmartHomeWebhook
 import de.entenmusic.lyrics.LrcLibClient
 import de.entenmusic.charts.ChartsViewModel
 import de.entenmusic.importing.ImportViewModel
@@ -85,6 +87,8 @@ val uiModule = module {
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get()) }
     single { AlarmSettings(androidContext()) }
+    single { SmartHomeSettings(androidContext()) }
+    single { SmartHomeWebhook(get(), get()) }
     single { AlarmScheduler(androidContext(), get()) }
     viewModel { AlarmViewModel(get(), get(), get()) }
     single { ThemeSettings(androidContext(), get()) }

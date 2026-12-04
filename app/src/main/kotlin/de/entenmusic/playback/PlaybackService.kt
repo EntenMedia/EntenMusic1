@@ -72,6 +72,7 @@ import kotlinx.coroutines.runBlocking
 import de.entenmusic.R
 import de.entenmusic.audio.AudioEffectsController
 import de.entenmusic.audio.AudioSettings
+import de.entenmusic.smarthome.SmartHomeWebhook
 import de.entenmusic.audio.LoudnessLeveler
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -119,6 +120,7 @@ class PlaybackService : MediaLibraryService() {
     private val youTube: YouTubeProvider by inject()
     private val recorder: PlayRecorder by inject()
     private val audioSettings: AudioSettings by inject()
+    private val smartHome: SmartHomeWebhook by inject()
     private val effects = AudioEffectsController()
 
     /** The cut of a loud song, part of the player's volume, the fade of the sleep timer is the other. */
@@ -159,6 +161,7 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(RepeatWatcher())
         player.addListener(SoundWatcher())
         player.addListener(WidgetWatcher())
+        player.addListener(SmartHomeWatcher())
         effects.attach(player.audioSessionId)
         player.addListener(FadeWatcher())
         audioSettings.state
@@ -173,6 +176,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Tells the home screen widget what plays, only when the song or the playing state changes. */
+    /** Tells the smart home's webhook what the player does, see [SmartHomeWebhook]. */
+    private inner class SmartHomeWatcher : Player.Listener {
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) = send(if (isPlaying) "play" else "pause", isPlaying)
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (mediaItem != null) send("song", session?.player?.isPlaying == true)
+        }
+
+        private fun send(event: String, playing: Boolean) {
+            val metadata = session?.player?.mediaMetadata
+            smartHome.notify(event, metadata?.title?.toString(), metadata?.artist?.toString(), playing)
+        }
+    }
+
     private inner class WidgetWatcher : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (!events.containsAny(

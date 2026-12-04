@@ -65,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.SystemBarStyle
 import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
+import de.entenmusic.smarthome.SmartHomeScreen
 import de.entenmusic.playback.PlayerScreen
 import androidx.lifecycle.lifecycleScope
 import de.entenmusic.playback.VoiceSearch
@@ -72,7 +73,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME }
 
 class MainActivity : ComponentActivity() {
 
@@ -157,7 +158,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM || screen == Screen.SMARTHOME) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
@@ -175,6 +176,7 @@ class MainActivity : ComponentActivity() {
                         onOpenBackup = { screen = Screen.BACKUP },
                         onOpenProfiles = { screen = Screen.PROFILES },
                         onOpenAlarm = { screen = Screen.ALARM },
+                        onOpenSmartHome = { screen = Screen.SMARTHOME },
                         onOpenPlayer = {
                             playerReturn = Screen.HOME
                             screen = Screen.PLAYER
@@ -186,6 +188,8 @@ class MainActivity : ComponentActivity() {
                     )
 
                     Screen.PLAYER -> PlayerScreen(onBack = { screen = playerReturn })
+
+                    Screen.SMARTHOME -> SmartHomeScreen(onBack = { screen = Screen.HOME })
 
                     Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.HOME })
 

@@ -51,6 +51,13 @@
         <item quantity="one">Nur %1$d Vorschlag weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
+    <string name="smarthome_title">Smart Home</string>
+    <string name="smarthome_explain">Die App sendet bei Play, Pause und Songwechsel eine Nachricht (JSON) an eine Webhook-Adresse, die du einträgst, zum Beispiel von Home Assistant (/api/webhook/…), Node-RED oder IFTTT. Was dann passiert, etwa das Licht dimmen, bestimmt deine Automatisierung. Die App ist kein Gerät, das Google Home, Alexa oder Matter finden könnten, und sie steuert keine Geräte selbst. Nur https-Adressen sind erlaubt, die Nachricht enthält Titel und Interpret.</string>
+    <string name="smarthome_url">Webhook-Adresse (https://…)</string>
+    <string name="smarthome_enabled">Nachrichten senden</string>
+    <string name="smarthome_test">Testnachricht senden</string>
+    <string name="smarthome_test_ok">Die Adresse hat die Testnachricht angenommen.</string>
+    <string name="smarthome_test_failed">Fehlgeschlagen: %1$s</string>
     <string name="home_my_playlists">Meine Playlists</string>
     <string name="home_ente">Empfohlen von der KI-Ente</string>
     <string name="home_loading">Lade Empfehlungen von YouTube Music …</string>

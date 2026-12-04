@@ -121,6 +121,7 @@ fun StatusScreen(
     onOpenProfiles: () -> Unit,
     onOpenAlarm: () -> Unit,
     onOpenPlayer: () -> Unit,
+    onOpenSmartHome: () -> Unit,
     onOpenPlaylist: (Long) -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
@@ -153,6 +154,7 @@ fun StatusScreen(
         NavItem(R.string.update_title, onOpenUpdate, false),
         NavItem(R.string.backup_title, onOpenBackup, false),
         NavItem(R.string.alarm_title, onOpenAlarm, false),
+        NavItem(R.string.smarthome_title, onOpenSmartHome, false),
         NavItem(R.string.profiles_title, onOpenProfiles, false),
     )
     val body: @Composable ColumnScope.() -> Unit = {
