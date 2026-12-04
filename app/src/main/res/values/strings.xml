@@ -52,6 +52,7 @@
         <item quantity="other">%1$d Vorschläge weniger gefunden als gewünscht, es wird nichts aufgefüllt.</item>
     </plurals>
     <string name="home_my_playlists">Meine Playlists</string>
+    <string name="home_ente">Empfohlen von der KI-Ente</string>
     <string name="home_loading">Lade Empfehlungen von YouTube Music …</string>
     <string name="home_failed">Startseite nicht verfügbar: %1$s</string>
     <string name="home_retry">Erneut laden</string>

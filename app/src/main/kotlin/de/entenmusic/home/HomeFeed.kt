@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,9 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import de.entenmusic.R
+import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.playback.PlayerConnection
 import me.knighthat.kreate3.database.model.UserPlaylist
 import org.koin.androidx.compose.koinViewModel
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -59,9 +62,12 @@ fun HomeFeed(
     onOpenPlaylist: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
+    ente: EnteViewModel = koinViewModel(),
 ) {
     val player = koinInject<PlayerConnection>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val enteState by ente.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         state.notice?.let { text ->
@@ -77,6 +83,21 @@ fun HomeFeed(
             RowOfCards(stringResource(R.string.home_my_playlists)) {
                 items(playlists, key = { it.id }) { playlist ->
                     Card(playlist.name, null, playlist.thumbnail?.toString()) { onOpenPlaylist(playlist.id) }
+                }
+            }
+        }
+
+        // Only when the Ente has a listening history to go by, otherwise there is nothing to recommend
+        if (enteState.recommendations.isNotEmpty()) item {
+            RowOfCards(stringResource(R.string.home_ente)) {
+                items(enteState.recommendations, key = { it.id }) { track ->
+                    Card(
+                        track.title,
+                        track.artists.joinToString(", ").ifBlank { null },
+                        "https://i.ytimg.com/vi/${track.id}/hqdefault.jpg",
+                    ) {
+                        scope.launch { ente.playable(track)?.let { player.play(listOf(it), 0) } }
+                    }
                 }
             }
         }

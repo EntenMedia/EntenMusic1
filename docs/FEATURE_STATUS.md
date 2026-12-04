@@ -150,14 +150,18 @@ Alles kompiliert und in CI getestet, soweit Logik, **nichts davon auf einem Ger�
 - **Vollbild-Player** (`PlayerScreen`, Tipp auf Titel im kleinen Player): Cover, Titel, Interpret,
   Fortschrittsleiste zum Spulen, Steuerung, „Zu Playlist“ und Songtext. Cover: das des Songs, sonst
   das Videobild von YouTube (kann schwarze Ränder haben, es wird quadratisch beschnitten). Songtext
-  nur der **von YouTube Music, ohne Zeiten**; LRCLIB, Better Lyrics und LyricsPlus stehen im Modell,
-  sind aber nicht angebunden; ob LRCLIB den Song kennt, hängt von der Datenbank ab, ein falscher Treffer ist möglich. Für Radiosender gibt es weder Songtext noch
+  von LRCLIB (frei, ohne Konto): mit Zeiten läuft die gesungene Zeile hervorgehoben mit, sonst
+  steht der Text ohne Zeiten da; fehlt er dort, kommt der von YouTube Music (ohne Zeiten). Ob LRCLIB
+  den Song kennt, hängt von dessen Datenbank ab, ein falscher Treffer ist möglich (die Suche prüft nur
+  die Länge auf 5 Sekunden). Better Lyrics und LyricsPlus stehen im Modell, sind aber nicht
+  angebunden. Das Treffen von LRCLIB ist nicht gegen die echte Schnittstelle der App getestet, nur
+  gegen deren Antwortformat. Für Radiosender gibt es weder Songtext noch
   „Zu Playlist“. Der Player öffnet sich nicht von selbst beim Abspielen.
 - **Startseite:** unter der Suche, solange nichts gesucht ist: eigene Playlists, Playlists zur
   Jahreszeit (Suche bei YouTube Music nach Wörtern je Monat, `SeasonalThemes`) und bis zu 8 Reihen der
   Startseite von YouTube Music (Neuheiten, Empfehlungen; was dort steht, entscheidet YouTube und
-  hängt vom Land ab, ohne Anmeldung nicht personalisiert). Die KI-Ente-Empfehlungen sind **nicht** auf
-  der Startseite, sie haben ihren eigenen Bildschirm.
+  hängt vom Land ab, ohne Anmeldung nicht personalisiert). Die KI-Ente-Empfehlungen stehen als Reihe oben, wenn es eine Hörhistorie gibt (sonst fehlt die Reihe), und haben außerdem
+  ihren eigenen Bildschirm.
 - **Sleep-Timer:** zusätzlich zu den Minuten eine Uhrzeit (Systemdialog); die Zeit wird auf ganze
   Minuten aufgerundet, die Uhrzeit von heute oder morgen.
 - **Android TV:** Startseite mit Abschnitten als Spalte links, Fokus liegt am Anfang auf dem ersten.
