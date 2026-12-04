@@ -41,6 +41,7 @@ import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
 import de.entenmusic.home.HomeViewModel
+import de.entenmusic.lyrics.LrcLibClient
 import de.entenmusic.charts.ChartsViewModel
 import de.entenmusic.importing.ImportViewModel
 import de.entenmusic.importing.TrackResolver
@@ -77,6 +78,7 @@ val uiModule = module {
     single { TrackResolver(get(), get()) }
     viewModelOf(::ImportViewModel)
     single { ChartsRepository(get()) }
+    single { LrcLibClient(get()) }
     viewModelOf(::ChartsViewModel)
     viewModelOf(::HomeViewModel)
     single { VoiceSearch(get(), get()) }

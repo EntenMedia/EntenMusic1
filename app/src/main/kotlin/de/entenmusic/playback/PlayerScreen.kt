@@ -59,10 +59,14 @@ import de.entenmusic.R
 import de.entenmusic.ai.DUPLICATE_MESSAGE
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.PlaylistsViewModel
+import de.entenmusic.lyrics.LrcLibClient
+import de.entenmusic.lyrics.LrcLine
+import de.entenmusic.lyrics.LrcParser
 import de.entenmusic.radio.RadioIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -72,6 +76,9 @@ private sealed interface LyricsState {
     data object Loading : LyricsState
     data object None : LyricsState
     data class Found(val text: String, val credit: String?) : LyricsState
+
+    /** Lyrics with a time for every line, the one sung now is highlighted. */
+    data class Synced(val lines: List<LrcLine>, val credit: String?) : LyricsState
     data class Failed(val reason: String?) : LyricsState
 }
 
@@ -84,6 +91,7 @@ private sealed interface LyricsState {
 fun PlayerScreen(onBack: () -> Unit) {
     val player = koinInject<PlayerConnection>()
     val provider = koinInject<YouTubeProvider>()
+    val lrclib = koinInject<LrcLibClient>()
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
@@ -104,7 +112,9 @@ fun PlayerScreen(onBack: () -> Unit) {
         }
         lyrics = LyricsState.Loading
         lyrics = try {
-            provider.lyrics(id)?.let { LyricsState.Found(it.text, it.credit) } ?: LyricsState.None
+            fromLrclib(lrclib, state.title, state.artist, player.progress().second)
+                ?: provider.lyrics(id)?.let { LyricsState.Found(it.text, it.credit) }
+                ?: LyricsState.None
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -249,6 +259,32 @@ fun PlayerScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.error,
                     )
 
+                    is LyricsState.Synced -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val active = LrcParser.activeIndex(shown.lines, (dragging ?: position.toFloat()).toLong())
+                        // The line before, the one sung now and the next ones
+                        val from = (active - 1).coerceAtLeast(0)
+                        shown.lines.subList(from, (active + 4).coerceAtMost(shown.lines.size)).forEachIndexed { offset, line ->
+                            val current = from + offset == active
+                            Text(
+                                line.text.ifBlank { "♪" },
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                textAlign = TextAlign.Center,
+                                style = if (current) MaterialTheme.typography.titleLarge
+                                else MaterialTheme.typography.bodyLarge,
+                                color = if (current) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        shown.credit?.let {
+                            Text(
+                                it,
+                                modifier = Modifier.padding(top = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
                     is LyricsState.Found -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(shown.text, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                         shown.credit?.let {
@@ -305,6 +341,27 @@ fun PlayerScreen(onBack: () -> Unit) {
 }
 
 private const val PROGRESS_MS = 500L
+
+/** LRCLIB's lyrics for the song, `null` when it has none or can't be reached (YouTube's are used then). */
+private suspend fun fromLrclib(client: LrcLibClient, title: String?, artist: String?, lengthMs: Long): LyricsState? {
+    if (title.isNullOrBlank() || artist.isNullOrBlank()) return null
+    val found = try {
+        client.find(title, artist.substringBefore(",").trim(), (lengthMs / 1000).toInt().takeIf { it > 0 })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: IOException) {
+        null
+    } ?: return null
+
+    val lines = found.synced?.let(LrcParser::parse).orEmpty()
+    return when {
+        lines.isNotEmpty() -> LyricsState.Synced(lines, CREDIT)
+        found.plain != null -> LyricsState.Found(found.plain, CREDIT)
+        else -> null
+    }
+}
+
+private const val CREDIT = "Quelle: LRCLIB"
 
 private fun clock(ms: Long): String {
     val seconds = ms / 1000
