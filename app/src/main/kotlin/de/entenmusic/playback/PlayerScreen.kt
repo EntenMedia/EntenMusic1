@@ -19,6 +19,7 @@ package de.entenmusic.playback
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +65,7 @@ import de.entenmusic.lyrics.LrcLibClient
 import de.entenmusic.lyrics.LrcLine
 import de.entenmusic.lyrics.LrcParser
 import de.entenmusic.radio.RadioIds
+import de.entenmusic.ui.isTelevision
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -131,42 +134,21 @@ fun PlayerScreen(onBack: () -> Unit) {
     }
     var dragging by remember { mutableStateOf<Float?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
+    val tv = remember { isTelevision(LocalContext.current) }
+    // A song brings its cover, for the others YouTube's picture of the video is used
+    val cover = state.artwork ?: id?.takeIf { !radio }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+    val coverImage: @Composable () -> Unit = {
+        AsyncImage(
+            model = cover,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-                Text(
-                    stringResource(R.string.player_title),
-                    modifier = Modifier.padding(start = 12.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-
-            if (!state.hasMedia) {
-                Text(stringResource(R.string.player_nothing))
-                return@Column
-            }
-
-            // A song brings its cover, for the others YouTube's picture of the video is used
-            val cover = state.artwork ?: id?.takeIf { !radio }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
-            AsyncImage(
-                model = cover,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .heightIn(max = 320.dp)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(16.dp)),
-            )
-
+                .heightIn(max = if (tv) 420.dp else 320.dp)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(16.dp)),
+        )
+    }
+    val details: @Composable ColumnScope.() -> Unit = {
             Text(
                 state.title.orEmpty(),
                 style = MaterialTheme.typography.titleLarge,
@@ -298,8 +280,57 @@ fun PlayerScreen(onBack: () -> Unit) {
                     }
                 }
             }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .safeDrawingPadding()
+                // On a television the two columns scroll on their own
+                .then(if (tv) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                Text(
+                    stringResource(R.string.player_title),
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+
+            if (!state.hasMedia) {
+                Text(stringResource(R.string.player_nothing))
+            } else if (tv) {
+                // Cover on the left, everything else on the right, as the screen is wide
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        coverImage()
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        content = details,
+                    )
+                }
+            } else {
+                coverImage()
+                details()
+            }
         }
     }
+
 
     if (adding) AlertDialog(
         onDismissRequest = { adding = false },

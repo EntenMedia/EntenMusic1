@@ -165,8 +165,10 @@ Alles kompiliert und in CI getestet, soweit Logik, **nichts davon auf einem Ger�
 - **Sleep-Timer:** zusätzlich zu den Minuten eine Uhrzeit (Systemdialog); die Zeit wird auf ganze
   Minuten aufgerundet, die Uhrzeit von heute oder morgen.
 - **Android TV:** Startseite mit Abschnitten als Spalte links, Fokus liegt am Anfang auf dem ersten.
-  Die übrigen Bildschirme sind unverändert (nur 1,3-fach vergrößert und mit Fokusrahmen), eigene
-  TV-Layouts dafür gibt es nicht.
+  Der Player hat auf dem Fernseher zwei Spalten (Cover links, Steuerung und Songtext rechts). Die
+  übrigen Bildschirme (Charts, Playlists, Radio, …) sind unverändert einspaltig, nur 1,3-fach
+  vergrößert und mit Fokusrahmen; ob sich alles mit der Fernbedienung gut erreichen lässt, ist nicht
+  geprüft.
 - **Playlists:** Reihenfolge per Ziehen.
 
 ## Weitere Bereiche
