@@ -64,13 +64,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.SystemBarStyle
 import android.graphics.Color
 import de.entenmusic.ui.StatusScreen
+import de.entenmusic.playback.PlayerScreen
 import androidx.lifecycle.lifecycleScope
 import de.entenmusic.playback.VoiceSearch
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER }
 
 class MainActivity : ComponentActivity() {
 
@@ -144,7 +145,7 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 BackHandler(enabled = screen == Screen.ACCOUNT || screen == Screen.PLAYLISTS || screen == Screen.RADIO ||
-                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM) {
+                        screen == Screen.CHARTS || screen == Screen.IMPORT || screen == Screen.ENTE || screen == Screen.UPDATE || screen == Screen.BACKUP || screen == Screen.PROFILES || screen == Screen.ALARM || screen == Screen.PLAYER) {
                     screen = Screen.HOME
                 }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -161,7 +162,10 @@ class MainActivity : ComponentActivity() {
                         onOpenBackup = { screen = Screen.BACKUP },
                         onOpenProfiles = { screen = Screen.PROFILES },
                         onOpenAlarm = { screen = Screen.ALARM },
+                        onOpenPlayer = { screen = Screen.PLAYER },
                     )
+
+                    Screen.PLAYER -> PlayerScreen(onBack = { screen = Screen.HOME })
 
                     Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.HOME })
 

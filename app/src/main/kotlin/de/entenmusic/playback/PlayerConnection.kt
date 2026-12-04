@@ -54,6 +54,10 @@ data class PlayableSong(
  */
 data class PlayerState(
     val hasMedia: Boolean = false,
+    /** The id of the current song, `null` when there is none. */
+    val mediaId: String? = null,
+    /** The cover's address when the song brought one. */
+    val artwork: String? = null,
     val title: String? = null,
     val artist: String? = null,
     val isPlaying: Boolean = false,
@@ -132,6 +136,14 @@ class PlayerConnection(private val context: Context) {
         }
     }
 
+    /** Where the current song is and how long it is in milliseconds, the length `0` while unknown. */
+    fun progress(): Pair<Long, Long> {
+        val connected = controller ?: return 0L to 0L
+        return connected.currentPosition.coerceAtLeast(0) to connected.duration.coerceAtLeast(0)
+    }
+
+    fun seekTo(positionMs: Long) = run { it.seekTo(positionMs) }
+
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
     /** Off, whole playlist, the song once more, the song endlessly, see [Repeat]. */
@@ -170,6 +182,8 @@ class PlayerConnection(private val context: Context) {
         val state = player.playbackState
         _state.value = PlayerState(
             hasMedia = player.currentMediaItem != null,
+            mediaId = player.currentMediaItem?.mediaId,
+            artwork = metadata.artworkUri?.toString(),
             title = metadata.title?.toString(),
             artist = metadata.artist?.toString(),
             isPlaying = player.playWhenReady &&

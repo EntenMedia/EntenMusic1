@@ -117,6 +117,7 @@ fun StatusScreen(
     onOpenBackup: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenAlarm: () -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -244,7 +245,7 @@ fun StatusScreen(
                     }
         }
 
-        if (playerState.hasMedia) MiniPlayer(playerState, player)
+        if (playerState.hasMedia) MiniPlayer(playerState, player, onOpenPlayer)
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -361,9 +362,9 @@ fun StatusScreen(
 }
 
 @Composable
-private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
+private fun MiniPlayer(state: PlayerState, player: PlayerConnection, onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MiniPlayerControls(state, player)
+        MiniPlayerControls(state, player, onOpen)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SleepControl(state.sleepEndsAt, player::setSleepTimer)
             SoundControl()
@@ -373,7 +374,7 @@ private fun MiniPlayer(state: PlayerState, player: PlayerConnection) {
 }
 
 @Composable
-private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection) {
+private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection, onOpen: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -384,7 +385,8 @@ private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            // A tap on the song opens the player with the cover and the lyrics
+            Column(modifier = Modifier.weight(1f).clickable(onClick = onOpen)) {
                 Text(state.title.orEmpty(), maxLines = 1, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = if (state.error != null)
