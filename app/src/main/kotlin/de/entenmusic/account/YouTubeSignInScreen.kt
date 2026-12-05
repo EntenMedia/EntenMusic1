@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import de.entenmusic.R
 import de.entenmusic.ui.SimpleTopBar
 import me.knighthat.kreate3.provider.youtube.YouTubeChannel
@@ -55,6 +57,9 @@ private const val SIGN_IN_URL =
             "%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F"
 
 private const val YOUTUBE_MUSIC = "https://music.youtube.com"
+
+/** How long to wait for the account's channels before its own channel is used. */
+private const val CHANNELS_TIMEOUT_MS = 10_000L
 
 /** Forgets every cookie and page storage of the app's web views. */
 private fun clearWebData() {
@@ -113,7 +118,14 @@ internal fun YouTubeSignInContent(
     }
     LaunchedEffect(signedIn) {
         if (!signedIn) return@LaunchedEffect
-        val found = channelsAfterSignIn()
+        // Whatever goes wrong here, the session is kept already and the sign in must finish
+        val found = try {
+            withTimeoutOrNull(CHANNELS_TIMEOUT_MS) { channelsAfterSignIn() }.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
         // An account with a single channel has nothing to choose
         if (found.size > 1) channels = found else finish(null)
     }
@@ -165,7 +177,11 @@ internal fun YouTubeSignInContent(
                                 // YouTube Music finishes loading more than once, it signs in once
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     if (signedIn) return
-                                    if (url?.toUri()?.host != YOUTUBE_MUSIC.toUri().host) return
+                                    // Any page of youtube.com may be the one the sign in ends on
+                                    // (the redirect to YouTube Music does not always come); what
+                                    // counts is the session cookie, which the check below needs
+                                    val host = url?.toUri()?.host ?: return
+                                    if (host != "youtube.com" && !host.endsWith(".youtube.com")) return
 
                                     val cookies =
                                         CookieManager.getInstance().getCookie(YOUTUBE_MUSIC)

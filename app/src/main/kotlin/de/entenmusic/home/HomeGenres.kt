@@ -22,7 +22,7 @@ package de.entenmusic.home
  * is not in the provider, so the playlists of an entry are searched by [query], like the
  * playlists of the season.
  */
-data class HomeGenre(val label: String, val query: String)
+data class HomeGenre(val label: String, val query: String, val color: Long = 0xFF9E9E9E)
 
 /**
  * The picks of the home screen, after the grid of YouTube Music: moods and moments (workout,
@@ -68,5 +68,12 @@ object HomeGenres {
         "Disco", "80er", "90er", "2000er",
     ).map { it to "$it Playlist" }
 
-    val ALL: List<HomeGenre> = (MOODS + THEMES + STYLES).map { (label, query) -> HomeGenre(label, query) }
+    /** The coloured dots, one after the other so neighbours differ, as an aid to find a pick again. */
+    private val DOTS = listOf(
+        0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF7CB342, 0xFF00ACC1, 0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60,
+    )
+
+    val ALL: List<HomeGenre> = (MOODS + THEMES + STYLES).mapIndexed { index, (label, query) ->
+        HomeGenre(label, query, DOTS[index % DOTS.size])
+    }
 }

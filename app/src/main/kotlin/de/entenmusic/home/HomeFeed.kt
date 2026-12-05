@@ -124,15 +124,7 @@ fun HomeFeed(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.secondary,
                             )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(HomeGenres.ALL, key = { it.label }) { genre ->
-                                    FilterChip(
-                                        selected = state.genre == genre,
-                                        onClick = { viewModel.selectGenre(genre) },
-                                        label = { Text(genre.label) },
-                                    )
-                                }
-                            }
+                            GenreGrid(selected = state.genre, onSelect = viewModel::selectGenre)
                         }
                     }
                     state.genre?.let { genre ->

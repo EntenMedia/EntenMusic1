@@ -94,7 +94,13 @@ class YouTubeAccountViewModel(
      *
      * @return `false` when the cookies are not of a signed in session, nothing is kept then
      */
-    fun signIn(cookies: String): Boolean = keepYouTubeSession(cookies)
+    fun signIn(cookies: String): Boolean {
+        val kept = keepYouTubeSession(cookies)
+        // The account is in use from the moment its session is kept, whatever the rest of the
+        // sign in does or does not manage (reading the channels, a screen left early)
+        if (kept) Preferences.YOUTUBE_ACCOUNT_ENABLED.update(true)
+        return kept
+    }
 
     /**
      * The channels of the account just signed in, the user chooses one when there are several.
