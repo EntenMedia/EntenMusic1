@@ -237,6 +237,21 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 | Spotify-Import (7) | Offen | Spotify schränkt den Playlist-Zugriff stark ein |
 | Sicherheit (16) | Teilweise: Secrets getrennt, Logs redigiert, Backup aus | Keystore-Verschlüsselung der Secrets in `SecretStore` noch prüfen |
 
+## Offen, und warum (Stand 5.12.2026)
+
+| Punkt | Warum nicht erledigt | Was nötig wäre |
+|---|---|---|
+| Echtes Überblenden (Crossfade) | Braucht zwei Player mit lückenloser Übergabe, die ich ohne Gerät nicht prüfen kann; es gibt Aus- und Einblenden | Ein Testgerät, auf dem ich die Übergabe hören lasse |
+| Updater | Das Repository ist privat und hat kein Release; einen Zugangsschlüssel baue ich nicht ein | Ein öffentliches Release (deine Entscheidung) |
+| Genre-Charts | Kein geprüftes freies Verzeichnis; die Apple-Feeds mit Genre-Parameter habe ich von hier aus nicht erreicht und nicht gegen ihr Antwortformat prüfen können | Eine Prüfung der Feeds von einem Gerät oder Rechner mit Netz |
+| Virale Charts (Shazam, Kworb, TikTok) | Von dir ausdrücklich nicht gewünscht | |
+| Spotify-Anmeldung und -Import | Spotify beschränkt den Playlist-Zugriff stark | Spotify-Entwicklerkonto, Entscheidung |
+| Google Home, Alexa, Matter | Braucht Server und Zertifizierung; es gibt den Webhook | |
+| Better Lyrics, LyricsPlus | Stehen im Modell, sind nicht angebunden; LRCLIB liefert den laufenden Songtext | Zugang und Antwortformat der Dienste prüfen |
+| Fehler „no supported source was found" | Stammt aus der Sandbox-Vorschau (Browser), nicht aus dem Media3-Player; im Quelltext kommt der Text nicht vor | Test auf einem echten Gerät, die Player-Fehleranzeige nennt jetzt Code und Meldung |
+| **Alles auf Geräten** | Keine Funktion dieser App ist auf einem Telefon, Tablet oder TV ausprobiert; auch Downloads, HLS, Sendersuche und die neue Startseite nicht | Ein Test von dir, sobald GitHub wieder eine APK hochlädt |
+| Download-Ablaufpflege | Die geladenen Songs wachsen, bis du sie löschst | Eine Obergrenze in den Einstellungen, falls gewünscht |
+
 ## Offene Annahmen
 
 - **KI-Funktionen**: Ohne Server und ohne bezahlte API gibt es nur lokale Regeln (Hörverlauf,

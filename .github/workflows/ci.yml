@@ -63,6 +63,8 @@ jobs:
 
       - name: Upload reports
         if: always()
+        # The reports help, the build does not depend on them: a full artifact quota must not fail it
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: reports
