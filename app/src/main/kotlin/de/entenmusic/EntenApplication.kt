@@ -23,6 +23,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import okio.Path.Companion.toOkioPath
 import co.touchlab.kermit.Logger
 import de.entenmusic.backup.PendingRestore
 import co.touchlab.kermit.Severity
@@ -69,7 +70,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(context.cacheDir.resolve("image_cache"))
+                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizeBytes(IMAGE_DISK_BYTES)
                     .build()
             }
