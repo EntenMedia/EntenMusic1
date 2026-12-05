@@ -69,6 +69,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // The app speaks German, English is the fallback. The translations that libraries bring along
+    // (Material, ML Kit, ...) for other languages are left out of the APK.
+    androidResources {
+        localeFilters += listOf("de", "en")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

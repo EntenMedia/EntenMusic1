@@ -18,6 +18,11 @@
 package de.entenmusic
 
 import android.app.Application
+import android.content.Context
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import co.touchlab.kermit.Logger
 import de.entenmusic.backup.PendingRestore
 import co.touchlab.kermit.Severity
@@ -27,7 +32,7 @@ import me.knighthat.kreate3.provider.providerModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
-class EntenApplication : Application() {
+class EntenApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
@@ -49,5 +54,29 @@ class EntenApplication : Application() {
                 uiModule,
             )
         }
+    }
+
+    /**
+     * The one image loader. Its caches are bounded on purpose: Coil's own limits grow with the
+     * size of the device (up to 250 MB on disk and a quarter of the app's memory), more than
+     * covers need. Pictures are cut to the size they are shown at, so a smaller cache just
+     * loads a cover again now and then.
+     */
+    override fun newImageLoader(context: Context): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache {
+                MemoryCache.Builder().maxSizePercent(context, IMAGE_MEMORY_SHARE).build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(IMAGE_DISK_BYTES)
+                    .build()
+            }
+            .build()
+
+    private companion object {
+        const val IMAGE_MEMORY_SHARE = 0.15
+        const val IMAGE_DISK_BYTES = 96L * 1024 * 1024
     }
 }

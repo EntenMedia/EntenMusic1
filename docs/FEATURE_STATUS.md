@@ -267,6 +267,21 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
   Ist das Repository privat, ist der Download nur mit angemeldetem GitHub-Konto möglich.
 - **Zurückgestellt auf deinen Wunsch**: Punkt 4 (Abhängigkeits-Updates, Signierung des Release-Builds).
 
+## Optimierung (Stand 5.12.2026, ohne Messung auf einem Gerät)
+
+Schon vorher so gebaut: Release mit Code- und Ressourcen-Schrumpfen (R8), Fortschrittsanzeige
+und Blenden laufen nur, solange sie sichtbar sind oder spielen, Wiedergabe mit Netzwerk-Wake-Lock,
+Wiederholversuch bei abgelaufener Stream-Adresse, ein gemeinsamer HTTP-Client, Datenbank-Indizes.
+
+Neu: Der Bild-Cache ist begrenzt (96 MB auf dem Speicher, 15 % des Arbeitsspeichers statt bis zu
+250 MB und 25 %), und nur Deutsch und Englisch kommen in den APK (Übersetzungen der Bibliotheken
+für andere Sprachen entfallen). Beides ist nach Dokumentation gebaut, die Wirkung nicht gemessen.
+
+Nicht gemacht, weil es Messungen auf einem Gerät braucht: Baseline-Profil für schnelleren Start
+(muss auf einem Gerät aufgenommen werden), Feinabstimmung der Puffergrößen des Players, eine
+Aufteilung des APK nach Prozessor-Architektur (würde mehrere APKs erzeugen und den Updater und die
+CI-Veröffentlichung ändern).
+
 ## Offene Annahmen
 
 - **KI-Funktionen**: Ohne Server und ohne bezahlte API gibt es nur lokale Regeln (Hörverlauf,
