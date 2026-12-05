@@ -17,6 +17,7 @@
  */
 package de.entenmusic
 
+import de.entenmusic.ui.SearchViewModel
 import android.net.ConnectivityManager
 import de.entenmusic.account.YouTubeAccountViewModel
 import de.entenmusic.R
@@ -91,6 +92,7 @@ val uiModule = module {
     single { RadioBrowserClient(get()) }
     single { HomeLayoutSettings(androidContext()) }
     viewModelOf(::RadioViewModel)
+    viewModelOf(::SearchViewModel)
     single { SongStore(get(), get()) }
     single { TrackResolver(get(), get()) }
     viewModelOf(::ImportViewModel)

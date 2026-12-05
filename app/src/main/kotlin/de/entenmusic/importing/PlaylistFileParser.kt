@@ -112,8 +112,13 @@ object PlaylistFileParser {
 
     // ---- CSV ----
 
-    private val TITLE_COLUMNS = listOf("track name", "trackname", "title", "name", "song", "track")
-    private val ARTIST_COLUMNS = listOf("artist name(s)", "artist names", "artist name", "artistname", "artists", "artist")
+    private val TITLE_COLUMNS = listOf(
+        "track name", "trackname", "track title", "song name", "songname", "title", "titel", "name", "song", "track", "lied",
+    )
+    private val ARTIST_COLUMNS = listOf(
+        "artist name(s)", "artist names", "artist name", "artistname", "artist(s)", "artists", "artist",
+        "interpret", "interpreten", "künstler", "kuenstler", "kuenstler(in)", "performer",
+    )
     private val DURATION_COLUMNS = listOf("duration (ms)", "duration_ms", "duration ms")
 
     private fun parseCsv(text: String, fileName: String): List<ImportedPlaylist> {
@@ -124,17 +129,22 @@ object PlaylistFileParser {
         val title = TITLE_COLUMNS.firstNotNullOfOrNull { header.indexOf(it).takeIf { i -> i >= 0 } }
         val artist = ARTIST_COLUMNS.firstNotNullOfOrNull { header.indexOf(it).takeIf { i -> i >= 0 } }
         val duration = DURATION_COLUMNS.firstNotNullOfOrNull { header.indexOf(it).takeIf { i -> i >= 0 } }
-        if (title == null || artist == null) return emptyList()
+        // A list without a heading line of known names: title in the first column, artist in the
+        // second, like "Titel;Interpret" lists made by hand. A line that has no two columns is left out
+        val headed = title != null && artist != null
+        val titleAt = title ?: 0
+        val artistAt = artist ?: 1
+        if (!headed && rows.none { it.size >= 2 }) return emptyList()
 
-        val tracks = rows.drop(1).mapNotNull { row ->
-            val name = row.getOrNull(title)?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val tracks = (if (headed) rows.drop(1) else rows).mapNotNull { row ->
+            val name = row.getOrNull(titleAt)?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             // Exportify separates several artists by ";", a file split at ";" uses ","
-            val artists = row.getOrNull(artist).orEmpty()
+            val artists = row.getOrNull(artistAt).orEmpty()
                 .split(if (delimiter == ',') ';' else ',')
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
             if (artists.isEmpty()) return@mapNotNull null
-            val seconds = duration?.let { row.getOrNull(it)?.trim()?.toLongOrNull() }?.let { (it / 1000).toInt() }
+            val seconds = duration?.takeIf { headed }?.let { row.getOrNull(it)?.trim()?.toLongOrNull() }?.let { (it / 1000).toInt() }
             WantedTrack(name, artists, seconds)
         }
         return listOf(ImportedPlaylist(fileName.substringBeforeLast('.'), tracks))

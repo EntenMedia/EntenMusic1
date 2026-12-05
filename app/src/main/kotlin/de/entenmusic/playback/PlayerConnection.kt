@@ -75,7 +75,14 @@ data class PlayerState(
     /** When the sleep timer ends in [android.os.SystemClock.elapsedRealtime], `0` while it is off. */
     val sleepEndsAt: Long = 0,
     val error: String? = null,
+    /** The songs from just before the current one to a few dozen after it, see [QueueEntry]. */
+    val queue: List<QueueEntry> = emptyList(),
+    /** Where the current song is in the whole queue. */
+    val queueIndex: Int = 0,
 )
+
+/** A song of the queue, as the strip of the next songs shows it. [index] is its place in the queue. */
+data class QueueEntry(val index: Int, val id: String, val title: String, val artist: String)
 
 /**
  * The screens' way to the player in [PlaybackService]. It connects while the app is in front
@@ -156,6 +163,15 @@ class PlayerConnection(private val context: Context) {
 
     fun seekTo(positionMs: Long) = run { it.seekTo(positionMs) }
 
+    /** Jumps [deltaMs] forward, back when negative, never out of the song. */
+    fun seekBy(deltaMs: Long) = run {
+        val length = it.duration.takeIf { duration -> duration > 0 } ?: Long.MAX_VALUE
+        it.seekTo((it.currentPosition + deltaMs).coerceIn(0, length))
+    }
+
+    /** Plays the song at [index] of the queue. */
+    fun skipTo(index: Int) = run { it.seekToDefaultPosition(index) }
+
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
     /** Off, whole playlist, the song once more, the song endlessly, see [Repeat]. */
@@ -215,6 +231,22 @@ class PlayerConnection(private val context: Context) {
             ),
             shuffle = player.shuffleModeEnabled,
             sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
+            queueIndex = player.currentMediaItemIndex,
+            queue = run {
+                // Only a window around the song: a queue may hold a thousand radio stations
+                val current = player.currentMediaItemIndex
+                val from = (current - 1).coerceAtLeast(0)
+                val to = minOf(player.mediaItemCount, current + 1 + QUEUE_SHOWN)
+                (from until to).map { position ->
+                    val item = player.getMediaItemAt(position)
+                    QueueEntry(
+                        position,
+                        item.mediaId,
+                        item.mediaMetadata.title?.toString().orEmpty(),
+                        item.mediaMetadata.artist?.toString().orEmpty(),
+                    )
+                }
+            },
             error = player.playerError?.let { failure ->
                 // The code says what kind of failure it is, the message why (the controller gets no cause)
                 listOfNotNull(failure.errorCodeName, failure.message?.take(120)).joinToString(": ")
@@ -241,3 +273,6 @@ internal fun PlayableSong.toMediaItem(): MediaItem =
                 .build()
         )
         .build()
+
+/** How many songs after the current one the queue in [PlayerState] holds. */
+private const val QUEUE_SHOWN = 30

@@ -112,7 +112,7 @@ class YouTubeAccountStore(
                 .onEach {
                     _state.value = it
                     // DEBUGLOG-TEMP: what the account is, never who
-                    co.touchlab.kermit.Logger.i("Account") { "state=" + it::class.simpleName + (it as? YouTubeAccountState.Failed)?.reason?.let { reason -> " reason=$reason" }.orEmpty() } // DEBUGLOG-TEMP
+                    co.touchlab.kermit.Logger.i(tag = "Account") { "state=" + it::class.simpleName + (it as? YouTubeAccountState.Failed)?.reason?.let { reason -> " reason=$reason" }.orEmpty() } // DEBUGLOG-TEMP
                 }
                 .launchIn(this)
         }

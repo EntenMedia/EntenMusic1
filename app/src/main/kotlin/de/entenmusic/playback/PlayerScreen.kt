@@ -17,6 +17,18 @@
  */
 package de.entenmusic.playback
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,15 +193,29 @@ fun PlayerScreen(onBack: () -> Unit) {
     LaunchedEffect(tv, state.hasMedia) { if (tv && state.hasMedia) runCatching { playFocus.requestFocus() } }
     // A song brings its cover, for the others YouTube's picture of the video is used
     val cover = state.artwork ?: id?.takeIf { !radio }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+    // Wiping the cover up plays the next song, down the one before, as in Kreate
+    var swipe by remember { mutableFloatStateOf(0f) }
     val coverImage: @Composable () -> Unit = {
         AsyncImage(
             model = cover,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .heightIn(max = if (wide) 420.dp else 320.dp)
+                .heightIn(max = if (wide) 420.dp else 380.dp)
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(16.dp)),
+                .graphicsLayer { translationY = swipe * 0.35f }
+                .clip(RoundedCornerShape(16.dp))
+                .pointerInput(id) {
+                    val threshold = 72.dp.toPx()
+                    detectVerticalDragGestures(
+                        onDragStart = { swipe = 0f },
+                        onDragEnd = {
+                            if (swipe < -threshold) player.next() else if (swipe > threshold) player.previous()
+                            swipe = 0f
+                        },
+                        onDragCancel = { swipe = 0f },
+                    ) { _, dy -> swipe += dy }
+                },
         )
     }
     val details: @Composable ColumnScope.() -> Unit = {
@@ -206,7 +232,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = if (error != null) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                else Color.White.copy(alpha = 0.7f),
             )
 
             val (position, length) = progress
@@ -221,42 +247,72 @@ fun PlayerScreen(onBack: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(clock((dragging ?: position.toFloat()).toLong()), style = MaterialTheme.typography.bodySmall)
-                    Text(clock(length), style = MaterialTheme.typography.bodySmall)
+                val shown = (dragging ?: position.toFloat()).toLong()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Ten seconds back and forth, like the arrows beside the times in Kreate
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { player.seekBy(-SKIP_MS) }
+                            .padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            PlayerIcons.Rewind, stringResource(R.string.player_rewind),
+                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(clock(shown), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text("-" + clock((length - shown).coerceAtLeast(0)), style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { player.seekBy(SKIP_MS) }
+                            .padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(clock(length), style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            PlayerIcons.Forward, stringResource(R.string.player_forward),
+                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
                 }
             }
 
             val active = MaterialTheme.colorScheme.secondary
-            val idle = MaterialTheme.colorScheme.onSurfaceVariant
+            val idle = Color.White.copy(alpha = 0.6f)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PlayerIcon(
-                    PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
-                    tint = if (state.shuffle) active else idle,
-                )
-                PlayerIcon(
                     PlayerIcons.Previous, stringResource(R.string.player_previous), player::previous,
-                    enabled = state.hasPrevious,
+                    enabled = state.hasPrevious, iconSize = 36.dp,
                 )
-                FilledIconButton(
+                IconButton(
                     onClick = player::togglePlayback,
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(80.dp)
                         .focusRequester(playFocus),
                 ) {
                     Icon(
                         if (state.isPlaying) PlayerIcons.Pause else PlayerIcons.Play,
                         stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
-                        Modifier.size(40.dp),
+                        Modifier.size(64.dp),
+                        tint = active,
                     )
                 }
                 PlayerIcon(
                     PlayerIcons.Next, stringResource(R.string.player_next), player::next,
-                    enabled = state.hasNext,
+                    enabled = state.hasNext, iconSize = 36.dp,
                 )
                 PlayerIcon(
                     if (state.repeat == Repeat.ONE || state.repeat == Repeat.ONCE) PlayerIcons.RepeatOne
@@ -283,6 +339,10 @@ fun PlayerScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                PlayerIcon(
+                    PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
+                    tint = if (state.shuffle) active else idle,
+                )
                 PlayerIcon(
                     PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add),
                     { notice = null; adding = true }, enabled = !radio,
@@ -387,9 +447,35 @@ fun PlayerScreen(onBack: () -> Unit) {
                     }
                 }
             }
+
+            UpNext(state.queue, state.queueIndex, player::skipTo)
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = openOnPlay, onCheckedChange = {
+                    openOnPlay = it
+                    settings.openOnPlay = it
+                })
+                Text(stringResource(R.string.player_open_on_play), style = MaterialTheme.typography.bodyMedium)
+            }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0E0E10)) {
+      Box(modifier = Modifier.fillMaxSize()) {
+        // The cover, blurred and darkened, fills the screen behind the player (the blur shows from Android 12)
+        if (cover != null) AsyncImage(
+            model = cover,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(48.dp),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.62f)),
+        )
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
         Column(
             modifier = Modifier
                 .safeDrawingPadding()
@@ -400,21 +486,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(PlayerIcons.Back, stringResource(R.string.action_back)) }
-                Text(
-                    stringResource(R.string.player_title),
-                    modifier = Modifier.padding(start = 12.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Switch(checked = openOnPlay, onCheckedChange = {
-                    openOnPlay = it
-                    settings.openOnPlay = it
-                })
-                Text(stringResource(R.string.player_open_on_play), style = MaterialTheme.typography.bodyMedium)
+                IconButton(onClick = onBack) { Icon(PlayerIcons.Collapse, stringResource(R.string.action_back)) }
             }
 
             if (!state.hasMedia) {
@@ -444,6 +516,8 @@ fun PlayerScreen(onBack: () -> Unit) {
                 details()
             }
         }
+        }
+      }
     }
 
 
@@ -538,6 +612,7 @@ fun PlayerScreen(onBack: () -> Unit) {
 
 private const val PROGRESS_MS = 500L
 private const val SIMILAR_COUNT = 25
+private const val SKIP_MS = 10_000L
 
 private fun Track.toPlayable() = PlayableSong(id = id, title = title, artists = artists)
 
@@ -550,9 +625,59 @@ private fun PlayerIcon(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color? = null,
+    iconSize: Dp = 24.dp,
 ) {
-    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Icon(icon, description, tint = if (enabled) tint ?: LocalContentColor.current else LocalContentColor.current)
+    IconButton(onClick = onClick, modifier = modifier.size(iconSize + 24.dp), enabled = enabled) {
+        Icon(
+            icon, description, Modifier.size(iconSize),
+            tint = if (enabled) tint ?: LocalContentColor.current else LocalContentColor.current,
+        )
+    }
+}
+
+/** The songs that come next, one tap plays one of them, as the strip under the controls in Kreate. */
+@Composable
+private fun UpNext(entries: List<QueueEntry>, currentIndex: Int, onPick: (Int) -> Unit) {
+    val next = entries.filter { it.index > currentIndex }
+    if (next.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.player_up_next),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White.copy(alpha = 0.7f),
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(next, key = { it.index }) { entry ->
+                Row(
+                    modifier = Modifier
+                        .width(240.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onPick(entry.index) }
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // A station has no cover, a song has the frame of its video
+                    if (!RadioIds.isRadio(entry.id)) {
+                        AsyncImage(
+                            model = "https://i.ytimg.com/vi/${entry.id}/default.jpg",
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(6.dp)),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Column {
+                        Text(entry.title, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            entry.artist, maxLines = 1, style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.7f),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

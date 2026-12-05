@@ -17,6 +17,15 @@
  */
 package de.entenmusic.ui
 
+import coil3.compose.AsyncImage
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.focus.focusRequester
@@ -97,15 +106,6 @@ import de.entenmusic.ai.DUPLICATE_MESSAGE
 
 private class NavItem(val label: Int, val onClick: () -> Unit, val primary: Boolean)
 
-private class Hit(val playable: PlayableSong, val remote: RemoteSong)
-
-private sealed interface SearchState {
-    data object Idle : SearchState
-    data object Loading : SearchState
-    data class Done(val songs: List<Hit>) : SearchState
-    data class Failed(val reason: String?) : SearchState
-}
-
 /**
  * The first screen: shows that the taken over YouTube module is wired up. It reads the real
  * account state and runs a real search, nothing here is made up. It is replaced by the home
@@ -137,8 +137,10 @@ fun StatusScreen(
     val context = LocalContext.current
     val firstFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
-    var search by remember { mutableStateOf<SearchState>(SearchState.Idle) }
+    // The search is the activity's, so its result is still there after a song was opened
+    val searchModel = koinViewModel<SearchViewModel>()
+    val query by searchModel.query.collectAsStateWithLifecycle()
+    val search by searchModel.state.collectAsStateWithLifecycle()
 
     val tv = remember { isTelevision(context) }
     val wide = rememberIsWide()
@@ -158,43 +160,16 @@ fun StatusScreen(
         ) {
             OutlinedTextField(
                 value = query,
-                onValueChange = {
-                    query = it
-                    // An emptied field brings the home offers back
-                    if (it.isBlank()) search = SearchState.Idle
-                },
+                onValueChange = searchModel::setQuery,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 label = { Text(stringResource(R.string.search_label)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { searchModel.search() }),
             )
             Button(
                 enabled = query.isNotBlank() && search !is SearchState.Loading,
-                onClick = {
-                    val text = query.trim()
-                    scope.launch {
-                        search = SearchState.Loading
-                        search = try {
-                            SearchState.Done(
-                                provider.search(text, YouTubeSearchFilter.SONGS).items
-                                    .filterIsInstance<YouTubeItem.SongItem>()
-                                    .map { item ->
-                                        Hit(
-                                            PlayableSong(
-                                                id = item.song.song.id,
-                                                title = item.song.song.name ?: item.song.song.id,
-                                                artists = item.song.artists.mapNotNull { it.name },
-                                            ),
-                                            item.song,
-                                        )
-                                    }
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            SearchState.Failed(e.message)
-                        }
-                    }
-                },
+                onClick = searchModel::search,
             ) {
                 Text(stringResource(R.string.search_button))
             }
@@ -233,8 +208,17 @@ fun StatusScreen(
                                     .padding(vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                            AsyncImage(
+                                model = hit.cover,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(6.dp)),
+                            )
+                            Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(song.title, style = MaterialTheme.typography.bodyLarge)
+                                Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                                 Text(
                                     song.artists.joinToString(", "),
                                     style = MaterialTheme.typography.bodySmall,

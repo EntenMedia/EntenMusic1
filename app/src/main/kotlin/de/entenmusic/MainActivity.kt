@@ -167,10 +167,13 @@ class MainActivity : ComponentActivity() {
                 }
                 // What belongs to the settings goes back to them, the other screens to the home screen
                 val settingsChildren = setOf(
-                    Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP, Screen.IMPORT,
+                    Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP,
                     Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI, Screen.HOMEORDER, Screen.DEBUGLOG, // DEBUGLOG-TEMP
                 )
                 BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
+                // The import is opened from the settings and from the playlists, back leads where it came from
+                var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
+                BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
                     enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS),
                 ) { screen = Screen.HOME }
@@ -219,7 +222,10 @@ class MainActivity : ComponentActivity() {
                         onOpenProfiles = { screen = Screen.PROFILES },
                         onOpenAlarm = { screen = Screen.ALARM },
                         onOpenBackup = { screen = Screen.BACKUP },
-                        onOpenImport = { screen = Screen.IMPORT },
+                        onOpenImport = {
+                            importReturn = Screen.SETTINGS
+                            screen = Screen.IMPORT
+                        },
                         onOpenCloudAi = { screen = Screen.CLOUDAI },
                         onOpenHomeOrder = { screen = Screen.HOMEORDER },
                         onOpenSmartHome = { screen = Screen.SMARTHOME },
@@ -227,7 +233,7 @@ class MainActivity : ComponentActivity() {
                         onOpenDebugLog = { screen = Screen.DEBUGLOG }, // DEBUGLOG-TEMP
                     )
 
-                    Screen.IMPORT -> ImportScreen(onBack = { screen = Screen.SETTINGS })
+                    Screen.IMPORT -> ImportScreen(onBack = { screen = importReturn })
 
                     Screen.CHARTS -> ChartsScreen(onBack = { screen = Screen.HOME })
 
@@ -235,6 +241,10 @@ class MainActivity : ComponentActivity() {
 
                     Screen.PLAYLISTS -> PlaylistsScreen(
                         onBack = { screen = Screen.HOME },
+                        onOpenImport = {
+                            importReturn = Screen.PLAYLISTS
+                            screen = Screen.IMPORT
+                        },
                         onOpen = {
                             playlistId = it
                             screen = Screen.PLAYLIST

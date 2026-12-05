@@ -56,6 +56,7 @@ import org.koin.androidx.compose.koinViewModel
 fun PlaylistsScreen(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
+    onOpenImport: () -> Unit,
     viewModel: PlaylistsViewModel = koinViewModel(),
 ) {
     val playlists by viewModel.list.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun PlaylistsScreen(
                     Text(stringResource(R.string.playlist_new))
                 }
             }
+            OutlinedButton(onClick = onOpenImport) { Text(stringResource(R.string.playlists_import_csv)) }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
