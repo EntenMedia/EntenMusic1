@@ -29,4 +29,9 @@ class DownloadSettings(context: Context) {
     var wifiOnly: Boolean
         get() = store.getBoolean("wifi_only", true)
         set(value) = store.edit { putBoolean("wifi_only", value) }
+
+    /** What the downloads may take in bytes, `0` is no limit. [DownloadLimit.DEFAULT] by default. */
+    var maxBytes: Long
+        get() = store.getLong("max_bytes", DownloadLimit.DEFAULT)
+        set(value) = store.edit { putLong("max_bytes", value) }
 }

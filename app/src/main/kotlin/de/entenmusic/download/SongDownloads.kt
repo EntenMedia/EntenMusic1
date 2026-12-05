@@ -164,7 +164,15 @@ class SongDownloads(
     private fun work() {
         while (true) {
             val id = synchronized(batch) {
-                val next = batch.take()
+                val full = DownloadLimit.reached(cache.cacheSpace, settings.maxBytes)
+                if (full) {
+                    // The rest of the round is dropped, the limit is the user's to raise
+                    batch.cancel()
+                    _state.update {
+                        it.copy(message = "Speichergrenze für Downloads erreicht. In den Einstellungen lässt sie sich erhöhen oder Downloads löschen.")
+                    }
+                }
+                val next = if (full) null else batch.take()
                 // The worker ends under the same lock that adds songs, so none is left waiting
                 if (next == null) worker = null
                 publishBatch()

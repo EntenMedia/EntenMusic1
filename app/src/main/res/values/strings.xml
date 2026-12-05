@@ -347,6 +347,9 @@
     <string name="download_settings_title">Downloads</string>
     <string name="download_settings_wifi">Nur im WLAN herunterladen</string>
     <string name="download_settings_used">Belegt auf dem Gerät: %1$s</string>
+    <string name="download_settings_limit">Speichergrenze für Downloads</string>
+    <string name="download_settings_limit_gb">%1$d GB</string>
+    <string name="download_settings_limit_none">Unbegrenzt</string>
     <string name="download_settings_clear">Alle Downloads löschen</string>
     <string name="download_settings_hint">Heruntergeladene Songs spielen ohne Netz. Die Nutzungsbedingungen von YouTube erlauben das Speichern von Streams nicht, die Entscheidung liegt bei dir.</string>
     <string name="charts_save_album">Als Playlist speichern</string>
@@ -363,7 +366,7 @@
     <string name="radio_search_empty">Dazu hat das Verzeichnis keinen Sender geliefert.</string>
     <string name="radio_save">Speichern</string>
     <string name="home_ente_note">Nach deinem Hörverhalten: etwa 85 % neu oder selten gehört, der Rest sind Songs, die du gut kennst.</string>
-    <string name="home_genres">Genres</string>
+    <string name="home_genres">Genres und Stimmungen</string>
     <string name="home_genre_loading">Playlists werden gesucht …</string>
     <string name="home_genre_empty">Zu diesem Genre hat YouTube Music keine Playlists geliefert.</string>
     <string name="home_seasonal">Passend zur Jahreszeit</string>

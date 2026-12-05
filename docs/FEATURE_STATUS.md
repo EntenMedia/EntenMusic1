@@ -249,8 +249,23 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 | Google Home, Alexa, Matter | Braucht Server und Zertifizierung; es gibt den Webhook | |
 | Better Lyrics, LyricsPlus | Stehen im Modell, sind nicht angebunden; LRCLIB liefert den laufenden Songtext | Zugang und Antwortformat der Dienste prüfen |
 | Fehler „no supported source was found" | Stammt aus der Sandbox-Vorschau (Browser), nicht aus dem Media3-Player; im Quelltext kommt der Text nicht vor | Test auf einem echten Gerät, die Player-Fehleranzeige nennt jetzt Code und Meldung |
+| **Gegen echte Server ungeprüft** | Radio-Sendersuche (radio-browser.info), YouTube-Streams und die Empfehlungen sind nur nach Dokumentation gebaut; von hier kommt kein Netz zu diesen Diensten. Ob jeder Song in der echten App nur 30 Sekunden spielt, ist unbekannt: im Code gibt es keine Kappung, der Fehler kam aus einer Browser-Vorschau | Test auf dem Tablet, bei Fehlern Meldung oder Logcat |
 | **Alles auf Geräten** | Keine Funktion dieser App ist auf einem Telefon, Tablet oder TV ausprobiert; auch Downloads, HLS, Sendersuche und die neue Startseite nicht | Ein Test von dir, sobald GitHub wieder eine APK hochlädt |
-| Download-Ablaufpflege | Die geladenen Songs wachsen, bis du sie löschst | Eine Obergrenze in den Einstellungen, falls gewünscht |
+
+## Neu seit dem letzten Stand
+
+- **Startseite**: Die Auswahl heißt „Genres und Stimmungen" und folgt dem Raster von YouTube Music:
+  Stimmungen (Fitness & Workout, Fokus, Schlafen, Romantik …), Themen (Filmmusik, Gaming-Musik,
+  Anime, Musical, Weihnachten …) und Musikstile. Die Einträge sind eine feste Liste, jeder sucht
+  Playlists über eine Suchanfrage. Das YouTube-Music-Raster selbst wird nicht live abgefragt, weil
+  ich sein Antwortformat von hier aus nicht prüfen kann.
+- **Downloads**: Speichergrenze in den Einstellungen (1, 2, 5, 10 GB oder unbegrenzt, Standard 2 GB).
+  Ist sie erreicht, startet kein weiterer Song; ein Song, der gerade lädt, wird noch fertig, die
+  Grenze kann also um einen Song überschritten werden.
+- **Testbuild**: Die CI veröffentlicht die Debug-APK zusätzlich als Pre-Release „debug-latest"
+  (kein Artefakt, der volle Artefaktspeicher stört nicht). Die Pre-Release-Datei ist nicht signiert.
+  Ist das Repository privat, ist der Download nur mit angemeldetem GitHub-Konto möglich.
+- **Zurückgestellt auf deinen Wunsch**: Punkt 4 (Abhängigkeits-Updates, Signierung des Release-Builds).
 
 ## Offene Annahmen
 

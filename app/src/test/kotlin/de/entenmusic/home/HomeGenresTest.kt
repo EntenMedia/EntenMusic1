@@ -34,4 +34,10 @@ class HomeGenresTest {
     fun `the query names the genre`() {
         assertEquals("Rock Playlist", HomeGenres.ALL.first { it.label == "Rock" }.query)
     }
+
+    @Test
+    fun `moods and themes of YouTube Music are there`() {
+        val labels = HomeGenres.ALL.map { it.label }
+        assertTrue(labels.containsAll(listOf("Filmmusik", "Gaming-Musik", "Fitness & Workout", "Schlafen", "Fokus")))
+    }
 }

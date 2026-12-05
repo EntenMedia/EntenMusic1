@@ -17,6 +17,7 @@
  */
 package de.entenmusic.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -42,6 +44,7 @@ import android.text.format.Formatter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.entenmusic.download.DownloadLimit
 import de.entenmusic.download.DownloadSettings
 import de.entenmusic.download.SongDownloads
 import org.koin.compose.koinInject
@@ -127,6 +130,7 @@ private fun DownloadSettingsBlock() {
     val downloads = koinInject<SongDownloads>()
     val state by downloads.state.collectAsStateWithLifecycle()
     var wifiOnly by remember { mutableStateOf(settings.wifiOnly) }
+    var maxBytes by remember { mutableStateOf(settings.maxBytes) }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Switch(checked = wifiOnly, onCheckedChange = {
@@ -142,6 +146,28 @@ private fun DownloadSettingsBlock() {
         ),
         style = MaterialTheme.typography.bodyMedium,
     )
+    Text(stringResource(R.string.download_settings_limit), style = MaterialTheme.typography.bodyMedium)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DownloadLimit.CHOICES.forEach { choice ->
+            val gigabytes = DownloadLimit.gigabytes(choice)
+            FilterChip(
+                selected = maxBytes == choice,
+                onClick = {
+                    maxBytes = choice
+                    settings.maxBytes = choice
+                },
+                label = {
+                    Text(
+                        if (gigabytes == null) stringResource(R.string.download_settings_limit_none)
+                        else stringResource(R.string.download_settings_limit_gb, gigabytes.toInt()),
+                    )
+                },
+            )
+        }
+    }
     OutlinedButton(
         enabled = state.usedBytes > 0 || state.busy,
         onClick = downloads::removeAll,

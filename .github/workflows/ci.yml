@@ -1,5 +1,5 @@
 # Build, checks and tests on every push to main and on pull requests.
-# Unsigned debug APK as artifact. Warnings and errors of the Kotlin compiler and of lint are
+# Unsigned debug APK as pre-release "debug-latest" and as artifact. Warnings and errors of the Kotlin compiler and of lint are
 # collected in the job summary, so a failed or noisy build can be read without opening the log.
 name: CI
 
@@ -21,6 +21,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Only the release of the test build needs to write, nothing else does
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -75,7 +78,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+      # The test build to install: a release is no artifact, so a full artifact quota doesn't
+      # stop it. One pre-release "debug-latest" holds the newest debug APK of main.
+      - name: Publish debug APK as pre-release
+        if: github.event_name != 'pull_request' && steps.gradle.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          cp "$apk" EntenMusic-debug.apk
+          gh release delete debug-latest --cleanup-tag --yes || true
+          gh release create debug-latest EntenMusic-debug.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "EntenMusic Testbuild (debug)" \
+            --notes "Debug-APK von main, Stand $GITHUB_SHA. Nur zum Testen, nicht signiert."
+
       - name: Upload debug APK
+        # The release above is the way to the APK, a full artifact quota must not fail the build
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: EntenMusic-debug-apk
