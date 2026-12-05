@@ -8,12 +8,12 @@ Nichts davon ist als „fertig" zu verstehen, bevor die CI grün ist und ein Ger
 
 | Bereich | Stand |
 |---|---|
-| Projekt, Gradle, Compose, Koin | Geschrieben, nicht gebaut |
-| CI (Build, Tests, Lint, Debug-APK) | Geschrieben, nie gelaufen |
-| Signierte Release-APK mit SHA-256 | Geschrieben, nie gelaufen, braucht 4 GitHub Secrets |
-| Smartphone | Offen (nur Statusbildschirm) |
-| Tablet (adaptive Layouts) | Offen |
-| Android TV / Google TV | Teilweise: Fokusrahmen und größere Darstellung, nicht auf einem TV getestet (siehe unten) |
+| Projekt, Gradle, Compose, Koin | Baut in CI, Tests und Lint laufen durch |
+| CI (Build, Tests, Lint, Debug-APK) | Läuft. Seit 4.12.2026 scheitert der letzte Schritt (Upload der APK), weil das GitHub-Speicherkontingent für Artefakte voll war; Artefakte werden jetzt nur 3 Tage aufbewahrt, das Kontingent rechnet GitHub alle 6 bis 12 Stunden neu |
+| Signierte Release-APK mit SHA-256 | Geschrieben, noch nie gelaufen, braucht 4 GitHub Secrets |
+| Smartphone | Oberfläche vorhanden (Startseite, Player, Playlists, Radio, Charts, KI-Ente, Einstellungen), **auf keinem Gerät getestet** |
+| Tablet | Zwei-Spalten-Layouts ab 840 dp Breite (Startseite, Player, Charts, Playlists, Radio), **auf keinem Tablet getestet** |
+| Android TV / Google TV | Zwei-Spalten-Layouts, Fokusrahmen, 1,3-fache Darstellung, Fokus-Start auf Wiedergabe. **Auf keinem TV getestet** |
 | Android Auto | Offen, nur Medien-App-Vorlagen möglich |
 
 ## YouTube und YouTube Music (Abschnitt 6)
@@ -173,6 +173,44 @@ Alles kompiliert und in CI getestet, soweit Logik, **nichts davon auf einem Ger�
   Darunter liegen, nach Bereichen: Konto (YouTube-Anmeldung) und Profile; Wecker; Backup und Import;
   Online-KI und Smart Home; Updates.
 - **Playlists:** Reihenfolge per Ziehen.
+
+### Neu: Startseite, Downloads, Albumspeichern, breite Layouts
+
+- **Startseite (Kreate-Art):** Die Bereiche und ihre Reihenfolge: „Dein Entenassistent empfiehlt“,
+  Genres, Vorgestellt von YouTube Music, Passend zur Jahreszeit, Meine Playlists. Im Menü „Profil und
+  Einstellungen“ → „Reihenfolge der Startseite“ lassen sich die Bereiche verschieben und ausblenden.
+  Das Layout ist in CI getestet (`HomeLayoutTest`), die Oberfläche **nicht auf einem Gerät**.
+- **Entenassistent empfiehlt (`HomeMix`):** 20 Songs, rund 85 % davon nie oder höchstens 2-mal gehört
+  (ein Überspringen zählt nicht), rund 15 % Songs, die du gut kennst (über 2 Wiedergaben). Zur
+  Richtung: **Die App hat keine Genre-Angabe zu Songs.** Der Geschmack kommt aus dem, was du spielst:
+  die 6 zuletzt am meisten gespielten Songs sind die Ausgangspunkte, YouTube Music liefert „Songs wie
+  dieser“ je Ausgangspunkt, und jeder Ausgangspunkt bekommt so viele Plätze, wie sein Anteil am Hören
+  ist. Wer überwiegend Rock hört, bekommt überwiegend Songs im Stil dieser Rock-Songs, ein Rap-Song
+  bekommt nur seinen kleinen Anteil (im Test: 15 von 17 neuen Songs aus der Rock-Richtung). Ob YouTube
+  Music zu einem Song stilistisch passende Songs liefert, entscheidet YouTube; das ist nicht
+  gemessen. Höchstens 2 Songs je Künstler. Ohne Hörhistorie bleibt der Bereich leer und sagt es.
+- **Genre-Auswahl:** 20 Genres und Stimmungen als Auswahlchips; ein Tipp sucht Playlists dazu bei
+  YouTube Music (Suche nach „<Genre> Playlist“). Es ist **nicht** das Genre-Raster von YouTube Music
+  selbst, das hat der Provider nicht.
+- **Songs herunterladen (offline):** Im Player „Laden“/„Löschen“, in einer Playlist „Alle Songs
+  laden“ (die Songs der Playlist, nacheinander), „Löschen“ und „Stopp“. Gespeichert wird der Stream,
+  den der Player abspielt (beste Qualität), im Gerätespeicher der App; offline spielt der Player
+  geladene Songs ohne Netz. Läuft mit Benachrichtigung im Hintergrund (Dienst „Datensynchronisierung“).
+  Standard: nur im WLAN (Schalter in den Einstellungen), Speicherbedarf und „Alle Downloads löschen“
+  dort ebenfalls. Die Warteschlange ist in CI getestet; **Download, Offline-Wiedergabe und der Dienst
+  nie auf einem Gerät ausprobiert**. Grenzen: Es gibt kein automatisches Aufräumen, die Downloads
+  wachsen, bis du sie löschst. Ein abgebrochener Download setzt beim nächsten Mal fort. Radio wird
+  nicht geladen. Die Nutzungsbedingungen von YouTube erlauben das Speichern von Streams nicht: die
+  Entscheidung liegt bei dir, die App lädt nie von selbst.
+- **Alben aus den Charts speichern:** Bei jedem Album der Album-Charts „Als Playlist speichern“: das
+  Album wird bei YouTube Music gesucht (gleicher Titel und mindestens ein gleicher Künstler) und als
+  Playlist angelegt. Gibt es keinen Treffer, sagt die App es.
+- **Breite Layouts:** ab 840 dp Breite oder auf dem Fernseher zwei Spalten. Startseite (Navigation
+  links), Player (Cover links), Charts (Auswahl links, Liste rechts), Playlists (zwei Spalten),
+  Radio (Suche und Hinzufügen links, Sender rechts). Die Umschaltung ist in CI getestet, wie es auf einem
+  Tablet oder Fernseher aussieht und sich bedienen lässt, **nicht**.
+- **Songtext, laufend:** Gab es schon (LRCLIB, mit Zeiten); Better Lyrics und LyricsPlus sind
+  weiterhin nicht angebunden.
 - **Überblenden:** Es gibt weiter nur das Aus- und Einblenden (Abschnitt Audio). Ein echtes Überblenden bräuchte einen zweiten Player, dessen Übergabe ohne Aussetzer ich ohne Gerät nicht prüfen kann, deshalb nicht gebaut.
 
 ### Stabilität, Tempo, Energie, Speicher: was geprüft ist
@@ -192,7 +230,7 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 | Playlists (Abschnitt 9) | Lokale Playlists mit Oberfläche: anlegen, löschen, Songs aus der Suche hinzufügen, Duplikat-Meldung, Reihenfolge per Pfeiltasten oder Ziehen am ≡-Griff (die Zeile folgt dem Finger, die anderen Zeilen rücken erst beim Loslassen nach; nur kompiliert, die Geste ist nicht auf einem Gerät getestet), 8 KI-Vorschläge am Ende mit Ersatz bei Ablehnung. Kompiliert, Repository-Test läuft in CI, **nicht auf einem Gerät getestet** | Playlists werden nur lokal gespeichert (kein Abgleich mit YouTube Music); Vorschläge nutzen die Hörhistorie, die der Player noch nicht schreibt (siehe unten) |
 | AI Ente, Empfehlungen, Statistik (10) | Stufe 1 mit Oberfläche: Avatar, Ähnlichkeitsstufe pro Konto, Statistik der letzten 30 Tage, Empfehlungen (Ablehnen, Abspielen), Auto-Playlists Woche/Monat/Jahr als „Meine“ und „Alternative“, als echte Playlists gespeichert. Kompiliert, Logik in CI getestet, **Oberfläche nicht auf einem Gerät getestet** | Stufe 2 ersetzt durch das Gerätemodell (Gemini Nano über AICore, ML Kit GenAI Prompt API, Beta): der Bereich „Frag die Ente“ erscheint nur auf Geräten, die es unterstützen; **auf keinem Gerät getestet**; die Bibliothek verlangt **minSdk 26** (vorher 24, Android 7.x läuft nicht mehr); Stufe 3 (Online, eigener Schlüssel, siehe `AI_ENTE.md`) gebaut, nicht gegen Google getestet; Spielzeit wird noch nicht pro Wiedergabe gelesen, jede zählt als gehört; Auto-Playlists „Alternative“ lassen Songs aus, die nicht mehr im Zwischenspeicher sind, die Playlist kann dadurch kürzer werden und die Lücke wird gemeldet; keine Genre-Auswahl; siehe `docs/AI_ENTE.md` |
 | Charts (11) | Siehe „Charts und Spotify-Import“ | Keine viralen und keine Genre-Charts |
-| Webradio (12) | Offen | |
+| Webradio (12) | Sender speichern, abspielen, aus M3U/PLS-Listen, Adressen oder Dateien laden, **Sendersuche** im Verzeichnis radio-browser.info (Name, Land, Genre; nur DE, AT, CH, nur deutschsprachige oder ohne Sprachangabe), **HLS-Streams** (`.m3u8`). Parser und Suchanfrage in CI getestet, **Suche und HLS nie gegen echte Server oder auf einem Gerät ausprobiert** | Die Server von radio-browser.info waren aus der Entwicklungsumgebung nicht erreichbar, das Antwortformat stammt aus der veröffentlichten Beschreibung. Ein Sender, der als „läuft" gemeldet ist, kann trotzdem aus sein. HLS wird nur an `.m3u8` im Pfad erkannt (oder an Playlist-Inhalt beim Laden einer Adresse); eine HLS-Adresse ohne diese Endung spielt nicht. Keine Songtitel aus dem Stream, kein Songtext, kein Download von Radio |
 | Smart Home (13) | Webhook gebaut: bei Play, Pause und Songwechsel sendet die App eine JSON-Nachricht (Quelle, Ereignis, Titel, Interpret) per POST an eine Adresse, die der Nutzer einträgt (Home Assistant `/api/webhook/…`, Node-RED, IFTTT), mit Schalter und Testnachricht. Adressprüfung und Nachrichtenformat in CI getestet, **das Senden an einen echten Dienst nicht getestet** | **Nicht** gebaut: Anmeldung bei Google Home, Alexa oder Matter, Sprachbefehle an Lampen, Steuerung von Geräten durch die App selbst. Das bräuchte Server-Komponenten und Zertifizierung, die ich nicht liefern kann. Nur `https`-Adressen (Android blockiert `http` für Apps), ein Home Assistant im Heimnetz ohne https geht deshalb nicht direkt. Die Adresse liegt im Klartext in den App-Einstellungen, sie ist **nicht** im Backup. Die Nachricht nennt die gespielten Songs |
 | Profile, Themes, Backup (14) | Backup gebaut: eine Datei mit Datenbank (Playlists, Verlauf, Bibliothek, Radiosender) und den Einstellungen aller Profile, verschlüsselt mit Passwort (AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA256, 300 000 Runden), Wiederherstellung beim nächsten App-Start. Verschlüsselung, Archiv und Schutz vor Pfadtricks in CI getestet, **Export und Wiederherstellung nicht auf einem Gerät getestet**. Profile: Oberfläche zum Anlegen, Wechseln, Umbenennen und Löschen (Standardprofil und aktives Profil lassen sich nicht löschen); Theme je Profil: Ente dunkel, OLED schwarz, Hell. Bildschirm-ViewModels werden beim Profilwechsel neu erstellt. Nur kompiliert, **nicht auf einem Gerät getestet** | Nicht im Backup: die Anmeldung (Sitzungen verlassen das Gerät nie, nach dem Wiederherstellen neu anmelden), Caches, Playlist-Bilder. Passwort vergessen heißt Backup verloren. Das Backup liegt vollständig im Speicher (Grenze 256 MB beim Lesen). Die App muss nach „Wiederherstellen“ beendet und neu geöffnet werden. Kein automatisches Backup, kein Cloud-Ziel. Launcher-Symbol: Kopf der Ente aus deinem Avatar-Bild (Foto-Ausschnitt, kein gezeichnetes Symbol; das Themed-Icon ab Android 13 nutzt weiter die einfache Platzhalter-Silhouette); ein Maskottchen in der App außer dem Avatar der KI-Ente gibt es nicht; das Hell-Theme ist eine Ergänzung. Beim Profilwechsel läuft die Wiedergabe-Warteschlange weiter, sie gehört noch keinem Profil; Profile ohne Namen zeigen die Kurz-ID |
 | Updates über GitHub (15) | Updater gebaut: neuestes Release abfragen, Versionsvergleich, Download, SHA-256-Vergleich mit der `.sha256`-Datei des Releases (löscht den Download bei Abweichung), Übergabe an Androids Installer. Logik in CI getestet, **Download und Installation nicht auf einem Gerät getestet** | Das Repository ist **privat und hat noch kein Release**: ohne öffentliches Release meldet die App „nicht lesbar“, einen Zugangsschlüssel baue ich nicht ein. Die Prüfsumme erkennt kaputte Downloads, beweist aber nicht den Absender (sie kommt aus demselben Release); den Absender prüft Android über die Signatur. Debug-APKs und Release-APKs haben verschiedene Schlüssel und ersetzen sich nicht. Kein automatischer Hintergrund-Check, keine stille Installation. Auf Android TV oft kein Installer vorhanden |

@@ -23,6 +23,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -51,10 +52,12 @@ class DownloadService : Service() {
         if (!started) {
             started = true
             ensureChannel()
-            ServiceCompat.startForeground(
-                this, NOTIFICATION_ID, notification(downloads.state.value),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-            )
+            // The service type exists from Android 10, before it the service needs none
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            else
+                0
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(downloads.state.value), type)
             downloads.state.onEach { state ->
                 if (state.busy) {
                     getSystemService(NotificationManager::class.java)

@@ -19,8 +19,9 @@ package de.entenmusic.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 
 /** From this width in dp on, a screen has room for two columns: tablets, a phone on its side, TVs. */
 const val WIDE_MIN_DP = 840
@@ -33,5 +34,7 @@ fun isWide(screenWidthDp: Int, television: Boolean): Boolean = television || scr
 fun rememberIsWide(): Boolean {
     val context = LocalContext.current
     val television = remember(context) { isTelevision(context) }
-    return isWide(LocalConfiguration.current.screenWidthDp, television)
+    // The window's width in dp as the app draws it, which follows a turn and a split screen
+    val widthDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value }
+    return isWide(widthDp.toInt(), television)
 }

@@ -58,6 +58,7 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenCloudAi: () -> Unit,
+    onOpenHomeOrder: () -> Unit,
     onOpenSmartHome: () -> Unit,
     onOpenUpdate: () -> Unit,
 ) {
@@ -82,6 +83,7 @@ fun SettingsScreen(
             Section(R.string.settings_section_profile)
             Entry(R.string.account_title, onOpenAccount)
             Entry(R.string.profiles_title, onOpenProfiles)
+            Entry(R.string.home_order_entry, onOpenHomeOrder)
 
             Section(R.string.settings_section_playback)
             Entry(R.string.alarm_title, onOpenAlarm)

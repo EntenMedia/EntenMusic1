@@ -46,6 +46,7 @@ import de.entenmusic.update.UpdateScreen
 import de.entenmusic.importing.ImportScreen
 import de.entenmusic.radio.RadioScreen
 import de.entenmusic.ui.EntenTheme
+import de.entenmusic.home.HomeOrderScreen
 import de.entenmusic.ui.isTelevision
 import de.entenmusic.ui.TvFocusIndication
 import de.entenmusic.ui.TV_SCALE
@@ -76,7 +77,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER }
 
 class MainActivity : ComponentActivity() {
 
@@ -164,7 +165,7 @@ class MainActivity : ComponentActivity() {
                 // What belongs to the settings goes back to them, the other screens to the home screen
                 val settingsChildren = setOf(
                     Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP, Screen.IMPORT,
-                    Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI,
+                    Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI, Screen.HOMEORDER,
                 )
                 BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
                 BackHandler(
@@ -205,6 +206,7 @@ class MainActivity : ComponentActivity() {
                     Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME }, onOpenCloudAi = { screen = Screen.CLOUDAI })
 
                     Screen.CLOUDAI -> CloudAiScreen(onBack = { screen = Screen.SETTINGS })
+                    Screen.HOMEORDER -> HomeOrderScreen(onBack = { screen = Screen.SETTINGS })
 
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = { screen = Screen.HOME },
@@ -214,6 +216,7 @@ class MainActivity : ComponentActivity() {
                         onOpenBackup = { screen = Screen.BACKUP },
                         onOpenImport = { screen = Screen.IMPORT },
                         onOpenCloudAi = { screen = Screen.CLOUDAI },
+                        onOpenHomeOrder = { screen = Screen.HOMEORDER },
                         onOpenSmartHome = { screen = Screen.SMARTHOME },
                         onOpenUpdate = { screen = Screen.UPDATE },
                     )

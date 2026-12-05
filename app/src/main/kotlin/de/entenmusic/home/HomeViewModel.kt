@@ -23,6 +23,7 @@ import androidx.lifecycle.viewModelScope
 import de.entenmusic.library.SongStore
 import de.entenmusic.playback.PlayableSong
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +63,10 @@ data class HomeState(
     val loading: Boolean = true,
     val error: String? = null,
     val notice: String? = null,
+    /** The genre picked, `null` when none is. */
+    val genre: HomeGenre? = null,
+    /** The playlists of [genre], `null` while they load. */
+    val genreRow: HomeRow? = null,
 )
 
 /**
@@ -97,6 +102,30 @@ class HomeViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(loading = false, error = e.message ?: e.javaClass.simpleName)
             }
+        }
+    }
+
+    private var genreJob: Job? = null
+
+    /** Picks a genre and looks its playlists up, picking it again lets go of it. */
+    fun selectGenre(genre: HomeGenre) {
+        genreJob?.cancel()
+        if (_state.value.genre == genre) {
+            _state.value = _state.value.copy(genre = null, genreRow = null)
+            return
+        }
+        _state.value = _state.value.copy(genre = genre, genreRow = null)
+        genreJob = viewModelScope.launch {
+            val cards = try {
+                youTube.search(genre.query, YouTubeSearchFilter.FEATURED_PLAYLISTS).items
+                    .mapNotNull { it.toCard() }
+                    .take(MAX_CARDS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            _state.value = _state.value.copy(genreRow = HomeRow(genre.label, cards))
         }
     }
 

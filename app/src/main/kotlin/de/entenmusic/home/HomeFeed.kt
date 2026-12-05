@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -69,7 +70,7 @@ fun HomeFeed(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val enteState by ente.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val rows = remember(state.seasonal, state.rows) { state.seasonal + state.rows }
+    val layout by koinInject<HomeLayoutSettings>().layout.collectAsStateWithLifecycle()
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         state.notice?.let { text ->
@@ -81,35 +82,87 @@ fun HomeFeed(
             }
         }
 
-        if (playlists.isNotEmpty()) item {
-            RowOfCards(stringResource(R.string.home_my_playlists)) {
-                items(playlists, key = { it.id }) { playlist ->
-                    Card(playlist.name, null, playlist.thumbnail?.toString()) { onOpenPlaylist(playlist.id) }
-                }
-            }
-        }
+        layout.visible.forEach { section ->
+            when (section) {
+                HomeSection.ENTE -> item(key = "section:ente") {
+                    val mix = enteState.homeMix
+                    when {
+                        mix == null -> Text(stringResource(R.string.home_ente_loading))
+                        mix.tracks.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                stringResource(R.string.home_ente),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                            Text(
+                                stringResource(
+                                    if (mix.basedOnHistory) R.string.home_ente_none else R.string.home_ente_empty_history
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
 
-        // Only when the Ente has a listening history to go by, otherwise there is nothing to recommend
-        if (enteState.recommendations.isNotEmpty()) item {
-            RowOfCards(stringResource(R.string.home_ente)) {
-                items(enteState.recommendations, key = { it.id }) { track ->
-                    Card(
-                        track.title,
-                        track.artists.joinToString(", ").ifBlank { null },
-                        "https://i.ytimg.com/vi/${track.id}/hqdefault.jpg",
-                    ) {
-                        scope.launch { ente.playable(track)?.let { player.play(listOf(it), 0) } }
+                        else -> RowOfCards(stringResource(R.string.home_ente), stringResource(R.string.home_ente_note)) {
+                            items(mix.tracks, key = { it.id }) { track ->
+                                Card(
+                                    track.title,
+                                    track.artists.joinToString(", ").ifBlank { null },
+                                    "https://i.ytimg.com/vi/${track.id}/hqdefault.jpg",
+                                ) {
+                                    scope.launch { ente.playable(track)?.let { player.play(listOf(it), 0) } }
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        rows.forEach { row ->
-            item {
-                RowOfCards(row.title) {
-                    items(row.cards, key = { it.key }) { card ->
-                        Card(card.title, card.subtitle, card.image?.toString()) {
-                            viewModel.play(card.action) { player.play(it, 0) }
+                HomeSection.GENRES -> {
+                    item(key = "section:genres") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.home_genres),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(HomeGenres.ALL, key = { it.label }) { genre ->
+                                    FilterChip(
+                                        selected = state.genre == genre,
+                                        onClick = { viewModel.selectGenre(genre) },
+                                        label = { Text(genre.label) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    state.genre?.let { genre ->
+                        item(key = "section:genre-row") {
+                            val row = state.genreRow
+                            when {
+                                row == null -> Text(stringResource(R.string.home_genre_loading))
+                                row.cards.isEmpty() -> Text(stringResource(R.string.home_genre_empty))
+                                else -> RowOfCards(genre.label) {
+                                    items(row.cards, key = { it.key }) { card ->
+                                        Card(card.title, card.subtitle, card.image?.toString()) {
+                                            viewModel.play(card.action) { player.play(it, 0) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HomeSection.SEASONAL -> state.seasonal.forEach { row -> rowItem(row, viewModel, player) }
+
+                HomeSection.FEATURED -> state.rows.forEach { row -> rowItem(row, viewModel, player) }
+
+                HomeSection.MINE -> {
+                    if (playlists.isNotEmpty()) item(key = "section:mine") {
+                        RowOfCards(stringResource(R.string.home_my_playlists)) {
+                            items(playlists, key = { it.id }) { playlist ->
+                                Card(playlist.name, null, playlist.thumbnail?.toString()) { onOpenPlaylist(playlist.id) }
+                            }
                         }
                     }
                 }
@@ -134,10 +187,32 @@ fun HomeFeed(
     }
 }
 
+/** A row of YouTube Music or of the season as one item of the home screen. */
+private fun androidx.compose.foundation.lazy.LazyListScope.rowItem(
+    row: HomeRow,
+    viewModel: HomeViewModel,
+    player: PlayerConnection,
+) {
+    item(key = "row:" + row.title) {
+        RowOfCards(row.title) {
+            items(row.cards, key = { it.key }) { card ->
+                Card(card.title, card.subtitle, card.image?.toString()) {
+                    viewModel.play(card.action) { player.play(it, 0) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
-private fun RowOfCards(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun RowOfCards(
+    title: String,
+    note: String? = null,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }

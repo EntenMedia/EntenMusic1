@@ -19,7 +19,6 @@ package de.entenmusic.update
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,8 +111,7 @@ fun UpdateScreen(onBack: () -> Unit, viewModel: UpdateViewModel = koinViewModel(
  * settings page for it opens first, and the button is tapped again after granting.
  */
 private fun install(context: Context, file: File) {
-    // Before Android 8 the permission is one setting for all apps and Android asks by itself
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+    if (!context.packageManager.canRequestPackageInstalls()) {
         context.startActivity(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

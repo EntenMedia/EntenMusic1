@@ -22,6 +22,8 @@ import androidx.lifecycle.viewModelScope
 import de.entenmusic.ai.AutoPeriod
 import kotlinx.coroutines.withTimeout
 import de.entenmusic.ai.TasteProfile
+import de.entenmusic.ai.HomeMix
+import de.entenmusic.ai.HomeMixResult
 import de.entenmusic.ai.Recommender
 import de.entenmusic.ai.EntePrompts
 import de.entenmusic.ai.Candidate
@@ -60,6 +62,8 @@ data class EnteState(
     val recommendations: List<Track> = emptyList(),
     val recommendationShortfall: Int = 0,
     val recommendationFailures: Int = 0,
+    /** The mix of the home screen, `null` until it is made. */
+    val homeMix: HomeMixResult? = null,
     val loading: Boolean = false,
     val working: String? = null,
     val notice: EnteNotice? = null,
@@ -260,7 +264,13 @@ class EnteViewModel(
     /** Turns a recommendation down for good, it is replaced by the next one on the next ask. */
     fun reject(track: Track) {
         rejected += track.id
-        _state.value = _state.value.copy(recommendations = _state.value.recommendations.filter { it.id != track.id })
+        _state.value = _state.value.copy(
+            recommendations = _state.value.recommendations.filter { it.id != track.id },
+            homeMix = _state.value.homeMix?.let { mix ->
+                val kept = mix.tracks.filter { it.id != track.id }
+                mix.copy(tracks = kept, familiarCount = mix.familiarCount.coerceAtMost(kept.size))
+            },
+        )
     }
 
     /** The song of a recommendation to play, stored first. `null` when it left the cache. */
@@ -328,7 +338,12 @@ class EnteViewModel(
             val result = withContext(Dispatchers.Default) {
                 Discoverer(candidates).discover(history, now(), _state.value.level, rejectedIds = rejected.toSet())
             }
+            // The home screen's mix: mostly new songs by what is played, see HomeMix
+            val mix = withContext(Dispatchers.Default) {
+                HomeMix(candidates).build(history, now(), rejectedIds = rejected.toSet())
+            }
             _state.value = _state.value.copy(
+                homeMix = mix,
                 recommendations = result.tracks,
                 recommendationShortfall = if (result.basedOnHistory) result.shortfall else 0,
                 recommendationFailures = result.failedSources,
