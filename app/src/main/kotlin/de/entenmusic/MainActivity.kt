@@ -17,6 +17,8 @@
  */
 package de.entenmusic
 
+import de.entenmusic.debuglog.DebugLogScreen // DEBUGLOG-TEMP
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.Manifest
 import android.os.Build
 import android.app.SearchManager
@@ -77,7 +79,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG }
 
 class MainActivity : ComponentActivity() {
 
@@ -153,6 +155,7 @@ class MainActivity : ComponentActivity() {
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 // Where the back button of the player leads: the screen a song was started on
                 var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
+                LaunchedEffect(screen) { DebugLog.i("Screen", screen.name) } // DEBUGLOG-TEMP
                 // Starting a song shows the player with its cover, as the user asked for
                 LaunchedEffect(Unit) {
                     player.playStarted.collect {
@@ -165,7 +168,7 @@ class MainActivity : ComponentActivity() {
                 // What belongs to the settings goes back to them, the other screens to the home screen
                 val settingsChildren = setOf(
                     Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP, Screen.IMPORT,
-                    Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI, Screen.HOMEORDER,
+                    Screen.UPDATE, Screen.SMARTHOME, Screen.CLOUDAI, Screen.HOMEORDER, Screen.DEBUGLOG, // DEBUGLOG-TEMP
                 )
                 BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
                 BackHandler(
@@ -208,6 +211,8 @@ class MainActivity : ComponentActivity() {
                     Screen.CLOUDAI -> CloudAiScreen(onBack = { screen = Screen.SETTINGS })
                     Screen.HOMEORDER -> HomeOrderScreen(onBack = { screen = Screen.SETTINGS })
 
+                    Screen.DEBUGLOG -> DebugLogScreen(onBack = { screen = Screen.SETTINGS }) // DEBUGLOG-TEMP
+
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = { screen = Screen.HOME },
                         onOpenAccount = { screen = Screen.ACCOUNT },
@@ -219,6 +224,7 @@ class MainActivity : ComponentActivity() {
                         onOpenHomeOrder = { screen = Screen.HOMEORDER },
                         onOpenSmartHome = { screen = Screen.SMARTHOME },
                         onOpenUpdate = { screen = Screen.UPDATE },
+                        onOpenDebugLog = { screen = Screen.DEBUGLOG }, // DEBUGLOG-TEMP
                     )
 
                     Screen.IMPORT -> ImportScreen(onBack = { screen = Screen.SETTINGS })

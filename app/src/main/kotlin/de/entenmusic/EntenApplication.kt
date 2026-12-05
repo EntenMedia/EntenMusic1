@@ -17,6 +17,7 @@
  */
 package de.entenmusic
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
@@ -43,6 +44,8 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
 
         // A backup waiting from the last run goes in first, before anything opens the data
         PendingRestore.applyIfAny(this)
+
+        DebugLog.start(this) // DEBUGLOG-TEMP
 
         startKoin {
             androidContext(this@EntenApplication)

@@ -282,6 +282,16 @@ Nicht gemacht, weil es Messungen auf einem Gerät braucht: Baseline-Profil für 
 Aufteilung des APK nach Prozessor-Architektur (würde mehrere APKs erzeugen und den Updater und die
 CI-Veröffentlichung ändern).
 
+## Temporäres Debug-Log
+
+Zum Auswerten auf dem Testgerät schreibt die App ein Log in ihren eigenen Speicher: Start und
+Geräteangaben, Bildschirmwechsel, Player-Zustand mit Position und Länge, Audioformat, Player-Fehler
+mit Ursachenkette, gewählter Stream (Client, Format, Dauer der Auswahl), Anmeldeschritte (nur
+Cookie-Namen), Radio- und Genre-Abfragen, Downloads, ähnliche Songs, langsame Frames und Abstürze.
+Einsicht, Teilen und Löschen unter Einstellungen → „Debug-Log (temporär)“. Es muss vor dem Release
+entfernt werden, die Anleitung steht in `docs/DEBUGLOG_ENTFERNEN.md`; ein Release-Build bricht ab,
+solange das Log im Quelltext steht.
+
 ## Offene Annahmen
 
 - **KI-Funktionen**: Ohne Server und ohne bezahlte API gibt es nur lokale Regeln (Hörverlauf,

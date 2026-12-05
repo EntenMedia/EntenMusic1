@@ -17,6 +17,7 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import kotlinx.coroutines.runBlocking
 import me.knighthat.kreate3.provider.youtube.YouTubeStream
 import java.io.IOException
@@ -61,15 +62,24 @@ class StreamPicker(
         remembered?.stream?.takeIf(::isFresh)?.let { return it }
 
         var refused = remembered?.refused.orEmpty()
+        val started = System.nanoTime() // DEBUGLOG-TEMP
         for (attempt in 1..MAX_ASKS) {
             val stream = runBlocking { ask(songId, refused) } ?: break
             if (stream.rangeSize != null) {
+                DebugLog.w("Stream", "$songId client=${stream.client} skipped, answers ranges only (${stream.rangeSize})") // DEBUGLOG-TEMP
                 refused = refused + stream.client
                 continue
             }
             synchronized(known) { known[songId] = Known(stream, refused) }
+            DebugLog.i( // DEBUGLOG-TEMP
+                "Stream", // DEBUGLOG-TEMP
+                "$songId client=${stream.client} mime=${stream.mimeType} bitrate=${stream.bitrate} " + // DEBUGLOG-TEMP
+                    "length=${stream.contentLength} expires=${stream.expiresAt} refusedBefore=$refused " + // DEBUGLOG-TEMP
+                    "attempt=$attempt took=${(System.nanoTime() - started) / 1_000_000} ms", // DEBUGLOG-TEMP
+            ) // DEBUGLOG-TEMP
             return stream
         }
+        DebugLog.e("Stream", "$songId no readable stream after ${(System.nanoTime() - started) / 1_000_000} ms, refused=$refused") // DEBUGLOG-TEMP
 
         // The next try starts with every client again, a refusal may not last
         synchronized(known) { known.remove(songId) }

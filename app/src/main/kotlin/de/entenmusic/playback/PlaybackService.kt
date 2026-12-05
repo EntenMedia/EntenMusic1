@@ -17,6 +17,7 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.debuglog.DebugPlayerListener // DEBUGLOG-TEMP
 import de.entenmusic.alarm.AlarmSettings
 import de.entenmusic.audio.SongFade
 import kotlinx.coroutines.flow.drop
@@ -153,6 +154,7 @@ class PlaybackService : MediaLibraryService() {
         picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused, streamQuality()) })
         val player = buildPlayer()
         player.addListener(ErrorHandler(player))
+        player.addListener(DebugPlayerListener()) // DEBUGLOG-TEMP
         player.addListener(PlayCounter())
         player.addListener(RepeatWatcher())
         player.addListener(SoundWatcher())

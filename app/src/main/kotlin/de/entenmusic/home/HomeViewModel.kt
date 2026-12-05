@@ -17,6 +17,7 @@
  */
 package de.entenmusic.home
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -116,15 +117,18 @@ class HomeViewModel(
         }
         _state.value = _state.value.copy(genre = genre, genreRow = null)
         genreJob = viewModelScope.launch {
+            val started = System.nanoTime() // DEBUGLOG-TEMP
             val cards = try {
                 youTube.search(genre.query, YouTubeSearchFilter.FEATURED_PLAYLISTS).items
                     .mapNotNull { it.toCard() }
                     .take(MAX_CARDS)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DebugLog.e("Genre", "${genre.label} failed: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
                 emptyList()
             }
+            DebugLog.i("Genre", "${genre.label} query='${genre.query}': ${cards.size} playlists in ${(System.nanoTime() - started) / 1_000_000} ms") // DEBUGLOG-TEMP
             _state.value = _state.value.copy(genreRow = HomeRow(genre.label, cards))
         }
     }

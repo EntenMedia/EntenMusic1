@@ -64,6 +64,7 @@ fun SettingsScreen(
     onOpenHomeOrder: () -> Unit,
     onOpenSmartHome: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onOpenDebugLog: () -> Unit, // DEBUGLOG-TEMP
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -104,6 +105,7 @@ fun SettingsScreen(
 
             Section(R.string.settings_section_app)
             Entry(R.string.update_title, onOpenUpdate)
+            Entry(R.string.debuglog_title, onOpenDebugLog) // DEBUGLOG-TEMP
         }
     }
 }

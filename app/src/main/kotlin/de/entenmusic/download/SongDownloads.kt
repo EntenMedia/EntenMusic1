@@ -17,6 +17,7 @@
  */
 package de.entenmusic.download
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -180,6 +181,7 @@ class SongDownloads(
             } ?: break
 
             _state.update { it.copy(percent = 0) }
+            val started = System.nanoTime() // DEBUGLOG-TEMP
             val ok = try {
                 fetch(id)
                 true
@@ -191,6 +193,7 @@ class SongDownloads(
                 Logger.w(e, TAG) { "Download of a song failed" }
                 false
             }
+            DebugLog.i("Download", "$id ok=$ok took=${(System.nanoTime() - started) / 1_000_000} ms cache=${cache.cacheSpace} bytes") // DEBUGLOG-TEMP
             synchronized(batch) {
                 // After a cancel the batch has dropped the song already
                 if (!cancelled) batch.finish(ok)

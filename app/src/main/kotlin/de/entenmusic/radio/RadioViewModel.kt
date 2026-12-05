@@ -17,6 +17,7 @@
  */
 package de.entenmusic.radio
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -64,11 +65,19 @@ class RadioViewModel(
     fun find(query: String, country: RadioCountry?, tag: String?) {
         _search.value = Search(searching = true)
         viewModelScope.launch {
+            val started = System.nanoTime() // DEBUGLOG-TEMP
             _search.value = try {
-                Search(found = directory.find(query, country, tag))
+                Search(found = directory.find(query, country, tag)).also {
+                    DebugLog.i( // DEBUGLOG-TEMP
+                        "Radio", // DEBUGLOG-TEMP
+                        "find query='$query' country=$country tag=$tag: ${it.found?.size} stations in " + // DEBUGLOG-TEMP
+                            "${(System.nanoTime() - started) / 1_000_000} ms", // DEBUGLOG-TEMP
+                    ) // DEBUGLOG-TEMP
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                DebugLog.e("Radio", "find failed after ${(System.nanoTime() - started) / 1_000_000} ms: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
                 Search(error = e.message ?: e.javaClass.simpleName)
             }
         }

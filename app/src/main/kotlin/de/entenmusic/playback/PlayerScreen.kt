@@ -17,6 +17,7 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -312,12 +313,16 @@ fun PlayerScreen(onBack: () -> Unit) {
                         if (songId != null) {
                             similar = SimilarState.Loading
                             scope.launch {
+                                val started = System.nanoTime() // DEBUGLOG-TEMP
                                 similar = try {
                                     val seed = Track(songId, state.title.orEmpty(), listOfNotNull(state.artist))
-                                    SimilarState.Found(candidates.similarTo(seed, SIMILAR_COUNT))
+                                    SimilarState.Found(candidates.similarTo(seed, SIMILAR_COUNT)).also {
+                                        DebugLog.i("Similar", "$songId: ${it.songs.size} songs in ${(System.nanoTime() - started) / 1_000_000} ms") // DEBUGLOG-TEMP
+                                    }
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
+                                    DebugLog.e("Similar", "$songId failed: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
                                     SimilarState.Failed(e.message)
                                 }
                             }
