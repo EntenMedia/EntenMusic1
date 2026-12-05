@@ -36,6 +36,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import de.entenmusic.playback.PlayableSong
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.playback.PlayerIcons
 import de.entenmusic.ui.rememberIsWide
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -87,16 +90,26 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
         if (text == null || text.length > MAX_FILE_BYTES) viewModel.importText("") else viewModel.importText(text)
     }
 
-    val playable = stations.map {
-        // The station's own address is what plays, the player does not look it up
-        PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri())
+    // The stations in the order of the alphabet, narrowed by what is typed in the search field
+    val filter = searchText.trim()
+    fun matches(name: String) = filter.isEmpty() || name.contains(filter, ignoreCase = true)
+    val mine = remember(stations, filter) {
+        RadioBrowserClient.sortedByName(stations.filter { matches(it.name) }, RadioStation::name)
     }
+    val savedAddresses = remember(stations) { stations.map { it.url }.toSet() }
+    val directory = remember(search.found, savedAddresses, filter) {
+        search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) }
+    }
+    // The station's own address is what plays, the player does not look it up. The queue is the
+    // list as shown, so next and previous follow the alphabet
+    val minePlayable = mine.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri()) }
+    val directoryPlayable = directory.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri()) }
 
     val wide = rememberIsWide()
 
     val header: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            IconButton(onClick = onBack) { Icon(PlayerIcons.Back, stringResource(R.string.action_back)) }
             Text(
                 stringResource(R.string.radio_title),
                 modifier = Modifier.padding(start = 12.dp),
@@ -125,13 +138,19 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
             ) {
                 FilterChip(
                     selected = country == null,
-                    onClick = { country = null },
+                    onClick = {
+                        country = null
+                        viewModel.find(searchText, null, genre)
+                    },
                     label = { Text(stringResource(R.string.radio_country_all)) },
                 )
                 RadioCountry.entries.forEach { each ->
                     FilterChip(
                         selected = country == each,
-                        onClick = { country = each },
+                        onClick = {
+                            country = each
+                            viewModel.find(searchText, each, genre)
+                        },
                         label = { Text(each.code) },
                     )
                 }
@@ -145,6 +164,7 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                         selected = genre == tag,
                         onClick = {
                             genre = if (genre == tag) null else tag
+                            viewModel.find(searchText, country, genre)
                         },
                         label = { Text(label) },
                     )
@@ -197,78 +217,86 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
         }
     }
     val list: @Composable (Modifier) -> Unit = { modifier ->
-        LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (search.searching) item { Text(stringResource(R.string.radio_searching)) }
+        LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (search.searching) item(key = "searching") { Text(stringResource(R.string.radio_searching)) }
             search.error?.let { reason ->
-                item { Text(stringResource(R.string.radio_search_failed, reason), color = MaterialTheme.colorScheme.error) }
-            }
-            search.found?.let { found ->
-                item {
-                    Text(
-                        stringResource(R.string.radio_found_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
+                item(key = "error") {
+                    Text(stringResource(R.string.radio_search_failed, reason), color = MaterialTheme.colorScheme.error)
                 }
-                if (found.isEmpty()) item { Text(stringResource(R.string.radio_search_empty)) }
-                items(found.size, key = { "found:" + found[it].id }) { index ->
-                    val station = found[index]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                // Played from the search, saved only when the user says so
-                                player.play(
-                                    listOf(
-                                        PlayableSong(
-                                            RadioIds.of(station.id), station.name, emptyList(),
-                                            uri = station.url.toUri(),
-                                        )
-                                    ),
-                                    0,
+            }
+
+            if (mine.isNotEmpty()) {
+                item(key = "mine-title") { SectionTitle(stringResource(R.string.radio_saved_title)) }
+                var last: Char? = null
+                mine.forEachIndexed { index, station ->
+                    val letter = RadioBrowserClient.letterOf(station.name)
+                    if (letter != last) {
+                        last = letter
+                        item(key = "mine-letter:$letter") { LetterHeader(letter) }
+                    }
+                    item(key = "mine:" + station.id) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { player.play(minePlayable, index) }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(station.name, modifier = Modifier.weight(1f), maxLines = 1)
+                            TextButton(onClick = { viewModel.remove(station.id) }) { Text("✕") }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+
+            if (directory.isNotEmpty()) {
+                item(key = "found-title") { SectionTitle(stringResource(R.string.radio_found_title)) }
+                var last: Char? = null
+                directory.forEachIndexed { index, station ->
+                    val letter = RadioBrowserClient.letterOf(station.name)
+                    if (letter != last) {
+                        last = letter
+                        item(key = "found-letter:$letter") { LetterHeader(letter) }
+                    }
+                    item(key = "found:" + station.id) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { player.play(directoryPlayable, index) }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(station.name, maxLines = 1)
+                                Text(
+                                    listOfNotNull(
+                                        station.countryCode,
+                                        station.codec,
+                                        station.bitrate.takeIf { it > 0 }?.let { "$it kbit/s" },
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(station.name, maxLines = 1)
-                            Text(
-                                listOfNotNull(
-                                    station.countryCode,
-                                    station.codec,
-                                    station.bitrate.takeIf { it > 0 }?.let { "$it kbit/s" },
-                                ).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            TextButton(onClick = { viewModel.save(station) }) {
+                                Text(stringResource(R.string.radio_save))
+                            }
                         }
-                        TextButton(onClick = { viewModel.save(station) }) { Text(stringResource(R.string.radio_save)) }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
-                }
-                item {
-                    Text(
-                        stringResource(R.string.radio_saved_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
                 }
             }
-            if (stations.isEmpty()) item { Text(stringResource(R.string.radio_empty)) }
-            items(stations.size, key = { stations[it].id }) { index ->
-                val station = stations[index]
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { player.play(playable, index) }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(station.name, modifier = Modifier.weight(1f), maxLines = 1)
-                    TextButton(onClick = { viewModel.remove(station.id) }) { Text("✕") }
+
+            if (!search.searching && mine.isEmpty() && directory.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        stringResource(
+                            if (stations.isEmpty() && search.found.isNullOrEmpty()) R.string.radio_empty
+                            else R.string.radio_search_empty,
+                        ),
+                    )
                 }
-                HorizontalDivider()
             }
         }
     }
@@ -308,6 +336,27 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
             }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.secondary,
+    )
+}
+
+/** The letter a run of stations starts with. */
+@Composable
+private fun LetterHeader(letter: Char) {
+    Text(
+        letter.toString(),
+        modifier = Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.tertiary,
+    )
 }
 
 @Composable

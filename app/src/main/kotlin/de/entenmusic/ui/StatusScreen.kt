@@ -39,6 +39,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.entenmusic.playback.PlayerIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import android.app.TimePickerDialog
@@ -457,7 +460,7 @@ private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
 
 /** The moon: sets the sleep timer, and counts down while it runs. */
 @Composable
-private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
+internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
     val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
     val remainingMs by produceState(0L, endsAt) {
@@ -469,10 +472,11 @@ private fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { choosing = true }) {
-            Text(
-                "🌙",
-                color = if (endsAt != 0L) MaterialTheme.colorScheme.secondary
+        IconButton(onClick = { choosing = true }) {
+            Icon(
+                PlayerIcons.Bedtime,
+                stringResource(R.string.sleep_title),
+                tint = if (endsAt != 0L) MaterialTheme.colorScheme.secondary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

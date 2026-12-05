@@ -57,7 +57,8 @@ enum class RadioCountry(val code: String) { DE("DE"), AT("AT"), CH("CH") }
 class RadioBrowserClient(private val http: OkHttpClient) {
 
     /**
-     * The stations for the search, the most listened to first. Only stations of Germany, Austria
+     * The stations for the search: the most listened to ones (up to [LIMIT] of each country), in the
+     * order of the alphabet. Only stations of Germany, Austria
      * and Switzerland, and of those only the ones that are German speaking or do not say what
      * they speak (Switzerland has French and Italian stations too).
      *
@@ -80,7 +81,10 @@ class RadioBrowserClient(private val http: OkHttpClient) {
                 }
             }
             if (!answered) throw failure ?: IOException("No station server")
-            all.filter { speaksGerman(it) }.distinctBy { it.url }.sortedByDescending { it.clicks }.take(LIMIT)
+            // The most listened to of each country, then in the order of the alphabet
+            val popular = all.filter { speaksGerman(it) }.distinctBy { it.url }
+                .sortedByDescending { it.clicks }.take(MAX_ALL)
+            alphabetical(popular)
         }
 
     private fun searchCountry(query: String, countryCode: String, tag: String?): List<FoundStation> {
@@ -105,12 +109,36 @@ class RadioBrowserClient(private val http: OkHttpClient) {
 
     internal companion object {
         const val USER_AGENT = "EntenMusic/1.0 (https://github.com/EntenMedia/EntenMusic1)"
-        const val LIMIT = 60
+        /** Stations asked of each country, the ones listened to most. */
+        const val LIMIT = 500
+
+        /** Stations shown at most, over the three countries. */
+        const val MAX_ALL = 1_200
 
         /** The directory's servers, tried one after the other. */
         val SERVERS = listOf("de1.api.radio-browser.info", "de2.api.radio-browser.info", "fi1.api.radio-browser.info")
 
         private val json = Json { ignoreUnknownKeys = true }
+
+        /** Names in the order of the German alphabet, an umlaut next to its vowel, case ignored. */
+        private val NAMES = java.text.Collator.getInstance(java.util.Locale.GERMAN).apply {
+            strength = java.text.Collator.SECONDARY
+        }
+
+        /** The stations A to Z by name. */
+        fun alphabetical(stations: List<FoundStation>): List<FoundStation> = sortedByName(stations, FoundStation::name)
+
+        /** [items] A to Z by the name [name] gives. */
+        fun <T> sortedByName(items: List<T>, name: (T) -> String): List<T> =
+            items.sortedWith { a, b -> NAMES.compare(name(a).trim(), name(b).trim()) }
+
+        /** The letter a name is listed under, `#` for a name that starts with no letter. */
+        fun letterOf(name: String): Char {
+            val first = name.trim().firstOrNull() ?: return '#'
+            val base = java.text.Normalizer.normalize(first.toString(), java.text.Normalizer.Form.NFD)
+                .firstOrNull() ?: return '#'
+            return if (base.isLetter()) base.uppercaseChar() else '#'
+        }
 
         fun searchUrl(host: String, query: String, countryCode: String?, tag: String?, limit: Int): HttpUrl =
             "https://$host/json/stations/search".toHttpUrl().newBuilder().apply {

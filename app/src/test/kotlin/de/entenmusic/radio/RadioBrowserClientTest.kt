@@ -96,4 +96,22 @@ class RadioBrowserClientTest {
         assertNull(url.queryParameter("name"))
         assertNull(url.queryParameter("tag"))
     }
+
+    private fun station(name: String) = FoundStation("id-$name", name, "https://x/$name", null, 0, "DE", null, 0)
+
+    @Test
+    fun `stations are listed A to Z, umlauts next to their vowel`() {
+        val sorted = RadioBrowserClient.alphabetical(
+            listOf("Zett", "Ärzte FM", "antenne", "Bayern 3", "1Live").map(::station),
+        ).map { it.name }
+        assertEquals(listOf("1Live", "antenne", "Ärzte FM", "Bayern 3", "Zett"), sorted)
+    }
+
+    @Test
+    fun `a station is listed under the letter its name starts with`() {
+        assertEquals('A', RadioBrowserClient.letterOf("antenne"))
+        assertEquals('A', RadioBrowserClient.letterOf("Ärzte FM"))
+        assertEquals('#', RadioBrowserClient.letterOf("1Live"))
+        assertEquals('#', RadioBrowserClient.letterOf("  "))
+    }
 }

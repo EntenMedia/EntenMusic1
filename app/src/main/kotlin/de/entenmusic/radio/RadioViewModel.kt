@@ -55,7 +55,12 @@ class RadioViewModel(
     private val _search = MutableStateFlow(Search())
     val search: StateFlow<Search> = _search.asStateFlow()
 
-    /** Looks stations up in the directory, German speaking ones of Germany, Austria and Switzerland. */
+    init {
+        // The stations are there when the screen opens, nobody has to search first
+        find("", null, null)
+    }
+
+    /** Looks stations up in the directory, German speaking ones of Germany, Austria and Switzerland, A to Z. */
     fun find(query: String, country: RadioCountry?, tag: String?) {
         _search.value = Search(searching = true)
         viewModelScope.launch {
