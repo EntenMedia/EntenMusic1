@@ -17,6 +17,7 @@
  */
 package de.entenmusic.ente
 
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -90,7 +91,7 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    BackButton(onBack)
                     Image(
                         painter = painterResource(R.drawable.ente_avatar),
                         contentDescription = stringResource(R.string.ente_avatar_description),

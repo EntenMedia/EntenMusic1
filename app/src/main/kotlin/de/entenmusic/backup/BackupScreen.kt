@@ -17,6 +17,7 @@
  */
 package de.entenmusic.backup
 
+import de.entenmusic.ui.BackButton
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,7 +85,7 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = koinViewModel(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.backup_title),
                     modifier = Modifier.padding(start = 12.dp),

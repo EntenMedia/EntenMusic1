@@ -17,6 +17,7 @@
  */
 package de.entenmusic.charts
 
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,7 +66,7 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
 
     val header: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            BackButton(onBack)
             Text(
                 stringResource(R.string.charts_title),
                 modifier = Modifier.padding(start = 12.dp),

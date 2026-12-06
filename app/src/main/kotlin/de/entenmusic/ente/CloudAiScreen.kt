@@ -17,6 +17,7 @@
  */
 package de.entenmusic.ente
 
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,7 +74,7 @@ fun CloudAiScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.cloudai_title),
                     modifier = Modifier.padding(start = 12.dp),

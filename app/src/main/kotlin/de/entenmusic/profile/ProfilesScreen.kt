@@ -17,6 +17,7 @@
  */
 package de.entenmusic.profile
 
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,7 @@ fun ProfilesScreen(onBack: () -> Unit, viewModel: ProfilesViewModel = koinViewMo
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    BackButton(onBack)
                     Text(
                         stringResource(R.string.profiles_title),
                         modifier = Modifier.padding(start = 12.dp),

@@ -17,6 +17,7 @@
  */
 package de.entenmusic.update
 
+import de.entenmusic.ui.BackButton
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -62,7 +63,7 @@ fun UpdateScreen(onBack: () -> Unit, viewModel: UpdateViewModel = koinViewModel(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.update_title),
                     modifier = Modifier.padding(start = 12.dp),

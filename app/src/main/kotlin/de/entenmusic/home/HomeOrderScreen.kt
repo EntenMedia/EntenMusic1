@@ -17,6 +17,7 @@
  */
 package de.entenmusic.home
 
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ fun HomeOrderScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.home_order_title),
                     modifier = Modifier.padding(start = 12.dp),

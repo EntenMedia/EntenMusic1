@@ -17,6 +17,13 @@
  */
 package de.entenmusic.settings
 
+import de.entenmusic.playback.PlayerIcons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Icon
+import de.entenmusic.ui.BackButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -83,7 +90,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.settings_title),
                     modifier = Modifier.padding(start = 12.dp),
@@ -92,36 +99,36 @@ fun SettingsScreen(
                 )
             }
 
-            Group(R.string.settings_section_profile) {
-                Entry(R.string.account_title, onOpenAccount)
-                Entry(R.string.profiles_title, onOpenProfiles)
-                Entry(R.string.home_order_entry, onOpenHomeOrder)
+            Group(R.string.settings_section_profile, PlayerIcons.Person) {
+                Entry(R.string.account_title, PlayerIcons.Person, onOpenAccount)
+                Entry(R.string.profiles_title, PlayerIcons.Person, onOpenProfiles)
+                Entry(R.string.home_order_entry, PlayerIcons.Sort, onOpenHomeOrder)
             }
 
-            Group(R.string.settings_section_playback) {
-                Entry(R.string.alarm_title, onOpenAlarm)
+            Group(R.string.settings_section_playback, PlayerIcons.Play) {
+                Entry(R.string.alarm_title, PlayerIcons.Alarm, onOpenAlarm)
             }
 
-            Group(R.string.download_settings_title) {
+            Group(R.string.download_settings_title, PlayerIcons.Download) {
                 DownloadSettingsBlock()
             }
 
-            Group(R.string.settings_section_ente) {
+            Group(R.string.settings_section_ente, PlayerIcons.Similar) {
                 EnteSettingsBlock(onOpenCloudAi)
             }
 
-            Group(R.string.settings_section_data) {
-                Entry(R.string.backup_title, onOpenBackup)
-                Entry(R.string.import_title, onOpenImport)
+            Group(R.string.settings_section_data, PlayerIcons.Cloud) {
+                Entry(R.string.backup_title, PlayerIcons.Cloud, onOpenBackup)
+                Entry(R.string.import_title, PlayerIcons.PlaylistAdd, onOpenImport)
             }
 
-            Group(R.string.settings_section_connected) {
-                Entry(R.string.smarthome_title, onOpenSmartHome)
+            Group(R.string.settings_section_connected, PlayerIcons.Home) {
+                Entry(R.string.smarthome_title, PlayerIcons.Home, onOpenSmartHome)
             }
 
-            Group(R.string.settings_section_app) {
-                Entry(R.string.update_title, onOpenUpdate)
-                Entry(R.string.debuglog_title, onOpenDebugLog) // DEBUGLOG-TEMP
+            Group(R.string.settings_section_app, PlayerIcons.Settings) {
+                Entry(R.string.update_title, PlayerIcons.Download, onOpenUpdate)
+                Entry(R.string.debuglog_title, PlayerIcons.Info, onOpenDebugLog) // DEBUGLOG-TEMP
             }
         }
     }
@@ -129,7 +136,7 @@ fun SettingsScreen(
 
 /** A submenu that opens and closes with a tap on its title, closed at first. */
 @Composable
-private fun Group(title: Int, content: @Composable () -> Unit) {
+private fun Group(title: Int, icon: ImageVector, content: @Composable () -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -140,6 +147,8 @@ private fun Group(title: Int, content: @Composable () -> Unit) {
                 .padding(vertical = 12.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.secondary)
+            Spacer(Modifier.width(12.dp))
             Text(
                 stringResource(title),
                 modifier = Modifier.weight(1f),
@@ -172,7 +181,7 @@ private fun EnteSettingsBlock(onOpenCloudAi: () -> Unit, viewModel: EnteViewMode
             )
         }
     }
-    Entry(R.string.cloudai_title, onOpenCloudAi)
+    Entry(R.string.cloudai_title, PlayerIcons.Similar, onOpenCloudAi)
 }
 
 private fun levelLabelRes(level: SimilarityLevel): Int = when (level) {
@@ -183,8 +192,12 @@ private fun levelLabelRes(level: SimilarityLevel): Int = when (level) {
 }
 
 @Composable
-private fun Entry(label: Int, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Icon(icon, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(label), modifier = Modifier.weight(1f))
+    }
 }
 
 /** Whether to download on mobile data, what the downloads take and deleting them. */

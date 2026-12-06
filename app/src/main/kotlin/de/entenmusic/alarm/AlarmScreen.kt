@@ -17,6 +17,7 @@
  */
 package de.entenmusic.alarm
 
+import de.entenmusic.ui.BackButton
 import android.app.TimePickerDialog
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +71,7 @@ fun AlarmScreen(onBack: () -> Unit, viewModel: AlarmViewModel = koinViewModel())
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.alarm_title),
                     modifier = Modifier.padding(start = 12.dp),

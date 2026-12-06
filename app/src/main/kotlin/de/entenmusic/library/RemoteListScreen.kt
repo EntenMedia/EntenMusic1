@@ -17,6 +17,11 @@
  */
 package de.entenmusic.library
 
+import de.entenmusic.playback.PlayerIcons
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Icon
+import de.entenmusic.ui.BackButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +90,7 @@ fun RemoteListScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    BackButton(onBack)
                 }
             }
             item {
@@ -96,7 +101,11 @@ fun RemoteListScreen(
                         Button(
                             enabled = state.songs.isNotEmpty(),
                             onClick = { viewModel.playable { player.play(it, 0) } },
-                        ) { Text(stringResource(R.string.player_play)) }
+                        ) {
+                            Icon(PlayerIcons.Play, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.player_play))
+                        }
                     }
                 }
             }

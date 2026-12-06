@@ -38,7 +38,7 @@ fun SimpleTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
             .fillMaxWidth()
             .statusBarsPadding(),
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+        BackButton(onBack)
         Text(text = title, style = MaterialTheme.typography.titleMedium)
     }
 }

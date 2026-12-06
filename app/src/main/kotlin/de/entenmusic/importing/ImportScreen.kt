@@ -17,6 +17,7 @@
  */
 package de.entenmusic.importing
 
+import de.entenmusic.ui.BackButton
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -84,7 +85,7 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    BackButton(onBack)
                     Text(
                         stringResource(R.string.import_title),
                         modifier = Modifier.padding(start = 12.dp),

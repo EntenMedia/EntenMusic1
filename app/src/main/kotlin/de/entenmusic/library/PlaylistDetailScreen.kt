@@ -17,6 +17,9 @@
  */
 package de.entenmusic.library
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import de.entenmusic.ui.BackButton
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import kotlinx.coroutines.launch
@@ -141,7 +144,7 @@ fun PlaylistDetailScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                    BackButton(onBack)
                     Text(
                         playlist?.name.orEmpty(),
                         modifier = Modifier
@@ -153,7 +156,11 @@ fun PlaylistDetailScreen(
                     Button(
                         enabled = playable.isNotEmpty(),
                         onClick = { player.play(playable, 0) },
-                    ) { Text(stringResource(R.string.player_play)) }
+                    ) {
+                        Icon(PlayerIcons.Play, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.player_play))
+                    }
                 }
             }
             item {

@@ -17,6 +17,9 @@
  */
 package de.entenmusic.library
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import de.entenmusic.ui.BackButton
 import org.koin.compose.koinInject
 import me.knighthat.kreate3.database.model.UserPlaylist
 import de.entenmusic.playback.PlayerIcons
@@ -92,7 +95,7 @@ fun PlaylistsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                BackButton(onBack)
                 Text(
                     stringResource(R.string.playlists_title),
                     modifier = Modifier
@@ -102,10 +105,16 @@ fun PlaylistsScreen(
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 Button(onClick = { creating = true }) {
+                    Icon(PlayerIcons.PlaylistAdd, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.playlist_new))
                 }
             }
-            OutlinedButton(onClick = onOpenImport) { Text(stringResource(R.string.playlists_import_csv)) }
+            OutlinedButton(onClick = onOpenImport) {
+                Icon(PlayerIcons.Download, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.playlists_import_csv))
+            }
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
