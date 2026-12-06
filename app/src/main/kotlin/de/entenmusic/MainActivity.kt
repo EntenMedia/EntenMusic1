@@ -19,6 +19,7 @@ package de.entenmusic
 
 import de.entenmusic.library.RemoteNavigator
 import de.entenmusic.library.RemoteKind
+import de.entenmusic.library.YouTubePlaylistsScreen
 import de.entenmusic.debuglog.DebugLogScreen // DEBUGLOG-TEMP
 import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.Manifest
@@ -91,7 +92,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES, YTPLAYLISTS }
 
 class MainActivity : ComponentActivity() {
 
@@ -205,6 +206,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
                 // The import is opened from the settings and from the playlists, back leads where it came from
                 var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
+                BackHandler(enabled = screen == Screen.YTPLAYLISTS) { screen = Screen.PLAYLISTS }
                 BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
                     enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.FAVORITES),
@@ -300,8 +302,11 @@ class MainActivity : ComponentActivity() {
 
                     Screen.RADIO -> RadioScreen(onBack = { screen = Screen.HOME })
 
+                    Screen.YTPLAYLISTS -> YouTubePlaylistsScreen(onBack = { screen = Screen.PLAYLISTS })
+
                     Screen.PLAYLISTS -> PlaylistsScreen(
                         onBack = { screen = Screen.HOME },
+                        onOpenYouTube = { screen = Screen.YTPLAYLISTS },
                         onOpenImport = {
                             importReturn = Screen.PLAYLISTS
                             screen = Screen.IMPORT

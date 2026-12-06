@@ -126,6 +126,7 @@ val uiModule = module {
     single { GeminiCloudModel(get(), get(), androidContext().getSystemService(ConnectivityManager::class.java)) }
     single<EnteLanguageModel> { FallbackLanguageModel(GeminiNanoModel(), get<GeminiCloudModel>()) }
     viewModelOf(::EnteViewModel)
+    viewModelOf(::de.entenmusic.library.YouTubePlaylistsViewModel)
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
     viewModelOf(::PlaylistsViewModel)
     viewModelOf(::RemoteListViewModel)

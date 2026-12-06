@@ -413,6 +413,11 @@
     <string name="menu_change_cover">Vorschaubild ändern</string>
     <string name="playlist_skip">Beim Abspielen überspringen</string>
     <string name="playlist_unskip">Wieder mitspielen</string>
+    <string name="ytplaylists_title">YouTube-Playlists</string>
+    <string name="ytplaylists_refresh">Neu laden</string>
+    <string name="ytplaylists_signed_out">Du bist nicht bei YouTube angemeldet. Melde dich unter Einstellungen → Konto an, dann erscheinen hier deine Playlists von YouTube und YouTube Music.</string>
+    <string name="ytplaylists_failed">Die Playlists konnten nicht geladen werden: %1$s</string>
+    <string name="ytplaylists_empty">In deinem Konto wurden keine Playlists gefunden.</string>
     <string name="playlist_change_cover">Cover ändern</string>
     <string name="playlist_cover_title">Neues Cover</string>
     <string name="playlist_cover_save">Speichern</string>

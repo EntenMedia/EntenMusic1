@@ -67,6 +67,7 @@ fun PlaylistsScreen(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onOpenImport: () -> Unit,
+    onOpenYouTube: () -> Unit,
     viewModel: PlaylistsViewModel = koinViewModel(),
 ) {
     val playlists by viewModel.list.collectAsStateWithLifecycle()
@@ -109,6 +110,11 @@ fun PlaylistsScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.playlist_new))
                 }
+            }
+            OutlinedButton(onClick = onOpenYouTube) {
+                Icon(PlayerIcons.Radio, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ytplaylists_title))
             }
             OutlinedButton(onClick = onOpenImport) {
                 Icon(PlayerIcons.Download, null, Modifier.size(20.dp))
