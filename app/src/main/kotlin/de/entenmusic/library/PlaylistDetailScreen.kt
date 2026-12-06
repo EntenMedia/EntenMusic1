@@ -63,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +96,7 @@ import kotlin.math.roundToInt
 fun PlaylistDetailScreen(
     playlistId: Long,
     onBack: () -> Unit,
-    viewModel: PlaylistDetailViewModel = koinViewModel(parameters = { parametersOf(playlistId) }),
+    viewModel: PlaylistDetailViewModel = koinViewModel(key = "playlist-$playlistId", parameters = { parametersOf(playlistId) }),
 ) {
     val player = koinInject<PlayerConnection>()
     val playlist by viewModel.playlist.collectAsStateWithLifecycle()
@@ -183,6 +184,30 @@ fun PlaylistDetailScreen(
     // The song being dragged and how far it is, it moves with the finger and is placed on release
     var draggedId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+
+    // Near the top or bottom edge the list scrolls on its own while a song is held, the faster the
+    // closer to the edge. The song stays under the finger: what the list scrolls is added to its offset.
+    val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
+    val maxStepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.toPx() }
+    LaunchedEffect(draggedId) {
+        val id = draggedId ?: return@LaunchedEffect
+        while (draggedId == id) {
+            val info = listState.layoutInfo
+            val item = info.visibleItemsInfo.firstOrNull { it.key == id }
+            if (item != null) {
+                val center = item.offset + dragOffset + item.size / 2f
+                val top = info.viewportStartOffset + edgePx
+                val bottom = info.viewportEndOffset - edgePx
+                val step = when {
+                    center < top -> -maxStepPx * ((top - center) / edgePx).coerceIn(0.1f, 1f)
+                    center > bottom -> maxStepPx * ((center - bottom) / edgePx).coerceIn(0.1f, 1f)
+                    else -> 0f
+                }
+                if (step != 0f) dragOffset += listState.scrollBy(step)
+            }
+            androidx.compose.runtime.withFrameNanos { }
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(

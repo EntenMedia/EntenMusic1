@@ -33,6 +33,9 @@ private const val DOWNLOAD_BYTES = 2_000_000
 @Composable
 fun DebugLogDownloadButton() {
     val context = LocalContext.current
+    // Read here, in the composition, so a change of language or size is followed
+    val doneText = stringResource(R.string.debuglog_download_done)
+    val failedText = stringResource(R.string.debuglog_download_failed)
     val scope = rememberCoroutineScope()
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) scope.launch {
@@ -44,11 +47,7 @@ fun DebugLogDownloadButton() {
                     false
                 }
             }
-            Toast.makeText(
-                context,
-                context.getString(if (ok) R.string.debuglog_download_done else R.string.debuglog_download_failed),
-                Toast.LENGTH_LONG,
-            ).show()
+            Toast.makeText(context, if (ok) doneText else failedText, Toast.LENGTH_LONG).show()
         }
     }
     OutlinedButton(onClick = { saver.launch("EntenMusic-Debug-Log.txt") }, modifier = Modifier.fillMaxWidth()) {
