@@ -27,7 +27,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /** A saved station. [id] is what the player knows it by, see [RadioIds]. */
-data class RadioStation(val id: String, val name: String, val url: String)
+data class RadioStation(val id: String, val name: String, val url: String, val favicon: String? = null)
 
 /**
  * The saved web radio stations, kept on the device. They are not in the music database: radio is
@@ -50,7 +50,7 @@ class RadioStore(context: Context) {
         val known = _stations.value.map { it.url }.toSet()
         val fresh = parsed
             .filter { it.url !in known }
-            .map { RadioStation(UUID.randomUUID().toString(), it.name.trim().ifEmpty { it.url }, it.url) }
+            .map { RadioStation(UUID.randomUUID().toString(), it.name.trim().ifEmpty { it.url }, it.url, it.favicon) }
         if (fresh.isNotEmpty()) save(_stations.value + fresh)
         return fresh.size
     }
@@ -61,7 +61,7 @@ class RadioStore(context: Context) {
     private fun save(stations: List<RadioStation>) {
         val array = JSONArray()
         stations.forEach {
-            array.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url))
+            array.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("favicon", it.favicon))
         }
         store.edit { putString(KEY, array.toString()) }
         _stations.value = stations
@@ -73,7 +73,10 @@ class RadioStore(context: Context) {
             val array = JSONArray(text)
             (0 until array.length()).map {
                 val item = array.getJSONObject(it)
-                RadioStation(item.getString("id"), item.getString("name"), item.getString("url"))
+                RadioStation(
+                    item.getString("id"), item.getString("name"), item.getString("url"),
+                    item.optString("favicon").takeIf { icon -> icon.isNotEmpty() && icon != "null" },
+                )
             }
         } catch (_: Exception) {
             emptyList()

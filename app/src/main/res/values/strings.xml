@@ -382,6 +382,14 @@
     <string name="home_genres_more">Alle anzeigen</string>
     <string name="home_genres_less">Weniger anzeigen</string>
     <string name="remote_list_empty">YouTube Music hat dazu keine abspielbaren Songs geliefert.</string>
+    <string name="favorites_title">Favoriten</string>
+    <string name="favorites_empty">Noch keine Favoriten. Das Herz im Player markiert den laufenden Song.</string>
+    <string name="favorites_sort_newest">Zuletzt markiert</string>
+    <string name="favorites_sort_title">Titel</string>
+    <string name="favorites_sort_artist">Interpret</string>
+    <string name="favorites_sort_length">Länge</string>
+    <string name="favorite_add">Als Favorit markieren</string>
+    <string name="favorite_remove">Favorit entfernen</string>
     <string name="home_best_of">Dein Best-of</string>
     <string name="home_best_of_note">Nach deinem Hörverhalten der letzten Wochen und Monate</string>
     <string name="home_best_of_count">%1$d Songs</string>

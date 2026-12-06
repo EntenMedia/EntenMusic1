@@ -139,6 +139,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     val candidates = koinInject<YouTubeCandidateSource>()
     var openOnPlay by remember { mutableStateOf(settings.openOnPlay) }
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
+    val favorites = koinViewModel<de.entenmusic.library.FavoritesViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
     val downloads = koinInject<SongDownloads>()
@@ -344,6 +345,15 @@ fun PlayerScreen(onBack: () -> Unit) {
                     PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
                     tint = if (state.shuffle) active else idle,
                 )
+                if (id != null && !RadioIds.isRadio(id)) {
+                    val favorite by remember(id) { favorites.isFavorite(id) }.collectAsStateWithLifecycle(false)
+                    PlayerIcon(
+                        if (favorite) PlayerIcons.Heart else PlayerIcons.HeartOutline,
+                        stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                        { favorites.toggle(id, favorite) },
+                        tint = if (favorite) MaterialTheme.colorScheme.error else null,
+                    )
+                }
                 PlayerIcon(
                     PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add),
                     { notice = null; adding = true }, enabled = !radio,

@@ -33,9 +33,15 @@ class ChartsParserTest {
         """.trimIndent()
 
         assertEquals(
-            listOf(ChartEntry(1, "Eins", "A"), ChartEntry(2, "Zwei", "B & C")),
+            listOf(ChartEntry(1, "Eins", "A", "x"), ChartEntry(2, "Zwei", "B & C")),
             ChartsParser.parse(text)
         )
+    }
+
+    @Test
+    fun `the cover is read in a larger size`() {
+        val text = """{"feed":{"results":[{"name":"E","artistName":"A","artworkUrl100":"https://i/100x100bb.jpg"}]}}"""
+        assertEquals("https://i/200x200bb.jpg", ChartsParser.parse(text).single().artwork)
     }
 
     @Test

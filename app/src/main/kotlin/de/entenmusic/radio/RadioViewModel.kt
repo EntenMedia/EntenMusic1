@@ -85,7 +85,7 @@ class RadioViewModel(
 
     /** Saves a station of the search. */
     fun save(station: FoundStation) {
-        _message.value = RadioMessage.Added(store.add(listOf(ParsedStation(station.name, station.url))))
+        _message.value = RadioMessage.Added(store.add(listOf(ParsedStation(station.name, station.url, station.favicon))))
     }
 
     val stations: StateFlow<List<RadioStation>> = store.stations

@@ -104,7 +104,24 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import de.entenmusic.ai.DUPLICATE_MESSAGE
 
-private class NavItem(val label: Int, val onClick: () -> Unit, val primary: Boolean)
+private class NavItem(
+    val label: Int,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val onClick: () -> Unit,
+    val primary: Boolean,
+)
+
+/** A section button: the icon first, the name beside it. */
+@Composable
+private fun NavButton(item: NavItem, modifier: Modifier = Modifier) {
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(item.icon, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(item.label))
+    }
+    if (item.primary) Button(onClick = item.onClick, modifier = modifier, content = content)
+    else OutlinedButton(onClick = item.onClick, modifier = modifier, content = content)
+}
 
 /**
  * The first screen: shows that the taken over YouTube module is wired up. It reads the real
@@ -116,6 +133,7 @@ fun StatusScreen(
     onOpenPlaylists: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenCharts: () -> Unit,
+    onOpenFavorites: () -> Unit,
     onOpenEnte: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPlayer: () -> Unit,
@@ -146,11 +164,12 @@ fun StatusScreen(
     val tv = remember { isTelevision(context) }
     val wide = rememberIsWide()
     val nav = listOf(
-        NavItem(R.string.ente_title, onOpenEnte, true),
-        NavItem(R.string.playlists_open, onOpenPlaylists, false),
-        NavItem(R.string.radio_title, onOpenRadio, false),
-        NavItem(R.string.charts_title, onOpenCharts, false),
-        NavItem(R.string.settings_title, onOpenSettings, false),
+        NavItem(R.string.ente_title, PlayerIcons.Similar, onOpenEnte, true),
+        NavItem(R.string.favorites_title, PlayerIcons.Heart, onOpenFavorites, false),
+        NavItem(R.string.playlists_open, PlayerIcons.Queue, onOpenPlaylists, false),
+        NavItem(R.string.radio_title, PlayerIcons.Radio, onOpenRadio, false),
+        NavItem(R.string.charts_title, PlayerIcons.Charts, onOpenCharts, false),
+        NavItem(R.string.settings_title, PlayerIcons.Settings, onOpenSettings, false),
     )
     val body: @Composable ColumnScope.() -> Unit = {
         notice?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
@@ -271,8 +290,7 @@ fun StatusScreen(
                         val modifier = Modifier.fillMaxWidth()
                         // The first section has the focus when the screen opens
                         val first = if (index == 0) modifier.focusRequester(firstFocus) else modifier
-                        if (item.primary) Button(onClick = item.onClick, modifier = first) { Text(stringResource(item.label)) }
-                        else OutlinedButton(onClick = item.onClick, modifier = first) { Text(stringResource(item.label)) }
+                        NavButton(item, first)
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
@@ -300,8 +318,7 @@ fun StatusScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     nav.forEach { item ->
-                        if (item.primary) Button(onClick = item.onClick) { Text(stringResource(item.label)) }
-                        else OutlinedButton(onClick = item.onClick) { Text(stringResource(item.label)) }
+                        NavButton(item)
                     }
                 }
                 body()

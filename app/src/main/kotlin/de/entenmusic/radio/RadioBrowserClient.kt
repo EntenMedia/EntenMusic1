@@ -41,6 +41,7 @@ data class FoundStation(
     val countryCode: String?,
     val language: String?,
     val clicks: Int,
+    val favicon: String? = null,
 )
 
 /** The countries the directory is searched in: German speaking stations of Germany, Austria and Switzerland. */
@@ -189,6 +190,7 @@ class RadioBrowserClient(private val http: OkHttpClient) {
                         countryCode = text("countrycode"),
                         language = text("language"),
                         clicks = item["clickcount"]?.jsonPrimitive?.intOrNull ?: 0,
+                        favicon = text("favicon")?.takeIf { StationListParser.isWebAddress(it) },
                     )
                 }
                 .filter { seen.add(it.url) }

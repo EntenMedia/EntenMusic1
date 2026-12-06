@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import de.entenmusic.account.AccountScreen
 import de.entenmusic.account.YouTubeSignInScreen
+import de.entenmusic.library.FavoritesScreen
 import de.entenmusic.library.PlaylistDetailScreen
 import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.library.RemoteListScreen
@@ -80,7 +81,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES }
 
 class MainActivity : ComponentActivity() {
 
@@ -181,7 +182,7 @@ class MainActivity : ComponentActivity() {
                 var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
                 BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
-                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.REMOTE),
+                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.REMOTE, Screen.FAVORITES),
                 ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -191,6 +192,7 @@ class MainActivity : ComponentActivity() {
                         onOpenPlaylists = { screen = Screen.PLAYLISTS },
                         onOpenRadio = { screen = Screen.RADIO },
                         onOpenCharts = { screen = Screen.CHARTS },
+                        onOpenFavorites = { screen = Screen.FAVORITES },
                         onOpenEnte = { screen = Screen.ENTE },
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenRemote = { album, id, title, image ->
@@ -247,6 +249,8 @@ class MainActivity : ComponentActivity() {
                     )
 
                     Screen.IMPORT -> ImportScreen(onBack = { screen = importReturn })
+
+                    Screen.FAVORITES -> FavoritesScreen(onBack = { screen = Screen.HOME })
 
                     Screen.REMOTE -> RemoteListScreen(
                         album = remoteAlbum,

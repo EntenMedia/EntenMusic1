@@ -17,6 +17,13 @@
  */
 package de.entenmusic.radio
 
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,8 +109,8 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
     }
     // The station's own address is what plays, the player does not look it up. The queue is the
     // list as shown, so next and previous follow the alphabet
-    val minePlayable = mine.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri()) }
-    val directoryPlayable = directory.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), uri = it.url.toUri()) }
+    val minePlayable = mine.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), artwork = it.favicon?.toUri(), uri = it.url.toUri()) }
+    val directoryPlayable = directory.map { PlayableSong(RadioIds.of(it.id), it.name, emptyList(), artwork = it.favicon?.toUri(), uri = it.url.toUri()) }
 
     val wide = rememberIsWide()
 
@@ -242,7 +249,14 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(station.name, modifier = Modifier.weight(1f), maxLines = 1)
+                            StationLogo(station.favicon)
+                            Text(
+                                station.name,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp),
+                                maxLines = 1,
+                            )
                             TextButton(onClick = { viewModel.remove(station.id) }) { Text("✕") }
                         }
                         HorizontalDivider()
@@ -267,7 +281,12 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            StationLogo(station.favicon)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp),
+                            ) {
                                 Text(station.name, maxLines = 1)
                                 Text(
                                     listOfNotNull(
@@ -398,4 +417,27 @@ private fun readCapped(reader: java.io.Reader): String {
         length += read
     }
     return String(buffer, 0, length)
+}
+
+
+/** The logo of a station on a plain tile; the radio icon shows where there is none or it doesn't load. */
+@Composable
+private fun StationLogo(url: String?) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(PlayerIcons.Radio, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (url != null) AsyncImage(
+            model = url,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp),
+        )
+    }
 }

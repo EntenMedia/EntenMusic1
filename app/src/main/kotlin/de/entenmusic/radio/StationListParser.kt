@@ -20,7 +20,7 @@ package de.entenmusic.radio
 import java.net.URI
 
 /** A station read from a list, before it is stored. */
-data class ParsedStation(val name: String, val url: String)
+data class ParsedStation(val name: String, val url: String, val favicon: String? = null)
 
 /**
  * Reads station lists: M3U / M3U8 (`#EXTINF:-1,Name` above each address, or bare addresses) and
