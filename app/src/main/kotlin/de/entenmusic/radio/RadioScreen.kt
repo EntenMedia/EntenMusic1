@@ -100,12 +100,21 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
     // The stations in the order of the alphabet, narrowed by what is typed in the search field
     val filter = searchText.trim()
     fun matches(name: String) = filter.isEmpty() || name.contains(filter, ignoreCase = true)
-    val mine = remember(stations, filter) {
-        RadioBrowserClient.sortedByName(stations.filter { matches(it.name) }, RadioStation::name)
+    // A tap on a letter of the bar shows only the stations that start with it
+    var letter by remember { mutableStateOf<Char?>(null) }
+    fun inLetter(name: String) = letter == null || RadioBrowserClient.letterOf(name) == letter
+    val mine = remember(stations, filter, letter) {
+        RadioBrowserClient.sortedByName(stations.filter { matches(it.name) && inLetter(it.name) }, RadioStation::name)
     }
     val savedAddresses = remember(stations) { stations.map { it.url }.toSet() }
-    val directory = remember(search.found, savedAddresses, filter) {
-        search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) }
+    val directory = remember(search.found, savedAddresses, filter, letter) {
+        search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) && inLetter(it.name) }
+    }
+    // The letters there are stations for, before the letter narrows the list
+    val availableLetters = remember(stations, search.found, savedAddresses, filter) {
+        (stations.filter { matches(it.name) }.map { it.name } +
+            search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) }.map { it.name })
+            .map(RadioBrowserClient::letterOf).toSet()
     }
     // The station's own address is what plays, the player does not look it up. The queue is the
     // list as shown, so next and previous follow the alphabet
@@ -223,7 +232,7 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
             )
         }
     }
-    val list: @Composable (Modifier) -> Unit = { modifier ->
+    val listBody: @Composable (Modifier) -> Unit = { modifier ->
         LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (search.searching) item(key = "searching") { Text(stringResource(R.string.radio_searching)) }
             search.error?.let { reason ->
@@ -317,6 +326,13 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                     )
                 }
             }
+        }
+    }
+
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier = modifier) {
+            LetterBar(availableLetters, letter) { letter = if (letter == it) null else it }
+            listBody(Modifier.weight(1f))
         }
     }
 
@@ -439,5 +455,31 @@ private fun StationLogo(url: String?) {
                 .fillMaxSize()
                 .padding(4.dp),
         )
+    }
+}
+
+/**
+ * The letters A to Z and `#` (names that start with a digit or sign) as a bar to scroll sideways:
+ * a tap shows only the stations of that letter, a second tap shows all again. Letters without a
+ * station are dimmed and do nothing.
+ */
+@Composable
+private fun LetterBar(available: Set<Char>, selected: Char?, onPick: (Char) -> Unit) {
+    val letters = remember { listOf('#') + ('A'..'Z').toList() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        letters.forEach { char ->
+            FilterChip(
+                selected = char == selected,
+                enabled = char in available || char == selected,
+                onClick = { onPick(char) },
+                label = { Text(char.toString()) },
+            )
+        }
     }
 }
