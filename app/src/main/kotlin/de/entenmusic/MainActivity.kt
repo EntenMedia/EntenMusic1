@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import de.entenmusic.charts.ChartsScreen
 import de.entenmusic.alarm.AlarmScreen
 import de.entenmusic.backup.BackupScreen
