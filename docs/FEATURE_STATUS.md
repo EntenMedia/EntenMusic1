@@ -243,7 +243,7 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 |---|---|---|
 | Echtes Überblenden (Crossfade) | Braucht zwei Player mit lückenloser Übergabe, die ich ohne Gerät nicht prüfen kann; es gibt Aus- und Einblenden | Ein Testgerät, auf dem ich die Übergabe hören lasse |
 | Updater | Das Repository ist privat und hat kein Release; einen Zugangsschlüssel baue ich nicht ein | Ein öffentliches Release (deine Entscheidung) |
-| Genre-Charts | Kein geprüftes freies Verzeichnis; die Apple-Feeds mit Genre-Parameter habe ich von hier aus nicht erreicht und nicht gegen ihr Antwortformat prüfen können | Eine Prüfung der Feeds von einem Gerät oder Rechner mit Netz |
+| Echte Genre-Charts | Kein geprüftes freies Verzeichnis; die Apple-Feeds mit Genre-Parameter habe ich von hier aus nicht erreicht. Als Ersatz gibt es auf der Startseite „Top-Songs“ je Genre aus der YouTube-Music-Suche (keine offizielle Chart-Liste) | Eine Prüfung der Feeds von einem Gerät oder Rechner mit Netz |
 | Virale Charts (Shazam, Kworb, TikTok) | Von dir ausdrücklich nicht gewünscht | |
 | Spotify-Anmeldung und -Import | Spotify beschränkt den Playlist-Zugriff stark | Spotify-Entwicklerkonto, Entscheidung |
 | Google Home, Alexa, Matter | Braucht Server und Zertifizierung; es gibt den Webhook | |
@@ -311,3 +311,15 @@ Grenzen: Export schreibt die Datei, wie YouTube sie lieferte (Container nicht ge
 keine dauerhafte Änderung. Radio-Logos, Song-Radio und Best-of hängen an echten Servern und sind dort ungeprüft.
 Offen: Überblendung, Updater (braucht öffentliche Releases), Genre-Charts, Spotify-Anmeldung, Smart-Home, Lyrics-Dienste, Baseline-Profil, ABI-Split,
 Abhängigkeits-Updates und Signierung (vom Nutzer verschoben). Vor jedem Release: Debug-Log entfernen (docs/DEBUGLOG_ENTFERNEN.md).
+
+## Stand 6. Dezember 2026, Abend (Test-APK, nicht auf dem Gerät geprüft)
+
+Neu: Startseite mit seitlich scrollbaren Genres und Stimmungen (2 Zeilen Genres, 2 Zeilen Stimmungen); eigene Genres in den Einstellungen,
+vor dem Übernehmen per YouTube-Music-Suche geprüft (mindestens 3 Treffer mit dem Namen; Plausibilitätsprüfung, kein Genre-Verzeichnis);
+„Top-Songs“ je Genre (Rangfolge der YouTube-Music-Suche, keine offizielle Chart); Playlist-Import mit manueller Suche für nicht gefundene Songs;
+Suche per Kreuz beenden; Icons im Mini-Player; Radio mit Buchstabenleiste; breiter Verschiebe-Griff in Playlists; Cover erst nach „Speichern“;
+Cover eigener Playlists auf der Startseite; selbst gezeichnete Cover für Woche/Monat/Jahr der Ente und Best-of (festes Zeichenprogramm, keine Bild-KI);
+Player-Zeile unten auf allen Unterseiten; langer Druck in „Als Nächstes“ stellt einen Song direkt hinter den laufenden;
+Songs in Playlists zum Überspringen markieren (dauerhaft bis zur Rücknahme).
+
+Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit Zufall kann die Reihenfolge abweichen. Die Genre-Prüfung kann einen seltenen echten Begriff ablehnen.
