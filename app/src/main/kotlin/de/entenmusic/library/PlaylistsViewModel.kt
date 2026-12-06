@@ -42,6 +42,11 @@ sealed interface AddResult {
     data class Failed(val reason: String?) : AddResult
 }
 
+/** What merging playlists will give: all songs counted, and the ones left after the doubles are out. */
+data class MergePreview(val total: Int, val unique: Int) {
+    val doubles: Int get() = total - unique
+}
+
 /** How many songs a playlist has and how long they play together. */
 data class PlaylistStats(val count: Int, val duration: kotlin.time.Duration)
 
@@ -66,6 +71,46 @@ class PlaylistsViewModel(
 
     init {
         refresh()
+    }
+
+    /** What came of the last merge, said to the user. */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    fun clearNotice() {
+        _notice.value = null
+    }
+
+    /** How many songs the playlists [ids] hold together and how many different ones. */
+    suspend fun mergePreview(ids: List<Long>): MergePreview? = try {
+        val all = ids.flatMap { playlists.songsInOrder(it).first() }
+        MergePreview(all.size, all.map { it.id }.distinct().size)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * Makes a new playlist [name] of the playlists [ids], their songs one playlist after the other.
+     * The originals stay as they are. A playlist holds a song once, so a song that is in several of
+     * them comes in once, at its first place.
+     */
+    fun merge(ids: List<Long>, name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || ids.size < 2) return
+        viewModelScope.launch {
+            guarded {
+                val songs = ids.flatMap { playlists.songsInOrder(it).first() }
+                val target = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = trimmed))
+                var added = 0
+                songs.forEach { if (playlists.addSong(target, it.id)) added++ }
+                _list.value = playlists.list()
+                loadCovers(_list.value)
+                _notice.value = "„$trimmed“ erstellt: $added Titel" +
+                    if (songs.size > added) ", ${songs.size - added} doppelte ausgelassen." else "."
+            }
+        }
     }
 
     fun refresh() {

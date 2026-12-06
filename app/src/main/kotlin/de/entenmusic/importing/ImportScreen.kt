@@ -77,7 +77,7 @@ import java.io.Reader
 
 private const val MAX_FILE_CHARS = 20_000_000
 
-/** Playlist import from files: Spotify's data export, web API answers and CSV lists. */
+/** Playlist import from CSV files. */
 @Composable
 fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()

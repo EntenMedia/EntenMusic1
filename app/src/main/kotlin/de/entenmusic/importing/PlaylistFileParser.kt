@@ -18,97 +18,27 @@
 package de.entenmusic.importing
 
 import de.entenmusic.ai.WantedTrack
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** A playlist read from a file, before its songs are looked up. */
 data class ImportedPlaylist(val name: String, val tracks: List<WantedTrack>)
 
 /**
- * Reads playlists of other services from the files the user has: Spotify's own data export
- * (`Playlist1.json`: `playlists[].items[].track.trackName / artistName`), the answer of Spotify's
- * web API (`items[].track.name / artists[].name`) and CSV lists such as Exportify's (columns for the
- * track name, the artists and the duration). Only title, artists and length are read, a track
- * without a title or an artist (a local file, a removed song) is left out. Nothing is guessed from
- * other fields, and nothing here contacts Spotify.
+ * Reads playlists from CSV files: a list with a heading line that names the columns for the title,
+ * the artists and optionally the length (in English or German), or a list without one with the
+ * title in the first and the artist in the second column. Only title, artists and length are read,
+ * a line without a title or an artist is left out. Nothing is guessed from other columns.
  */
 object PlaylistFileParser {
 
     private const val BYTE_ORDER_MARK = 0xFEFF
 
-    private val json = Json { ignoreUnknownKeys = true }
-
-    /** @param fileName names a CSV's playlist, a JSON file carries its own names */
+    /** @param fileName names the playlist, without its ending */
     fun parse(text: String, fileName: String): List<ImportedPlaylist> {
         val trimmed = text.trim().trimStart { it.code == BYTE_ORDER_MARK }.trim()
-        val playlists = if (trimmed.startsWith("{") || trimmed.startsWith("["))
-            parseJson(trimmed, fileName)
-        else
-            parseCsv(trimmed, fileName)
-        return playlists.filter { it.tracks.isNotEmpty() }
+        // Only CSV is read, a file that is JSON is not a list
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) return emptyList()
+        return parseCsv(trimmed, fileName).filter { it.tracks.isNotEmpty() }
     }
-
-    // ---- JSON ----
-
-    private fun parseJson(text: String, fileName: String): List<ImportedPlaylist> {
-        val root = try {
-            json.parseToJsonElement(text)
-        } catch (_: Exception) {
-            return emptyList()
-        }
-        val base = fileName.substringBeforeLast('.')
-
-        // The data export: {"playlists": [{"name": ..., "items": [...]}, ...]}
-        val list = (root as? JsonObject)?.get("playlists") as? JsonArray
-        if (list != null) return list.mapIndexedNotNull { index, element ->
-            val playlist = element as? JsonObject ?: return@mapIndexedNotNull null
-            ImportedPlaylist(
-                playlist.text("name") ?: "$base ${index + 1}",
-                tracksOf(playlist["items"] ?: playlist["tracks"]),
-            )
-        }
-
-        // One playlist: the web API's {"name": ..., "items"/"tracks": ...} or a bare list of tracks
-        if (root is JsonObject) {
-            val tracks = root["items"] ?: root["tracks"]
-            return listOf(ImportedPlaylist(root.text("name") ?: base, tracksOf(tracks)))
-        }
-        return listOf(ImportedPlaylist(base, tracksOf(root)))
-    }
-
-    private fun tracksOf(element: JsonElement?): List<WantedTrack> {
-        // The web API nests the list once more: {"tracks": {"items": [...]}}
-        val array = when (element) {
-            is JsonArray -> element
-            is JsonObject -> element["items"] as? JsonArray
-            else -> null
-        } ?: return emptyList()
-        return array.mapNotNull { trackOf(it as? JsonObject ?: return@mapNotNull null) }
-    }
-
-    private fun trackOf(item: JsonObject): WantedTrack? {
-        val track = item["track"] as? JsonObject ?: item
-        val title = track.text("trackName") ?: track.text("name") ?: return null
-
-        val artists = buildList {
-            track.text("artistName")?.let { add(it) }
-            (track["artists"] as? JsonArray)?.forEach { artist ->
-                (artist as? JsonObject)?.text("name")?.let { add(it) }
-            }
-        }.distinct()
-        if (artists.isEmpty()) return null
-
-        val millis = (track["duration_ms"] as? JsonPrimitive)?.longOrNull
-        return WantedTrack(title, artists, millis?.let { (it / 1000).toInt() })
-    }
-
-    private fun JsonObject.text(key: String): String? =
-        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
 
     // ---- CSV ----
 

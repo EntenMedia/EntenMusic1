@@ -87,6 +87,11 @@ fun PlaylistsScreen(
     val wide = rememberIsWide()
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Long?>(null) }
+    // Merging: playlists are ticked, two or more become a new one
+    var selecting by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var merging by remember { mutableStateOf(false) }
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -110,6 +115,23 @@ fun PlaylistsScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.playlist_new))
                 }
+            }
+            OutlinedButton(onClick = {
+                selecting = !selecting
+                selected = emptySet()
+            }) {
+                Icon(PlayerIcons.PlaylistAdd, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (selecting) R.string.playlists_merge_cancel else R.string.playlists_merge))
+            }
+            if (selecting) {
+                Text(stringResource(R.string.playlists_merge_help), style = MaterialTheme.typography.bodySmall)
+                Button(enabled = selected.size >= 2, onClick = { merging = true }) {
+                    Text(stringResource(R.string.playlists_merge_do, selected.size))
+                }
+            }
+            notice?.let {
+                Text(it, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.clickable { viewModel.clearNotice() })
             }
             OutlinedButton(onClick = onOpenYouTube) {
                 Icon(PlayerIcons.Radio, null, Modifier.size(20.dp))
@@ -144,10 +166,20 @@ fun PlaylistsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onOpen(playlist.id) }
+                                    .clickable {
+                                        if (selecting) {
+                                            selected = if (playlist.id in selected) selected - playlist.id else selected + playlist.id
+                                        } else onOpen(playlist.id)
+                                    }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                if (selecting) androidx.compose.material3.Checkbox(
+                                    checked = playlist.id in selected,
+                                    onCheckedChange = {
+                                        selected = if (it) selected + playlist.id else selected - playlist.id
+                                    },
+                                )
                                 PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 64.dp)
                                 Column(
                                     modifier = Modifier
@@ -192,6 +224,42 @@ fun PlaylistsScreen(
                 }
             }
         }
+    }
+
+    if (merging) {
+        // In the order of the list, so the songs of the playlist above come first
+        val ids = shown.map { it.id }.filter { it in selected }
+        var preview by remember { mutableStateOf<MergePreview?>(null) }
+        androidx.compose.runtime.LaunchedEffect(ids) { preview = viewModel.mergePreview(ids) }
+        var mergedName by remember { mutableStateOf(shown.filter { it.id in ids }.joinToString(" + ") { it.name }.take(60)) }
+        AlertDialog(
+            onDismissRequest = { merging = false },
+            title = { Text(stringResource(R.string.playlists_merge_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = mergedName,
+                        onValueChange = { mergedName = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.playlist_name)) },
+                    )
+                    preview?.let {
+                        Text(stringResource(R.string.playlists_merge_preview, it.total, it.unique, it.doubles))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = mergedName.isNotBlank(), onClick = {
+                    viewModel.merge(ids, mergedName)
+                    merging = false
+                    selecting = false
+                    selected = emptySet()
+                }) { Text(stringResource(R.string.playlists_merge_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { merging = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     if (creating) NamePlaylistDialog(

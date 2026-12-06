@@ -72,7 +72,7 @@ data class ImportState(
 )
 
 /**
- * Imports playlists of other services (Spotify) from files the user picked: the songs are matched
+ * Imports playlists from CSV files the user picked: the songs are matched
  * by title and artist against YouTube Music, a song that does not match clearly is reported as not
  * found, never replaced by a guess. The result is a new playlist, an existing one is not touched.
  */

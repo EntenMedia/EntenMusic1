@@ -27,40 +27,12 @@ import org.junit.Test
 class PlaylistFileParserTest {
 
     @Test
-    fun `the data export of Spotify is read`() {
-        val text = """
-            {"playlists":[
-              {"name":"Sommer","lastModifiedDate":"2026-01-01","items":[
-                {"track":{"trackName":"Eins","artistName":"A","albumName":"X","trackUri":"spotify:track:1"},"episode":null,"localTrack":null},
-                {"track":null,"localTrack":{"uri":"file"}},
-                {"track":{"trackName":"Zwei","artistName":"B"}}
-              ]},
-              {"name":"Leer","items":[]}
-            ]}
-        """.trimIndent()
-
-        assertEquals(
-            listOf(ImportedPlaylist("Sommer", listOf(WantedTrack("Eins", listOf("A")), WantedTrack("Zwei", listOf("B"))))),
-            PlaylistFileParser.parse(text, "Playlist1.json")
-        )
+    fun `a JSON file is not read as a list`() {
+        assertTrue(PlaylistFileParser.parse("""{"playlists":[{"name":"X","items":[]}]}""", "Playlist1.json").isEmpty())
     }
 
     @Test
-    fun `the web API answer is read with artists and length`() {
-        val text = """
-            {"name":"Mix","tracks":{"items":[
-              {"track":{"name":"Song","duration_ms":200500,"artists":[{"name":"A"},{"name":"B"}]}}
-            ]}}
-        """.trimIndent()
-
-        assertEquals(
-            listOf(ImportedPlaylist("Mix", listOf(WantedTrack("Song", listOf("A", "B"), 200)))),
-            PlaylistFileParser.parse(text, "mix.json")
-        )
-    }
-
-    @Test
-    fun `an Exportify csv is read, quotes and artists included`() {
+    fun `a csv with a heading line is read, quotes and artists included`() {
         val text = "Track URI,Track Name,Album Name,Artist Name(s),Duration (ms)\n" +
                 "spotify:track:1,\"Hello, World\",Alb,A;B,181000\n" +
                 "spotify:track:2,Zwei,Alb,\"C\",90500\n"

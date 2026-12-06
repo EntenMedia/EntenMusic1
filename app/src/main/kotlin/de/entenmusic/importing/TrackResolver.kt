@@ -22,6 +22,7 @@ import de.entenmusic.ai.WantedTrack
 import de.entenmusic.ai.toTrack
 import de.entenmusic.library.SongStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
@@ -31,7 +32,7 @@ import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
 data class ResolveResult(val songs: List<RemoteSong>, val missing: List<WantedTrack>)
 
 /**
- * Finds songs by title and artist on YouTube Music, for the charts and the Spotify import. A song
+ * Finds songs by title and artist on YouTube Music, for the charts and the playlist import. A song
  * is only taken when [TrackMatcher] says it is the same one.
  */
 class TrackResolver(
@@ -69,7 +70,7 @@ class TrackResolver(
         val found = LinkedHashMap<String, RemoteSong>()
         kotlinx.coroutines.coroutineScope {
             queryVariants(query).map { variant ->
-                kotlinx.coroutines.async {
+                async {
                     try {
                         search(variant)
                     } catch (e: CancellationException) {

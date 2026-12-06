@@ -30,7 +30,7 @@ import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 
 /**
- * The radio of a song, as YouTube Music and Spotify know it: not a web radio station but an endless
+ * The radio of a song, as YouTube Music knows it: not a web radio station but an endless
  * playlist of songs like the one it starts from. YouTube hands them out about 25 at a time, so the
  * radio asks for the next batch when the queue runs low and adds it, until the user plays
  * something else.
