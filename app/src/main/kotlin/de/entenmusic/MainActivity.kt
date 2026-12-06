@@ -43,6 +43,13 @@ import de.entenmusic.library.PlaylistDetailScreen
 import de.entenmusic.library.PlaylistsScreen
 import de.entenmusic.library.RemoteListScreen
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.ui.NowPlayingBar
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import de.entenmusic.charts.ChartsScreen
 import de.entenmusic.alarm.AlarmScreen
 import de.entenmusic.backup.BackupScreen
@@ -205,6 +212,15 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen == Screen.REMOTE) { screen = remoteReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
 
+                val playerState by player.state.collectAsStateWithLifecycle()
+                val showBar = playerState.hasMedia && screen != Screen.HOME && screen != Screen.PLAYER &&
+                    screen != Screen.SIGN_IN
+                Column(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .then(if (showBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+                ) {
                 when (screen) {
                     Screen.HOME -> StatusScreen(
                         onOpenPlaylists = { screen = Screen.PLAYLISTS },
@@ -309,6 +325,12 @@ class MainActivity : ComponentActivity() {
                         onBack = { screen = Screen.ACCOUNT },
                         onSignedIn = { screen = Screen.ACCOUNT },
                     )
+                }
+                }
+                if (showBar) NowPlayingBar(playerState, player) {
+                    playerReturn = screen
+                    screen = Screen.PLAYER
+                }
                 }
               }
             }
