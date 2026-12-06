@@ -48,6 +48,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
+import de.entenmusic.playback.PlayerIcons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -185,8 +189,15 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
 /** The search by hand: a field to paste "Name Artist" into and the songs found to pick from. */
 @Composable
 private fun ManualSearchDialog(manual: ManualSearch, viewModel: ImportViewModel) {
+    val player = org.koin.compose.koinInject<de.entenmusic.playback.PlayerConnection>()
+    val playing by player.state.collectAsStateWithLifecycle()
+    val ids = remember(manual.results) { manual.results.map { it.song.id }.toSet() }
+    // A song listened into is stopped when the window is closed or a song is picked
+    fun stopPreview() {
+        if (playing.isPlaying && playing.mediaId in ids) player.togglePlayback()
+    }
     AlertDialog(
-        onDismissRequest = viewModel::closeManual,
+        onDismissRequest = { stopPreview(); viewModel.closeManual() },
         title = { Text(stringResource(R.string.import_manual_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,7 +224,7 @@ private fun ManualSearchDialog(manual: ManualSearch, viewModel: ImportViewModel)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { viewModel.pickManual(result) }
+                                .clickable { stopPreview(); viewModel.pickManual(result) }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -222,7 +233,7 @@ private fun ManualSearchDialog(manual: ManualSearch, viewModel: ImportViewModel)
                                 contentDescription = null,
                                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)),
                             )
-                            Column(modifier = Modifier.padding(start = 12.dp)) {
+                            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                                 Text(
                                     result.song.name.orEmpty(),
                                     maxLines = 1,
@@ -236,13 +247,34 @@ private fun ManualSearchDialog(manual: ManualSearch, viewModel: ImportViewModel)
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
+                            // Listen into the song to see whether it is the one that is wanted
+                            val active = playing.mediaId == result.song.id && playing.isPlaying
+                            IconButton(onClick = {
+                                if (playing.mediaId == result.song.id) player.togglePlayback()
+                                else player.play(
+                                    listOf(
+                                        de.entenmusic.playback.PlayableSong(
+                                            id = result.song.id,
+                                            title = result.song.name ?: result.song.id,
+                                            artists = result.artists.mapNotNull { it.name },
+                                            artwork = result.song.thumbnail ?: result.album?.thumbnail,
+                                        )
+                                    ),
+                                    0,
+                                )
+                            }) {
+                                Icon(
+                                    if (active) PlayerIcons.Pause else PlayerIcons.Play,
+                                    stringResource(if (active) R.string.player_pause else R.string.import_manual_listen),
+                                )
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = viewModel::closeManual) { Text(stringResource(R.string.import_manual_close)) } },
+        dismissButton = { TextButton(onClick = { stopPreview(); viewModel.closeManual() }) { Text(stringResource(R.string.import_manual_close)) } },
     )
 }
 

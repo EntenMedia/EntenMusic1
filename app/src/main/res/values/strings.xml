@@ -242,6 +242,7 @@
     <string name="import_manual_hint">Name und Interpret</string>
     <string name="import_manual_search">Suchen</string>
     <string name="import_manual_none">Nichts gefunden. Ändere den Text und suche noch einmal.</string>
+    <string name="import_manual_listen">Kurz reinhören</string>
     <string name="import_manual_close">Schließen</string>
     <string name="ente_title">KI-Ente</string>
     <string name="ente_avatar_description">Die KI-Ente: gelbe Quietscheente mit Brille, Kopfhörern und Fliege</string>

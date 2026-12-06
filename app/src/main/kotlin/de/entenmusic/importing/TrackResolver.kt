@@ -59,6 +59,37 @@ class TrackResolver(
             .filterIsInstance<YouTubeItem.SongItem>()
             .map { it.song }
 
+    /**
+     * The search by hand: the text is searched in several spellings (as typed, without brackets and
+     * "feat.", "Artist - Title" turned round, one word per ...) and the hits are put in order by how
+     * many of the typed words they carry in title, artist or album. Songs that carry hardly any
+     * of the words go to the end, the best match comes first.
+     */
+    suspend fun searchRanked(query: String): List<RemoteSong> {
+        val found = LinkedHashMap<String, RemoteSong>()
+        kotlinx.coroutines.coroutineScope {
+            queryVariants(query).map { variant ->
+                kotlinx.coroutines.async {
+                    try {
+                        search(variant)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+            }.map { it.await() }
+        }.flatten().forEach { found.putIfAbsent(it.song.id, it) }
+
+        val words = words(query)
+        val scored = found.values.map { it to score(words, it) }
+        val good = scored.filter { it.second >= GOOD_SCORE }
+        return (if (good.isNotEmpty()) good else scored)
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .take(MAX_MANUAL_RESULTS)
+    }
+
     /** Stores a song the user picked by hand, so a playlist can hold it. */
     suspend fun adopt(song: RemoteSong) = store.store(song)
 
@@ -86,5 +117,41 @@ class TrackResolver(
             onProgress(index + 1, wanted.size)
         }
         return ResolveResult(songs, missing)
+    }
+
+    private companion object {
+        const val GOOD_SCORE = 0.5
+        const val MAX_MANUAL_RESULTS = 15
+        val STOP_WORDS = setOf("feat", "ft", "featuring", "with", "mit", "and", "und", "the", "official", "video", "audio")
+
+        fun fold(text: String): String =
+            java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "").lowercase()
+
+        fun words(text: String): List<String> =
+            fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() && it !in STOP_WORDS }.distinct()
+
+        /** The share of the typed words that are found in title, artists or album of [song]. */
+        fun score(words: List<String>, song: RemoteSong): Double {
+            if (words.isEmpty()) return 0.0
+            val haystack = fold(
+                listOfNotNull(song.song.name).plus(song.artists.mapNotNull { it.name })
+                    .plus(listOfNotNull(song.album?.name)).joinToString(" ")
+            )
+            return words.count { it in haystack }.toDouble() / words.size
+        }
+
+        /** The spellings searched for: as typed, cleaned and, for "A - B", also "B A". */
+        fun queryVariants(query: String): List<String> {
+            val raw = query.trim().replace(Regex("\\s+"), " ")
+            val cleaned = raw
+                .replace(Regex("[\\(\\[][^\\)\\]]*[\\)\\]]"), " ")
+                .replace(Regex("(?i)\\b(feat|ft|featuring)\\.?\\b.*$"), " ")
+                .replace(Regex("[-–—&,;:/|\"“”„]+"), " ")
+                .replace(Regex("\\s+"), " ").trim()
+            val parts = raw.split(Regex("\\s[-–—]\\s"), limit = 2)
+            val turned = if (parts.size == 2) listOf("${parts[1].trim()} ${parts[0].trim()}") else emptyList()
+            return (listOf(raw, cleaned) + turned).filter { it.isNotBlank() }.distinct()
+        }
     }
 }

@@ -170,7 +170,7 @@ class ImportViewModel(
         _state.value = _state.value.copy(manual = manual.copy(busy = true, error = null))
         viewModelScope.launch {
             val next = try {
-                manual.copy(query = manual.query, results = resolver.search(query), busy = false, searched = true)
+                manual.copy(query = manual.query, results = resolver.searchRanked(query), busy = false, searched = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
