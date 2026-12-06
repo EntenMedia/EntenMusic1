@@ -65,7 +65,7 @@ object HomeGenres {
         "Pop", "Rock", "Schlager", "Deutschrap", "Hip-Hop", "Deutschrock", "Dance", "Elektronik",
         "House", "Techno", "Metal", "Punk", "Indie", "Lo-Fi", "Ambient", "Jazz", "Klassik", "Blues",
         "Country", "R&B", "Reggae", "Soul", "Latin", "K-Pop", "Folk", "Volksmusik", "Gospel",
-        "Disco", "80er", "90er", "2000er", "Jumpstyle", "Hardstyle", "Drum & Bass", "Trance",
+        "Disco", "80er", "90er", "2000er", "Jumpstyle", "Hardstyle", "Drum & Bass", "Trance", "Dancehall",
     ).map { it to "$it Playlist" }
 
     /** The coloured dots, one after the other so neighbours differ, as an aid to find a pick again. */
@@ -76,10 +76,10 @@ object HomeGenres {
     private fun dotted(entries: List<Pair<String, String>>, offset: Int): List<HomeGenre> =
         entries.mapIndexed { index, (label, query) -> HomeGenre(label, query, DOTS[(index + offset) % DOTS.size]) }
 
-    /** The pure genres of music, they fill the top rows of the grid. */
+    /** The pure genres of music, they fill the top two rows of the grid. */
     val GENRES: List<HomeGenre> = dotted(STYLES, 0)
 
-    /** Moods, moments and themes, they fill the bottom rows of the grid. */
+    /** Moods, moments and themes, they fill the bottom two rows of the grid. */
     val MOODS_AND_THEMES: List<HomeGenre> = dotted(MOODS + THEMES, 3)
 
     val ALL: List<HomeGenre> = GENRES + MOODS_AND_THEMES

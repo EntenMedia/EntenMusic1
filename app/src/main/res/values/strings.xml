@@ -221,7 +221,13 @@
         <item quantity="one">„%1$s“: %2$d von %3$d gefunden</item>
         <item quantity="other">„%1$s“: %2$d von %3$d gefunden</item>
     </plurals>
-    <string name="import_missing">Nicht gefunden:\n%1$s</string>
+    <string name="import_missing_title">Nicht gefunden:</string>
+    <string name="import_search_manual">Suchen</string>
+    <string name="import_manual_title">Song von Hand suchen</string>
+    <string name="import_manual_hint">Name und Interpret</string>
+    <string name="import_manual_search">Suchen</string>
+    <string name="import_manual_none">Nichts gefunden. Ändere den Text und suche noch einmal.</string>
+    <string name="import_manual_close">Schließen</string>
     <string name="ente_title">KI-Ente</string>
     <string name="ente_avatar_description">Die KI-Ente: gelbe Quietscheente mit Brille, Kopfhörern und Fliege</string>
     <string name="ente_stage_note">Stufe 1: Die Ente arbeitet nach festen Regeln auf deinem eigenen Hörverlauf. Ein Sprachmodell ist noch nicht dabei.</string>
@@ -379,8 +385,6 @@
     <string name="radio_search_empty">Dazu hat das Verzeichnis keinen Sender geliefert.</string>
     <string name="radio_save">Speichern</string>
     <string name="home_ente_note">Nach deinem Hörverhalten: etwa 85 % neu oder selten gehört, der Rest sind Songs, die du gut kennst.</string>
-    <string name="home_genres_more">Alle anzeigen</string>
-    <string name="home_genres_less">Weniger anzeigen</string>
     <string name="remote_list_empty">YouTube Music hat dazu keine abspielbaren Songs geliefert.</string>
     <string name="favorites_title">Favoriten</string>
     <string name="favorites_empty">Noch keine Favoriten. Das Herz im Player markiert den laufenden Song.</string>

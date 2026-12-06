@@ -21,86 +21,71 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.entenmusic.R
 
-/** The rows of the closed grid. */
-private const val COLLAPSED_ROWS = 4
+private val TILE_WIDTH = 160.dp
 
-private val TILE_MIN_WIDTH = 150.dp
-private const val MIN_COLUMNS = 2
-private const val MAX_COLUMNS = 6
+/** The rows of the grid: two of genres on top, two of moods and themes below. */
+private const val ROWS_PER_GROUP = 2
 
-/**
- * What the closed grid shows: [rows] full rows, the top half genres, the bottom half moods, so
- * no row is left half empty.
- */
-internal fun collapsedPicks(columns: Int, rows: Int = COLLAPSED_ROWS): List<HomeGenre> {
-    val genreCells = columns * (rows / 2)
-    return HomeGenres.GENRES.take(genreCells) + HomeGenres.MOODS_AND_THEMES.take(columns * rows - genreCells)
-}
+/** [list] spread over [ROWS_PER_GROUP] rows, one column after the other: the column [column] of it. */
+internal fun columnOf(list: List<HomeGenre>, column: Int): List<HomeGenre?> =
+    List(ROWS_PER_GROUP) { row -> list.getOrNull(column * ROWS_PER_GROUP + row) }
+
+/** How many columns [list] takes. */
+internal fun columnsOf(list: List<HomeGenre>): Int = (list.size + ROWS_PER_GROUP - 1) / ROWS_PER_GROUP
 
 /**
- * Genres and moods as even tiles with a coloured bar at the side, like in Kreate: as many columns
- * as fit the width, four full rows with the genres on top and the moods below, the rest opens with
- * a tap.
+ * Genres and moods as tiles with a coloured bar at the side, like in Kreate: four rows, the genres
+ * in the top two and the moods and themes in the bottom two, scrolling to the right shows all of
+ * them, nothing has to be opened.
  */
 @Composable
 internal fun GenreGrid(selected: HomeGenre?, onSelect: (HomeGenre) -> Unit) {
-    var all by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val columns = (maxWidth / TILE_MIN_WIDTH).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val groups = if (all) listOf(HomeGenres.GENRES, HomeGenres.MOODS_AND_THEMES)
-            else listOf(collapsedPicks(columns))
-            groups.forEach { group ->
-                group.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { genre ->
-                            Tile(genre, genre == selected, { onSelect(genre) }, Modifier.weight(1f))
-                        }
-                        // A short last row keeps the width of the tiles
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
+    val genres = HomeGenres.GENRES
+    val moods = HomeGenres.MOODS_AND_THEMES
+    val columns = maxOf(columnsOf(genres), columnsOf(moods))
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(columns) { column ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (columnOf(genres, column) + columnOf(moods, column)).forEach { genre ->
+                    if (genre == null) Spacer(Modifier.width(TILE_WIDTH).height(TILE_HEIGHT))
+                    else Tile(genre, genre == selected, { onSelect(genre) }, Modifier.width(TILE_WIDTH))
                 }
-            }
-            TextButton(onClick = { all = !all }) {
-                Text(stringResource(if (all) R.string.home_genres_less else R.string.home_genres_more))
             }
         }
     }
 }
+
+private val TILE_HEIGHT = 56.dp
 
 @Composable
 private fun Tile(genre: HomeGenre, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
-            .height(56.dp)
+            .height(TILE_HEIGHT)
             .clip(shape)
             .background(
                 if (selected) MaterialTheme.colorScheme.primaryContainer

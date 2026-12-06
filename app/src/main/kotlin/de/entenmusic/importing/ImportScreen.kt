@@ -33,7 +33,21 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +89,8 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
             }
         }
     }
+
+    state.manual?.let { ManualSearchDialog(it, viewModel) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -137,19 +153,97 @@ fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = koinViewModel(
             state.working?.let { (name, done, total) ->
                 item { Text(pluralStringResource(R.plurals.import_working, total, name, done, total)) }
             }
-            items(state.reports) { report ->
+            itemsIndexed(state.reports) { reportIndex, report ->
                 HorizontalDivider()
                 Text(
                     pluralStringResource(R.plurals.import_report, report.total, report.name, report.found, report.total),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                if (report.missing.isNotEmpty()) Text(
-                    stringResource(R.string.import_missing, report.missing.joinToString("\n")),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                if (report.missing.isNotEmpty()) {
+                    Text(stringResource(R.string.import_missing_title), style = MaterialTheme.typography.bodySmall)
+                    report.missing.forEach { track ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                track.display(),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            TextButton(onClick = { viewModel.startManual(reportIndex, track) }) {
+                                Text(stringResource(R.string.import_search_manual))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/** The search by hand: a field to paste "Name Artist" into and the songs found to pick from. */
+@Composable
+private fun ManualSearchDialog(manual: ManualSearch, viewModel: ImportViewModel) {
+    AlertDialog(
+        onDismissRequest = viewModel::closeManual,
+        title = { Text(stringResource(R.string.import_manual_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(manual.track.display(), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = manual.query,
+                    onValueChange = viewModel::editManualQuery,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.import_manual_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { viewModel.searchManual() }),
+                )
+                Button(enabled = !manual.busy && manual.query.isNotBlank(), onClick = viewModel::searchManual) {
+                    Text(stringResource(R.string.import_manual_search))
+                }
+                if (manual.busy) CircularProgressIndicator()
+                manual.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (manual.searched && manual.results.isEmpty() && manual.error == null && !manual.busy) {
+                    Text(stringResource(R.string.import_manual_none))
+                }
+                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                    items(manual.results) { result ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.pickManual(result) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AsyncImage(
+                                model = result.song.thumbnail?.toString(),
+                                contentDescription = null,
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)),
+                            )
+                            Column(modifier = Modifier.padding(start = 12.dp)) {
+                                Text(
+                                    result.song.name.orEmpty(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    result.artists.mapNotNull { it.name }.joinToString(", "),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = viewModel::closeManual) { Text(stringResource(R.string.import_manual_close)) } },
+    )
 }
 
 private fun displayName(context: Context, uri: Uri): String =

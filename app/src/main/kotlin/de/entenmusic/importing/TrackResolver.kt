@@ -53,6 +53,15 @@ class TrackResolver(
         return song
     }
 
+    /** The songs YouTube Music finds for the free text [query], for a search by hand. */
+    suspend fun search(query: String): List<RemoteSong> =
+        provider.search(query, YouTubeSearchFilter.SONGS).items
+            .filterIsInstance<YouTubeItem.SongItem>()
+            .map { it.song }
+
+    /** Stores a song the user picked by hand, so a playlist can hold it. */
+    suspend fun adopt(song: RemoteSong) = store.store(song)
+
     /**
      * Looks the songs up one after the other. A failed lookup (no network, a refused request)
      * counts as not found for that song, the rest goes on, but a cancelled one stops it.

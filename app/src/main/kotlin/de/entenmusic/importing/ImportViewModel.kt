@@ -24,15 +24,43 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import de.entenmusic.ai.WantedTrack
 import me.knighthat.kreate3.database.model.UserPlaylist
+import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.database.repository.PlaylistRepository
 import me.knighthat.kreate3.model.Origin
 
 /** A playlist read from a file, which the user may leave out of the import. */
 data class ImportChoice(val playlist: ImportedPlaylist, val selected: Boolean = true)
 
-/** What became of one imported playlist. [missing] are the titles not found on YouTube Music. */
-data class ImportReport(val name: String, val found: Int, val total: Int, val missing: List<String>)
+/**
+ * What became of one imported playlist. [missing] are the songs not found on YouTube Music, they
+ * can be searched for by hand and are added to the playlist [playlistId].
+ */
+data class ImportReport(
+    val name: String,
+    val found: Int,
+    val total: Int,
+    val missing: List<WantedTrack>,
+    val playlistId: Long?,
+)
+
+/** The manual search for one missing song of a report. */
+data class ManualSearch(
+    val report: Int,
+    val track: WantedTrack,
+    val query: String,
+    val results: List<RemoteSong> = emptyList(),
+    val busy: Boolean = false,
+    val searched: Boolean = false,
+    val error: String? = null,
+)
+
+/** The text a missing song is searched by at first: "Title Artist". */
+internal fun WantedTrack.searchText(): String = (listOf(title) + artists.take(1)).joinToString(" ")
+
+/** What the list of not found songs shows for one: "Artist – Title". */
+fun WantedTrack.display(): String = (artists.take(1) + title).reversed().joinToString(" – ")
 
 data class ImportState(
     val choices: List<ImportChoice> = emptyList(),
@@ -40,6 +68,7 @@ data class ImportState(
     val working: Triple<String, Int, Int>? = null,
     val reports: List<ImportReport> = emptyList(),
     val message: String? = null,
+    val manual: ManualSearch? = null,
 )
 
 /**
@@ -95,14 +124,15 @@ class ImportViewModel(
                     val result = resolver.resolveAll(playlist.tracks) { done, total ->
                         _state.value = _state.value.copy(working = Triple(playlist.name, done, total))
                     }
-                    if (result.songs.isNotEmpty()) {
-                        val id = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = playlist.name))
-                        // A song that is in the list twice is added once
-                        result.songs.forEach { playlists.addSong(id, it.song.id) }
-                    }
+                    // A list with songs not found is saved too, they can be searched for by hand
+                    val id = if (result.songs.isNotEmpty() || result.missing.isNotEmpty()) {
+                        playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = playlist.name)).also { id ->
+                            // A song that is in the list twice is added once
+                            result.songs.forEach { playlists.addSong(id, it.song.id) }
+                        }
+                    } else null
                     reports += ImportReport(
-                        playlist.name, result.songs.size, playlist.tracks.size,
-                        result.missing.map { (it.artists.take(1) + it.title).reversed().joinToString(" – ") },
+                        playlist.name, result.songs.size, playlist.tracks.size, result.missing, id,
                     )
                 }
                 _state.value = ImportState(reports = reports)
@@ -113,6 +143,63 @@ class ImportViewModel(
                     working = null,
                     reports = reports,
                     message = "Import abgebrochen: ${e.message ?: e.javaClass.simpleName}",
+                )
+            }
+        }
+    }
+
+    /** Opens the search by hand for the missing song [track] of the report [report]. */
+    fun startManual(report: Int, track: WantedTrack) {
+        _state.value = _state.value.copy(manual = ManualSearch(report, track, track.searchText()))
+    }
+
+    fun closeManual() {
+        _state.value = _state.value.copy(manual = null)
+    }
+
+    fun editManualQuery(query: String) {
+        val manual = _state.value.manual ?: return
+        _state.value = _state.value.copy(manual = manual.copy(query = query))
+    }
+
+    /** Searches YouTube Music for the text of the search field, name and artist as the user typed them. */
+    fun searchManual() {
+        val manual = _state.value.manual ?: return
+        val query = manual.query.trim()
+        if (query.isEmpty() || manual.busy) return
+        _state.value = _state.value.copy(manual = manual.copy(busy = true, error = null))
+        viewModelScope.launch {
+            val next = try {
+                manual.copy(query = manual.query, results = resolver.search(query), busy = false, searched = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                manual.copy(busy = false, error = "Suche fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+            }
+            // Only when the same search is still open
+            if (_state.value.manual?.track == manual.track) _state.value = _state.value.copy(manual = next)
+        }
+    }
+
+    /** Adds the song the user picked to the playlist of the report, it is then no longer missing. */
+    fun pickManual(song: RemoteSong) {
+        val manual = _state.value.manual ?: return
+        val report = _state.value.reports.getOrNull(manual.report) ?: return
+        val playlistId = report.playlistId ?: return
+        viewModelScope.launch {
+            try {
+                resolver.adopt(song)
+                playlists.addSong(playlistId, song.song.id)
+                val updated = report.copy(found = report.found + 1, missing = report.missing - manual.track)
+                _state.value = _state.value.copy(
+                    reports = _state.value.reports.mapIndexed { i, r -> if (i == manual.report) updated else r },
+                    manual = null,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    manual = manual.copy(error = "Hinzufügen fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}"),
                 )
             }
         }

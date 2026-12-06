@@ -40,4 +40,12 @@ class HomeGenresTest {
         val labels = HomeGenres.ALL.map { it.label }
         assertTrue(labels.containsAll(listOf("Filmmusik", "Gaming-Musik", "Fitness & Workout", "Schlafen", "Fokus")))
     }
+
+    @Test
+    fun `the genres fill whole columns of two rows`() {
+        assertEquals(0, HomeGenres.GENRES.size % 2)
+        assertEquals(HomeGenres.GENRES.size / 2, columnsOf(HomeGenres.GENRES))
+        assertEquals(listOf("Pop", "Rock"), columnOf(HomeGenres.GENRES, 0).map { it?.label })
+        assertEquals(null, columnOf(HomeGenres.GENRES, columnsOf(HomeGenres.GENRES)).first())
+    }
 }
