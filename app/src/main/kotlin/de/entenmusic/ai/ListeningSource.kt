@@ -19,6 +19,7 @@ package de.entenmusic.ai
 
 import me.knighthat.kreate3.database.model.PlayPeriod
 import me.knighthat.kreate3.database.repository.HistoryRepository
+import me.knighthat.kreate3.database.repository.UserSongRepository
 import me.knighthat.kreate3.model.Origin
 import kotlin.time.Instant
 
@@ -26,13 +27,25 @@ import kotlin.time.Instant
  * The listens of the active user, read from their own history. Radio is not in it: the app does not
  * record radio as a listen, so it never reaches the statistics or the recommendations.
  */
-class ListeningSource(private val history: HistoryRepository) {
+class ListeningSource(
+    private val history: HistoryRepository,
+    private val userSongs: UserSongRepository,
+) {
 
     /** Listens from [from] until [until], the newest first. */
-    suspend fun listens(from: Instant, until: Instant): List<Listen> =
-        history.listPlays(
+    suspend fun listens(from: Instant, until: Instant): List<Listen> {
+        // Plays of songs without a library entry are not listed: earlier plays get theirs now
+        try {
+            userSongs.adoptPlayedSongs()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The plays are read as they are
+        }
+        return history.listPlays(
             periods = listOf(PlayPeriod(from, until)),
             origins = emptySet<Origin>(),
             newestFirst = true,
         ).mapNotNull { it.toListen() }
+    }
 }

@@ -84,7 +84,7 @@ val uiModule = module {
     single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get()) }
 
     single { AudioSettings(androidContext()) }
-    single { PlayRecorder(get(), get()) }
+    single { PlayRecorder(get(), get(), get()) }
     single {
         BrowseLibrary(
             get(), get(), get(),
@@ -108,7 +108,7 @@ val uiModule = module {
     viewModelOf(::HomeViewModel)
     single { VoiceSearch(get(), get()) }
     single { YouTubeCandidateSource(get()) }
-    single { ListeningSource(get()) }
+    single { ListeningSource(get(), get()) }
     single { AlarmSettings(androidContext()) }
     single { SmartHomeSettings(androidContext()) }
     single { PlayerSettings(androidContext()) }

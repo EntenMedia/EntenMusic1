@@ -225,6 +225,12 @@ interface UserSongRepository {
     suspend fun remove(songId: String)
 
     /**
+     * Gives the songs the user played a library entry if they have none, without it the history
+     * does not list them. Songs that have one stay as they are.
+     */
+    suspend fun adoptPlayedSongs()
+
+    /**
      * Takes [thumbnail] off the songs of every user whose own cover it is, of the song [songId]
      * only, or of any when `null`, like a file deleted or about to be. A row that keeps nothing
      * else about its song is deleted, the song leaves that user's library; any other gets the

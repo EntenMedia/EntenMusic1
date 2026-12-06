@@ -22,17 +22,20 @@ import de.entenmusic.radio.RadioIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import me.knighthat.kreate3.database.repository.HistoryRepository
+import me.knighthat.kreate3.database.repository.UserSongRepository
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Writes the plays of the player into the user's history, the source of the statistics and of what
  * the AI knows of the taste. A song heard for less than [MIN_PLAYED_MILLIS] is a skip, not a play,
  * and is not written. Radio is never written. A song that is not stored in the database is not written either, the
- * history only links to stored songs.
+ * history only links to stored songs. A written song also gets a library entry, without it the history can't list it.
  */
 class PlayRecorder(
     private val history: HistoryRepository,
+    private val userSongs: UserSongRepository,
     private val scope: CoroutineScope,
 ) {
 
@@ -42,11 +45,16 @@ class PlayRecorder(
         if (RadioIds.isRadio(finished.songId)) return
         scope.launch {
             try {
+                // The history is read through the user's library (a play of a song that is not in it
+                // is never listed), so the song gets its library entry first, left as it is if it has one
+                userSongs.update(finished.songId) { it }
                 history.recordPlay(finished.songId, finished.millis.milliseconds)
+                DebugLog.i("History", "recorded ${finished.songId} ${finished.millis} ms") // DEBUGLOG-TEMP
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logger.w(e, "PlayRecorder") { "Play of ${finished.songId} not recorded" }
+                DebugLog.e("History", "NOT recorded ${finished.songId}: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
             }
         }
     }

@@ -102,6 +102,15 @@ internal interface UserSongDao {
     @Upsert
     suspend fun upsert(song: UserSongEntity)
 
+    /** Gives every song the user played a library entry, if it has none. Existing ones stay as they are. */
+    @Query(
+        """
+        INSERT OR IGNORE INTO user_song (user_id, song_id, created_at, updated_at)
+        SELECT DISTINCT h.user_id, h.song_id, :now, :now FROM playback_history h WHERE h.user_id = :userId
+        """
+    )
+    suspend fun adoptPlayed(userId: String, now: Instant)
+
     /**
      * Adds the songs the user doesn't have yet. Songs already there keep their overrides.
      */

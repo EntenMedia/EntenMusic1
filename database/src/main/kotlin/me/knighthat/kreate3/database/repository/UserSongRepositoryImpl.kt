@@ -255,6 +255,8 @@ internal class UserSongRepositoryImpl(
         }
     }
 
+    override suspend fun adoptPlayedSongs() = userSongDao.adoptPlayed(scope.requireId(), clock.now())
+
     override suspend fun remove(songId: String) =
         userSongDao.delete(scope.requireId(), songId)
 
