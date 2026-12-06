@@ -172,6 +172,25 @@ class PlayerConnection(private val context: Context) {
     /** Plays the song at [index] of the queue. */
     fun skipTo(index: Int) = run { it.seekToDefaultPosition(index) }
 
+    /** Puts [song] right after the one that plays. */
+    fun playNext(song: PlayableSong) = enqueue(song, next = true)
+
+    /** Puts [song] at the end of the queue. */
+    fun addToQueue(song: PlayableSong) = enqueue(song, next = false)
+
+    private fun enqueue(song: PlayableSong, next: Boolean) {
+        val item = song.toMediaItem()
+        run {
+            if (it.mediaItemCount == 0) {
+                it.setMediaItem(item)
+                it.prepare()
+                it.play()
+            } else {
+                it.addMediaItem(if (next) it.currentMediaItemIndex + 1 else it.mediaItemCount, item)
+            }
+        }
+    }
+
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
     /** Off, whole playlist, the song once more, the song endlessly, see [Repeat]. */

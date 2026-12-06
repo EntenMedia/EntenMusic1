@@ -17,6 +17,13 @@
  */
 package de.entenmusic.library
 
+import org.koin.compose.koinInject
+import me.knighthat.kreate3.database.model.UserPlaylist
+import de.entenmusic.playback.PlayerIcons
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,6 +69,17 @@ fun PlaylistsScreen(
     val playlists by viewModel.list.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val covers by viewModel.covers.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val flags = koinInject<PlaylistFlags>()
+    val favoriteIds by flags.favorites.collectAsStateWithLifecycle()
+    var renaming by remember { mutableStateOf<UserPlaylist?>(null) }
+    var onlyFavorites by remember { mutableStateOf(false) }
+    // Pinned ones first, then the favorites, the rest in the order of the list
+    val shown = remember(playlists, favoriteIds, onlyFavorites) {
+        playlists
+            .filter { !onlyFavorites || it.id in favoriteIds }
+            .sortedWith(compareByDescending<UserPlaylist> { it.isPinned }.thenByDescending { it.id in favoriteIds })
+    }
     val wide = rememberIsWide()
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Long?>(null) }
@@ -91,6 +109,12 @@ fun PlaylistsScreen(
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
+            FilterChip(
+                selected = onlyFavorites,
+                onClick = { onlyFavorites = !onlyFavorites },
+                label = { Text(stringResource(R.string.playlists_only_favorites)) },
+                leadingIcon = { Icon(PlayerIcons.Heart, null, Modifier.size(18.dp)) },
+            )
             if (playlists.isEmpty()) {
                 Text(stringResource(R.string.playlists_empty))
             } else {
@@ -100,7 +124,7 @@ fun PlaylistsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(playlists, key = { it.id }) { playlist ->
+                    items(shown, key = { it.id }) { playlist ->
                         Column {
                             Row(
                                 modifier = Modifier
@@ -110,15 +134,41 @@ fun PlaylistsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 64.dp)
-                                Text(
-                                    playlist.name,
+                                Column(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(horizontal = 12.dp),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                TextButton(onClick = { deleting = playlist.id }) {
-                                    Text(stringResource(R.string.action_delete))
+                                ) {
+                                    Text(playlist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+                                    stats[playlist.id]?.let {
+                                        Text(
+                                            stringResource(R.string.playlist_stats, it.count, formatTotal(it.duration)),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { viewModel.togglePin(playlist) }) {
+                                    Icon(
+                                        PlayerIcons.Pin, stringResource(R.string.playlist_pin),
+                                        tint = if (playlist.isPinned) MaterialTheme.colorScheme.secondary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(onClick = { flags.toggleFavorite(playlist.id) }) {
+                                    val marked = playlist.id in favoriteIds
+                                    Icon(
+                                        if (marked) PlayerIcons.Heart else PlayerIcons.HeartOutline,
+                                        stringResource(R.string.playlist_favorite),
+                                        tint = if (marked) MaterialTheme.colorScheme.error
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(onClick = { renaming = playlist }) {
+                                    Icon(PlayerIcons.Edit, stringResource(R.string.playlist_rename))
+                                }
+                                IconButton(onClick = { deleting = playlist.id }) {
+                                    Icon(PlayerIcons.Delete, stringResource(R.string.action_delete))
                                 }
                             }
                             HorizontalDivider()
@@ -136,6 +186,18 @@ fun PlaylistsScreen(
             creating = false
         },
     )
+
+    renaming?.let { playlist ->
+        NamePlaylistDialog(
+            onDismiss = { renaming = null },
+            onCreate = {
+                viewModel.rename(playlist, it)
+                renaming = null
+            },
+            initial = playlist.name,
+            confirm = R.string.action_save,
+        )
+    }
 
     deleting?.let { id ->
         AlertDialog(
@@ -158,8 +220,13 @@ fun PlaylistsScreen(
 
 /** Asks for the name of a new playlist. */
 @Composable
-fun NamePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+fun NamePlaylistDialog(
+    onDismiss: () -> Unit,
+    onCreate: (String) -> Unit,
+    initial: String = "",
+    confirm: Int = R.string.action_create,
+) {
+    var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.playlist_new)) },
@@ -173,7 +240,7 @@ fun NamePlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = { onCreate(name) }) {
-                Text(stringResource(R.string.action_create))
+                Text(stringResource(confirm))
             }
         },
         dismissButton = {

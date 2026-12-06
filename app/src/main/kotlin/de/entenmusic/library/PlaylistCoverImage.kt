@@ -79,3 +79,16 @@ internal fun formatDuration(duration: Duration?): String? {
     val seconds = total % 60
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
 }
+
+/** `1h 47m 8s`, the whole length of a playlist. */
+internal fun formatTotal(duration: Duration): String {
+    val total = duration.inWholeSeconds.coerceAtLeast(0)
+    val hours = total / 3600
+    val minutes = total % 3600 / 60
+    val seconds = total % 60
+    return buildList {
+        if (hours > 0) add("${hours}h")
+        if (hours > 0 || minutes > 0) add("${minutes}m")
+        add("${seconds}s")
+    }.joinToString(" ")
+}

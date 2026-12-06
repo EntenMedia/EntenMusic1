@@ -45,15 +45,18 @@ class RemoteListViewModel(
 
     private var loaded: String? = null
 
-    fun load(album: Boolean, id: String) {
-        val key = (if (album) "album:" else "playlist:") + id
+    fun load(kind: RemoteKind, id: String) {
+        val key = kind.name + ":" + id
         if (loaded == key) return
         loaded = key
         _state.value = RemoteListState()
         viewModelScope.launch {
             try {
-                val songs = if (album) youTube.albumPage(id)?.songs.orEmpty()
-                else youTube.allPlaylistSongs(id).orEmpty()
+                val songs = when (kind) {
+                    RemoteKind.ALBUM -> youTube.albumPage(id)?.songs.orEmpty()
+                    RemoteKind.ARTIST -> youTube.artistPage(id)?.topSongs.orEmpty()
+                    RemoteKind.PLAYLIST -> youTube.allPlaylistSongs(id).orEmpty()
+                }
                 _state.value = RemoteListState(loading = false, songs = songs)
             } catch (e: CancellationException) {
                 throw e

@@ -17,6 +17,10 @@
  */
 package de.entenmusic.ui
 
+import de.entenmusic.library.SongMenuSheet
+import de.entenmusic.library.MenuSong
+import androidx.core.net.toUri
+import androidx.compose.foundation.combinedClickable
 import coil3.compose.AsyncImage
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.layout.ContentScale
@@ -128,6 +132,7 @@ private fun NavButton(item: NavItem, modifier: Modifier = Modifier) {
  * account state and runs a real search, nothing here is made up. It is replaced by the home
  * screen in step 6.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun StatusScreen(
     onOpenPlaylists: () -> Unit,
@@ -163,6 +168,7 @@ fun StatusScreen(
 
     val tv = remember { isTelevision(context) }
     val wide = rememberIsWide()
+    var menuSong by remember { mutableStateOf<MenuSong?>(null) }
     val nav = listOf(
         NavItem(R.string.ente_title, PlayerIcons.Similar, onOpenEnte, true),
         NavItem(R.string.favorites_title, PlayerIcons.Heart, onOpenFavorites, false),
@@ -218,7 +224,11 @@ fun StatusScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .combinedClickable(
+                                        onLongClick = {
+                                            menuSong = MenuSong(song.id, song.title, song.artists, hit.cover.toUri())
+                                        },
+                                    ) {
                                         // The history links to stored songs, so they are
                                         // stored before they play
                                         scope.launch {
@@ -256,6 +266,7 @@ fun StatusScreen(
                     }
         }
 
+        menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null }) }
         if (playerState.hasMedia) MiniPlayer(playerState, player, onOpenPlayer)
     }
 

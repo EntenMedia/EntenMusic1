@@ -17,6 +17,22 @@
  */
 package de.entenmusic.library
 
+import kotlinx.coroutines.launch
+import de.entenmusic.playback.PlayerIcons
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +81,7 @@ import kotlin.math.roundToInt
  * One playlist. The order is changed by dragging the ≡ handle or with the arrow buttons, a tap
  * plays from that song. At the end the AI's suggestions, which are only added when picked.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlaylistDetailScreen(
     playlistId: Long,
@@ -79,9 +96,25 @@ fun PlaylistDetailScreen(
     val downloads = koinInject<SongDownloads>()
     val downloadState by downloads.state.collectAsStateWithLifecycle()
 
-    val playable = entries.map {
-        PlayableSong(it.song.id, it.song.name ?: it.song.id, it.artists)
+    // The order shown is the order played. Dragging only works in the own order, the other two sort
+    var sortName by rememberSaveable { mutableStateOf("MANUAL") }
+    val manual = sortName == "MANUAL"
+    val shown = remember(entries, sortName) {
+        when (sortName) {
+            "TITLE" -> entries.sortedBy { (it.song.name ?: it.song.id).lowercase() }
+            "ARTIST" -> entries.sortedBy { it.artists.firstOrNull().orEmpty().lowercase() }
+            else -> entries
+        }
     }
+    val playable = shown.map {
+        PlayableSong(it.song.id, it.song.name ?: it.song.id, it.artists, artwork = it.song.thumbnail)
+    }
+    val repo = koinInject<me.knighthat.kreate3.database.repository.PlaylistRepository>()
+    val flags = koinInject<PlaylistFlags>()
+    val favoriteIds by flags.favorites.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var renaming by remember { mutableStateOf(false) }
+    var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     val listState = rememberLazyListState()
     // The song being dragged and how far it is, it moves with the finger and is placed on release
@@ -111,6 +144,75 @@ fun PlaylistDetailScreen(
                         enabled = playable.isNotEmpty(),
                         onClick = { player.play(playable, 0) },
                     ) { Text(stringResource(R.string.player_play)) }
+                }
+            }
+            item {
+                val total = entries.fold(kotlin.time.Duration.ZERO) { sum, entry ->
+                    sum + (entry.song.duration ?: kotlin.time.Duration.ZERO)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlaylistCoverImage(
+                        playlist?.thumbnail,
+                        entries.mapNotNull { it.song.thumbnail }.distinct().take(4),
+                        96.dp,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.playlist_stats, entries.size, formatTotal(total)),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    playlist?.let { current ->
+                        IconButton(onClick = {
+                            scope.launch { runCatching { repo.save(current.copy(isPinned = !current.isPinned)) } }
+                        }) {
+                            Icon(
+                                PlayerIcons.Pin, stringResource(R.string.playlist_pin),
+                                tint = if (current.isPinned) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { flags.toggleFavorite(current.id) }) {
+                            val marked = current.id in favoriteIds
+                            Icon(
+                                if (marked) PlayerIcons.Heart else PlayerIcons.HeartOutline,
+                                stringResource(R.string.playlist_favorite),
+                                tint = if (marked) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { renaming = true }) {
+                            Icon(PlayerIcons.Edit, stringResource(R.string.playlist_rename))
+                        }
+                    }
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        "MANUAL" to R.string.playlist_sort_manual,
+                        "TITLE" to R.string.playlist_sort_title,
+                        "ARTIST" to R.string.playlist_sort_artist,
+                    ).forEach { (key, label) ->
+                        FilterChip(
+                            selected = sortName == key,
+                            onClick = { sortName = key },
+                            label = { Text(stringResource(label)) },
+                            leadingIcon = if (key == "MANUAL") null else {
+                                { Icon(PlayerIcons.Sort, null, Modifier.size(18.dp)) }
+                            } ,
+                        )
+                    }
                 }
             }
             item {
@@ -174,49 +276,67 @@ fun PlaylistDetailScreen(
             }
             if (entries.isEmpty()) item { Text(stringResource(R.string.playlist_empty)) }
 
-            itemsIndexed(entries, key = { _, entry -> entry.song.id }) { index, entry ->
+            itemsIndexed(shown, key = { _, entry -> entry.song.id }) { index, entry ->
                 val dragged = draggedId == entry.song.id
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .zIndex(if (dragged) 1f else 0f)
                         .graphicsLayer { translationY = if (dragged) dragOffset else 0f }
-                        .clickable { player.play(playable, index) }
+                        .combinedClickable(
+                            onClick = { player.play(playable, index) },
+                            onLongClick = {
+                                menuSong = MenuSong(
+                                    entry.song.id, entry.song.name ?: entry.song.id, entry.artists, entry.song.thumbnail,
+                                )
+                            },
+                        )
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        "≡",
+                    if (manual) {
+                        Text(
+                            "≡",
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .pointerInput(entry.song.id, index, shown.size) {
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            draggedId = entry.song.id
+                                            dragOffset = 0f
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragOffset += amount.y
+                                        },
+                                        onDragEnd = {
+                                            val height = listState.layoutInfo.visibleItemsInfo
+                                                .firstOrNull { it.key == entry.song.id }?.size
+                                            if (height != null && height > 0) {
+                                                val places = (dragOffset / height).roundToInt()
+                                                    .coerceIn(-index, shown.lastIndex - index)
+                                                if (places != 0) viewModel.move(entry.song.id, places)
+                                            }
+                                            draggedId = null
+                                            dragOffset = 0f
+                                        },
+                                        onDragCancel = {
+                                            draggedId = null
+                                            dragOffset = 0f
+                                        },
+                                    )
+                                },
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                    AsyncImage(
+                        model = entry.song.thumbnail,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .padding(end = 12.dp)
-                            .pointerInput(entry.song.id, index, entries.size) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        draggedId = entry.song.id
-                                        dragOffset = 0f
-                                    },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        dragOffset += amount.y
-                                    },
-                                    onDragEnd = {
-                                        val height = listState.layoutInfo.visibleItemsInfo
-                                            .firstOrNull { it.key == entry.song.id }?.size
-                                        if (height != null && height > 0) {
-                                            val places = (dragOffset / height).roundToInt()
-                                                .coerceIn(-index, entries.lastIndex - index)
-                                            if (places != 0) viewModel.move(entry.song.id, places)
-                                        }
-                                        draggedId = null
-                                        dragOffset = 0f
-                                    },
-                                    onDragCancel = {
-                                        draggedId = null
-                                        dragOffset = 0f
-                                    },
-                                )
-                            },
-                        style = MaterialTheme.typography.titleLarge,
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(6.dp)),
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -225,22 +345,18 @@ fun PlaylistDetailScreen(
                             maxLines = 1,
                         )
                         Text(
-                            (listOf(entry.artists.joinToString(", ")) + listOfNotNull(formatDuration(entry.song.duration)))
-                                .filter { it.isNotBlank() }.joinToString(" · "),
+                            entry.artists.joinToString(", "),
                             maxLines = 1,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(
-                        enabled = index > 0,
-                        onClick = { viewModel.move(entry.song.id, -1) },
-                    ) { Text("▲") }
-                    TextButton(
-                        enabled = index < entries.lastIndex,
-                        onClick = { viewModel.move(entry.song.id, 1) },
-                    ) { Text("▼") }
-                    TextButton(onClick = { viewModel.remove(entry.song.id) }) { Text("✕") }
+                    formatDuration(entry.song.duration)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 8.dp))
+                    }
+                    IconButton(onClick = { viewModel.remove(entry.song.id) }) {
+                        Icon(PlayerIcons.RemoveFromList, stringResource(R.string.menu_remove_from_playlist))
+                    }
                 }
                 HorizontalDivider()
             }
@@ -307,5 +423,20 @@ fun PlaylistDetailScreen(
                 }
             }
         }
+    }
+
+    menuSong?.let { song ->
+        SongMenuSheet(song, onDismiss = { menuSong = null }, onRemoveFromPlaylist = { viewModel.remove(song.id) })
+    }
+    if (renaming) playlist?.let { current ->
+        NamePlaylistDialog(
+            onDismiss = { renaming = false },
+            onCreate = { name ->
+                scope.launch { runCatching { repo.save(current.copy(name = name.trim())) } }
+                renaming = false
+            },
+            initial = current.name,
+            confirm = R.string.action_save,
+        )
     }
 }

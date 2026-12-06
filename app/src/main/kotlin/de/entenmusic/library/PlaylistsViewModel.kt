@@ -42,6 +42,9 @@ sealed interface AddResult {
     data class Failed(val reason: String?) : AddResult
 }
 
+/** How many songs a playlist has and how long they play together. */
+data class PlaylistStats(val count: Int, val duration: kotlin.time.Duration)
+
 /** The playlists of the signed in user, and adding songs to them. */
 class PlaylistsViewModel(
     private val playlists: PlaylistRepository,
@@ -54,6 +57,9 @@ class PlaylistsViewModel(
     /** The covers of the songs of each playlist without a cover of its own, up to four. */
     private val _covers = MutableStateFlow<Map<Long, List<Uri>>>(emptyMap())
     val covers: StateFlow<Map<Long, List<Uri>>> = _covers.asStateFlow()
+
+    private val _stats = MutableStateFlow<Map<Long, PlaylistStats>>(emptyMap())
+    val stats: StateFlow<Map<Long, PlaylistStats>> = _stats.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
@@ -83,6 +89,27 @@ class PlaylistsViewModel(
         }
     }
 
+    /** Pins the playlist to the top of the list, or lets it go. */
+    fun togglePin(playlist: UserPlaylist) {
+        viewModelScope.launch {
+            guarded {
+                playlists.save(playlist.copy(isPinned = !playlist.isPinned))
+                _list.value = playlists.list()
+            }
+        }
+    }
+
+    fun rename(playlist: UserPlaylist, name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            guarded {
+                playlists.save(playlist.copy(name = trimmed))
+                _list.value = playlists.list()
+            }
+        }
+    }
+
     fun delete(playlistId: Long) {
         viewModelScope.launch {
             guarded {
@@ -93,9 +120,12 @@ class PlaylistsViewModel(
     }
 
     private suspend fun loadCovers(list: List<UserPlaylist>) {
+        val songs = list.associate { it.id to playlists.songsInOrder(it.id).first() }
         _covers.value = list.filter { it.thumbnail == null }.associate { playlist ->
-            playlist.id to playlists.songsInOrder(playlist.id).first()
-                .mapNotNull { it.thumbnail }.distinct().take(COVERS_PER_PLAYLIST)
+            playlist.id to songs.getValue(playlist.id).mapNotNull { it.thumbnail }.distinct().take(COVERS_PER_PLAYLIST)
+        }
+        _stats.value = songs.mapValues { (_, items) ->
+            PlaylistStats(items.size, items.fold(kotlin.time.Duration.ZERO) { sum, song -> sum + (song.duration ?: kotlin.time.Duration.ZERO) })
         }
     }
 

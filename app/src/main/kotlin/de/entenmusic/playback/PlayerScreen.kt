@@ -17,6 +17,9 @@
  */
 package de.entenmusic.playback
 
+import de.entenmusic.library.SongMenuSheet
+import de.entenmusic.library.MenuSong
+import androidx.core.net.toUri
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -140,6 +143,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     var openOnPlay by remember { mutableStateOf(settings.openOnPlay) }
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val favorites = koinViewModel<de.entenmusic.library.FavoritesViewModel>()
+    var menuOpen by remember { mutableStateOf(false) }
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
     val downloads = koinInject<SongDownloads>()
@@ -377,6 +381,18 @@ fun PlayerScreen(onBack: () -> Unit) {
                     tint = if (showLyrics) active else null,
                 )
                 SleepControl(state.sleepEndsAt, player::setSleepTimer)
+                if (id != null && !radio) {
+                    PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })
+                    if (menuOpen) SongMenuSheet(
+                        MenuSong(
+                            id,
+                            state.title.orEmpty(),
+                            state.artist.orEmpty().split(", ").filter { it.isNotBlank() },
+                            cover?.toUri(),
+                        ),
+                        onDismiss = { menuOpen = false },
+                    )
+                }
                 PlayerIcon(
                     PlayerIcons.Similar, stringResource(R.string.player_similar),
                     {

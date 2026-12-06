@@ -17,6 +17,11 @@
  */
 package de.entenmusic.library
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,9 +61,10 @@ import org.koin.compose.koinInject
  * A playlist or album of YouTube Music: the cover and the songs with their length first, a tap on
  * a song or on "Play" starts it. Opening the list plays nothing.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RemoteListScreen(
-    album: Boolean,
+    kind: RemoteKind,
     id: String,
     title: String,
     image: String?,
@@ -67,7 +73,8 @@ fun RemoteListScreen(
 ) {
     val player = koinInject<PlayerConnection>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(album, id) { viewModel.load(album, id) }
+    LaunchedEffect(kind, id) { viewModel.load(kind, id) }
+    var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -104,7 +111,17 @@ fun RemoteListScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { viewModel.playable { player.play(it, index) } }
+                        .combinedClickable(
+                            onClick = { viewModel.playable { player.play(it, index) } },
+                            onLongClick = {
+                                menuSong = MenuSong(
+                                    remote.song.id,
+                                    remote.song.name ?: remote.song.id,
+                                    remote.artists.mapNotNull { artist -> artist.name },
+                                    remote.song.thumbnail ?: remote.album?.thumbnail,
+                                )
+                            },
+                        )
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -135,4 +152,5 @@ fun RemoteListScreen(
             }
         }
     }
+    menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null }) }
 }

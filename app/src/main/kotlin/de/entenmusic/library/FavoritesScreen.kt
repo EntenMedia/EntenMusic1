@@ -17,6 +17,11 @@
  */
 package de.entenmusic.library
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +61,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 /** The favorites: cover, title, artist and length, in the order chosen, a tap plays from that song. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinViewModel()) {
     val player = koinInject<PlayerConnection>()
@@ -63,6 +69,7 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
+    var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     val playable = list.map {
         PlayableSong(it.songId, it.name ?: it.songId, it.artists, artwork = it.thumbnail)
@@ -107,7 +114,10 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { player.play(playable, index) }
+                        .combinedClickable(
+                            onClick = { player.play(playable, index) },
+                            onLongClick = { menuSong = MenuSong(song.songId, song.name ?: song.songId, song.artists, song.thumbnail) },
+                        )
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -144,6 +154,7 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
             }
         }
     }
+    menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null; viewModel.refresh() }) }
 }
 
 private fun sortLabel(order: FavoriteSort): Int = when (order) {

@@ -17,6 +17,8 @@
  */
 package de.entenmusic
 
+import de.entenmusic.library.RemoteNavigator
+import de.entenmusic.library.RemoteKind
 import de.entenmusic.debuglog.DebugLogScreen // DEBUGLOG-TEMP
 import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.Manifest
@@ -157,10 +159,25 @@ class MainActivity : ComponentActivity() {
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 // Where the back button of the player leads: the screen a song was started on
                 // The playlist or album of YouTube Music on show: what it is, shown before it plays
-                var remoteAlbum by rememberSaveable { mutableStateOf(false) }
+                var remoteKind by rememberSaveable { mutableStateOf(RemoteKind.PLAYLIST.name) }
+                var remoteReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var remoteId by rememberSaveable { mutableStateOf("") }
                 var remoteTitle by rememberSaveable { mutableStateOf("") }
                 var remoteImage by rememberSaveable { mutableStateOf<String?>(null) }
+                val navigator = koinInject<RemoteNavigator>()
+                LaunchedEffect(navigator) {
+                    navigator.target.collect { target ->
+                        if (target != null) {
+                            remoteKind = target.kind.name
+                            remoteId = target.id
+                            remoteTitle = target.title
+                            remoteImage = target.image
+                            remoteReturn = screen
+                            screen = Screen.REMOTE
+                            navigator.consumed()
+                        }
+                    }
+                }
                 var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
                 LaunchedEffect(screen) { DebugLog.i("Screen", screen.name) } // DEBUGLOG-TEMP
                 // Starting a song shows the player with its cover, as the user asked for
@@ -182,9 +199,10 @@ class MainActivity : ComponentActivity() {
                 var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
                 BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
-                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.REMOTE, Screen.FAVORITES),
+                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.FAVORITES),
                 ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
+                BackHandler(enabled = screen == Screen.REMOTE) { screen = remoteReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
 
                 when (screen) {
@@ -196,7 +214,8 @@ class MainActivity : ComponentActivity() {
                         onOpenEnte = { screen = Screen.ENTE },
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenRemote = { album, id, title, image ->
-                            remoteAlbum = album
+                            remoteKind = (if (album) RemoteKind.ALBUM else RemoteKind.PLAYLIST).name
+                            remoteReturn = Screen.HOME
                             remoteId = id
                             remoteTitle = title
                             remoteImage = image
@@ -253,11 +272,11 @@ class MainActivity : ComponentActivity() {
                     Screen.FAVORITES -> FavoritesScreen(onBack = { screen = Screen.HOME })
 
                     Screen.REMOTE -> RemoteListScreen(
-                        album = remoteAlbum,
+                        kind = RemoteKind.valueOf(remoteKind),
                         id = remoteId,
                         title = remoteTitle,
                         image = remoteImage,
-                        onBack = { screen = Screen.HOME },
+                        onBack = { screen = remoteReturn },
                     )
 
                     Screen.CHARTS -> ChartsScreen(onBack = { screen = Screen.HOME })
