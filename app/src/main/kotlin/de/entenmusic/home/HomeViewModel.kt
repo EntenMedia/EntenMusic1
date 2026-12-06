@@ -68,6 +68,8 @@ data class HomeState(
     val genre: HomeGenre? = null,
     /** The playlists of [genre], `null` while they load. */
     val genreRow: HomeRow? = null,
+    /** The top songs of [genre], `null` while they load. */
+    val genreCharts: HomeRow? = null,
 )
 
 /**
@@ -107,15 +109,41 @@ class HomeViewModel(
     }
 
     private var genreJob: Job? = null
+    private var chartsJob: Job? = null
+
+    /** Plays the songs of the chart row from the card [index] on. */
+    fun playChart(row: HomeRow, index: Int, onReady: (List<PlayableSong>, Int) -> Unit) {
+        viewModelScope.launch {
+            val remote = row.cards.mapNotNull { (it.action as? HomeAction.Song)?.remote }
+            if (remote.isEmpty()) return@launch
+            remote.forEach { runCatching { store.store(it) } }
+            onReady(remote.map { it.toPlayable() }, index.coerceIn(0, remote.lastIndex))
+        }
+    }
 
     /** Picks a genre and looks its playlists up, picking it again lets go of it. */
     fun selectGenre(genre: HomeGenre) {
         genreJob?.cancel()
         if (_state.value.genre == genre) {
-            _state.value = _state.value.copy(genre = null, genreRow = null)
+            _state.value = _state.value.copy(genre = null, genreRow = null, genreCharts = null)
             return
         }
-        _state.value = _state.value.copy(genre = genre, genreRow = null)
+        _state.value = _state.value.copy(genre = genre, genreRow = null, genreCharts = null)
+        // The songs YouTube Music's search ranks first for the genre, in that order
+        chartsJob?.cancel()
+        chartsJob = viewModelScope.launch {
+            val cards = try {
+                youTube.search(genre.query.removeSuffix(" Playlist"), YouTubeSearchFilter.SONGS).items
+                    .filterIsInstance<YouTubeItem.SongItem>()
+                    .mapNotNull { it.toCard() }
+                    .take(CHART_SIZE)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (_state.value.genre == genre) _state.value = _state.value.copy(genreCharts = HomeRow(genre.label, cards))
+        }
         genreJob = viewModelScope.launch {
             val started = System.nanoTime() // DEBUGLOG-TEMP
             val cards = try {
@@ -227,6 +255,7 @@ class HomeViewModel(
 
     private companion object {
         const val MAX_CARDS = 12
+        const val CHART_SIZE = 20
         const val MAX_ROWS = 8
     }
 }

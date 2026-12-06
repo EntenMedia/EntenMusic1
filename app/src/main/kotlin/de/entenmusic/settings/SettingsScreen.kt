@@ -50,6 +50,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import de.entenmusic.home.AddGenreResult
 import de.entenmusic.home.CustomGenres
+import de.entenmusic.home.GenreCheck
+import kotlinx.coroutines.launch
+import de.entenmusic.home.GenreVerdict
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -208,6 +211,9 @@ private fun CustomGenresBlock() {
     var name by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var result by remember { mutableStateOf<AddGenreResult?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    val check = koinInject<GenreCheck>()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.genres_custom_help), style = MaterialTheme.typography.bodySmall)
@@ -225,14 +231,26 @@ private fun CustomGenresBlock() {
             singleLine = true,
             label = { Text(stringResource(R.string.genres_custom_query)) },
         )
-        Button(enabled = name.isNotBlank(), onClick = {
-            val added = store.add(name, query)
-            result = added
-            if (added == AddGenreResult.ADDED) {
-                name = ""
-                query = ""
+        Button(enabled = name.isNotBlank() && !checking, onClick = {
+            val problem = store.validate(name)
+            if (problem != null) {
+                result = problem
+            } else scope.launch {
+                // YouTube Music has to know the genre before it is taken
+                checking = true
+                result = when (check.check(name.trim())) {
+                    GenreVerdict.EXISTS -> store.add(name, query).also {
+                        if (it == AddGenreResult.ADDED) {
+                            name = ""
+                            query = ""
+                        }
+                    }
+                    GenreVerdict.UNKNOWN -> AddGenreResult.NOT_FOUND
+                    GenreVerdict.UNREACHABLE -> AddGenreResult.UNREACHABLE
+                }
+                checking = false
             }
-        }) { Text(stringResource(R.string.genres_custom_add)) }
+        }) { Text(stringResource(if (checking) R.string.genres_custom_checking else R.string.genres_custom_add)) }
         result?.let {
             Text(
                 stringResource(
@@ -241,6 +259,8 @@ private fun CustomGenresBlock() {
                         AddGenreResult.EMPTY -> R.string.genres_custom_empty
                         AddGenreResult.TOO_LONG -> R.string.genres_custom_too_long
                         AddGenreResult.EXISTS -> R.string.genres_custom_exists
+                        AddGenreResult.NOT_FOUND -> R.string.genres_custom_not_found
+                        AddGenreResult.UNREACHABLE -> R.string.genres_custom_unreachable
                     }
                 ),
                 style = MaterialTheme.typography.bodySmall,

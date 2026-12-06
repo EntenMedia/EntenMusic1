@@ -105,6 +105,9 @@
     <string name="genres_custom_added">Hinzugefügt, du findest es am Ende der Genres auf der Startseite.</string>
     <string name="genres_custom_empty">Gib einen Namen ein.</string>
     <string name="genres_custom_too_long">Der Name ist zu lang (höchstens 40 Zeichen).</string>
+    <string name="genres_custom_checking">Prüfe bei YouTube Music …</string>
+    <string name="genres_custom_not_found">YouTube Music kennt dieses Genre nicht: dazu finden sich keine passenden Songs oder Playlists. Prüfe die Schreibweise.</string>
+    <string name="genres_custom_unreachable">YouTube Music ist gerade nicht erreichbar, das Genre konnte nicht geprüft werden. Es wurde nicht hinzugefügt.</string>
     <string name="genres_custom_exists">Dieses Genre gibt es schon.</string>
     <string name="genres_custom_remove">%1$s entfernen</string>
     <string name="settings_section_playback">Wiedergabe</string>
@@ -408,6 +411,8 @@
     <string name="favorite_remove">Favorit entfernen</string>
     <string name="action_save">Speichern</string>
     <string name="menu_change_cover">Vorschaubild ändern</string>
+    <string name="playlist_skip">Beim Abspielen überspringen</string>
+    <string name="playlist_unskip">Wieder mitspielen</string>
     <string name="playlist_change_cover">Cover ändern</string>
     <string name="playlist_cover_title">Neues Cover</string>
     <string name="playlist_cover_save">Speichern</string>
@@ -446,6 +451,8 @@
     <string name="home_best_of_note">Nach deinem Hörverhalten der letzten Wochen und Monate</string>
     <string name="home_best_of_count">%1$d Songs</string>
     <string name="home_genres">Genres und Stimmungen</string>
+    <string name="home_genre_charts">Top-Songs: %1$s</string>
+    <string name="home_genre_charts_note">Die Songs, die die Suche von YouTube Music zu diesem Genre an erste Stelle setzt. Keine offizielle Chart-Liste.</string>
     <string name="home_genre_loading">Playlists werden gesucht …</string>
     <string name="home_genre_empty">Zu diesem Genre hat YouTube Music keine Playlists geliefert.</string>
     <string name="home_seasonal">Passend zur Jahreszeit</string>

@@ -27,6 +27,8 @@ import de.entenmusic.playback.PlayerIcons
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -119,6 +121,14 @@ fun PlaylistDetailScreen(
     val repo = koinInject<me.knighthat.kreate3.database.repository.PlaylistRepository>()
     val flags = koinInject<PlaylistFlags>()
     val favoriteIds by flags.favorites.collectAsStateWithLifecycle()
+    // Songs marked to be skipped are left out when the playlist plays, a tap on one still plays it
+    val skippedAll by flags.skipped.collectAsStateWithLifecycle()
+    val skipped = skippedAll[playlistId].orEmpty()
+    fun playFrom(index: Int?) {
+        val keep = shown.indices.filter { it == index || shown[it].song.id !in skipped }
+        if (keep.isEmpty()) return
+        player.play(keep.map { playable[it] }, if (index == null) 0 else keep.indexOf(index))
+    }
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -195,7 +205,7 @@ fun PlaylistDetailScreen(
                     )
                     Button(
                         enabled = playable.isNotEmpty(),
-                        onClick = { player.play(playable, 0) },
+                        onClick = { playFrom(null) },
                     ) {
                         Icon(PlayerIcons.Play, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
@@ -344,7 +354,7 @@ fun PlaylistDetailScreen(
                         .zIndex(if (dragged) 1f else 0f)
                         .graphicsLayer { translationY = if (dragged) dragOffset else 0f }
                         .combinedClickable(
-                            onClick = { player.play(playable, index) },
+                            onClick = { playFrom(index) },
                             onLongClick = {
                                 menuSong = MenuSong(
                                     entry.song.id, entry.song.name ?: entry.song.id, entry.artists, entry.song.thumbnail,
@@ -407,11 +417,17 @@ fun PlaylistDetailScreen(
                             .size(48.dp)
                             .clip(RoundedCornerShape(6.dp)),
                     )
-                    Column(modifier = Modifier.weight(1f)) {
+                    val skip = entry.song.id in skipped
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(if (skip) Modifier.alpha(0.45f) else Modifier),
+                    ) {
                         Text(
                             (if (entry.song.id in downloadState.downloaded) "⬇ " else "") +
                                 (entry.song.name ?: entry.song.id),
                             maxLines = 1,
+                            textDecoration = if (skip) TextDecoration.LineThrough else null,
                         )
                         Text(
                             entry.artists.joinToString(", "),
@@ -422,6 +438,14 @@ fun PlaylistDetailScreen(
                     }
                     formatDuration(entry.song.duration)?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 8.dp))
+                    }
+                    IconButton(onClick = { flags.toggleSkipped(playlistId, entry.song.id) }) {
+                        Icon(
+                            PlayerIcons.Block,
+                            stringResource(if (skip) R.string.playlist_unskip else R.string.playlist_skip),
+                            tint = if (skip) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     IconButton(onClick = { viewModel.remove(entry.song.id) }) {
                         Icon(PlayerIcons.RemoveFromList, stringResource(R.string.menu_remove_from_playlist))

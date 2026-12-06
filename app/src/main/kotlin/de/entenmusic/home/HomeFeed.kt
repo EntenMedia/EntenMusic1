@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -181,6 +182,21 @@ fun HomeFeed(
                                     items(row.cards, key = { it.key }) { card ->
                                         Card(card.title, card.subtitle, card.image?.toString()) {
                                             onCard(card)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // The top songs of the genre: YouTube Music's search ranking, in order
+                        state.genreCharts?.takeIf { it.cards.isNotEmpty() }?.let { charts ->
+                            item(key = "section:genre-charts") {
+                                RowOfCards(
+                                    stringResource(R.string.home_genre_charts, genre.label),
+                                    stringResource(R.string.home_genre_charts_note),
+                                ) {
+                                    itemsIndexed(charts.cards, key = { _, card -> card.key }) { index, card ->
+                                        Card("${index + 1}. ${card.title}", card.subtitle, card.image?.toString()) {
+                                            viewModel.playChart(charts, index) { songs, start -> player.play(songs, start) }
                                         }
                                     }
                                 }

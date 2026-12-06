@@ -40,7 +40,31 @@ class PlaylistFlags(context: Context) {
         _favorites.value = next
     }
 
+    // Songs of a playlist that are left out when it plays: "<playlist id>:<song id>"
+    private val _skipped = MutableStateFlow(readSkipped())
+    val skipped: StateFlow<Map<Long, Set<String>>> = _skipped.asStateFlow()
+
+    private fun readSkipped(): Map<Long, Set<String>> =
+        store.getStringSet(SKIPPED, emptySet()).orEmpty()
+            .mapNotNull { entry ->
+                val id = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+                id to entry.substringAfter(':')
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.toSet() }
+
+    /** Marks the song to be left out when the playlist plays, or takes the mark away again. */
+    @Synchronized
+    fun toggleSkipped(playlistId: Long, songId: String) {
+        val current = _skipped.value[playlistId].orEmpty()
+        val next = if (songId in current) current - songId else current + songId
+        val all = _skipped.value.toMutableMap().apply { if (next.isEmpty()) remove(playlistId) else put(playlistId, next) }
+        store.edit { putStringSet(SKIPPED, all.flatMap { (id, songs) -> songs.map { "$id:$it" } }.toSet()) }
+        _skipped.value = all
+    }
+
     private companion object {
+        const val SKIPPED = "skipped"
         const val KEY = "favorites"
     }
 }
