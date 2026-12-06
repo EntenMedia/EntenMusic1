@@ -89,10 +89,13 @@ jobs:
           apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           cp "$apk" EntenMusic-debug.apk
           gh release delete debug-latest --cleanup-tag --yes || true
+          sleep 5
           gh release create debug-latest EntenMusic-debug.apk \
             --prerelease --target "$GITHUB_SHA" \
             --title "EntenMusic Testbuild (debug)" \
             --notes "Debug-APK von main, Stand $GITHUB_SHA. Nur zum Testen, nicht signiert."
+          # A release left as a draft has no fixed link, so it is published on purpose
+          gh release edit debug-latest --draft=false --prerelease
 
       - name: Upload debug APK
         # The release above is the way to the APK, a full artifact quota must not fail the build
