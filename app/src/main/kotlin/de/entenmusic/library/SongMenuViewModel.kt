@@ -20,7 +20,6 @@ package de.entenmusic.library
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.entenmusic.playback.PlayableSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +43,7 @@ class SongMenuViewModel(
     private val youTube: YouTubeProvider,
     private val store: SongStore,
     private val navigator: RemoteNavigator,
+    private val songRadio: SongRadio,
 ) : ViewModel() {
 
     /** What YouTube Music knows of the song: its artists with their ids, its album. `null` until loaded. */
@@ -60,16 +60,11 @@ class SongMenuViewModel(
         }
     }
 
-    /** Endless songs like this one, starting with it. */
-    fun radio(onReady: (List<PlayableSong>) -> Unit, songId: String) {
+    /** The radio of this song: endless songs like it, see [SongRadio]. */
+    fun radio(songId: String) {
         viewModelScope.launch {
-            val songs = guarded { youTube.radio(songId).items.map { it.song } }
-            if (songs.isNullOrEmpty()) {
-                _message.tryEmit("YouTube Music hat dazu kein Radio geliefert.")
-                return@launch
-            }
-            songs.forEach { runCatching { store.store(it) } }
-            onReady(songs.map { it.toPlayable() })
+            val started = guarded { songRadio.start(songId) }
+            if (started != true) _message.tryEmit("YouTube Music hat dazu kein Radio geliefert.")
         }
     }
 
@@ -136,11 +131,4 @@ class SongMenuViewModel(
     } catch (_: Exception) {
         null
     }
-
-    private fun RemoteSong.toPlayable() = PlayableSong(
-        id = song.id,
-        title = song.name ?: song.id,
-        artists = artists.mapNotNull { it.name },
-        artwork = song.thumbnail ?: album?.thumbnail,
-    )
 }

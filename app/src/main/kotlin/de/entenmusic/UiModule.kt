@@ -45,6 +45,7 @@ import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.FavoritesViewModel
 import de.entenmusic.library.PlaylistFlags
 import de.entenmusic.library.RemoteNavigator
+import de.entenmusic.library.SongRadio
 import de.entenmusic.library.SongMenuViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.RemoteListViewModel
@@ -132,6 +133,7 @@ val uiModule = module {
     viewModelOf(::SongMenuViewModel)
     single { RemoteNavigator() }
     single { PlaylistFlags(androidContext()) }
+    single { SongRadio(get(), get(), get()) }
     viewModel { (playlistId: Long) ->
         PlaylistDetailViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }

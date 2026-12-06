@@ -157,9 +157,9 @@ fun SongMenuSheet(
             MenuRow(PlayerIcons.Edit, R.string.menu_update_title) { dialog = MenuDialog.TITLE }
             MenuRow(PlayerIcons.Person, R.string.menu_update_artists) { dialog = MenuDialog.ARTISTS }
             MenuRow(PlayerIcons.Image, R.string.menu_change_cover) { picker.launch("image/*") }
-            MenuRow(PlayerIcons.Radio, R.string.menu_radio) {
+            MenuRow(PlayerIcons.Sensors, R.string.menu_radio) {
                 onDismiss()
-                viewModel.radio({ player.play(it, 0) }, song.id)
+                viewModel.radio(song.id)
             }
             MenuRow(PlayerIcons.Next, R.string.menu_play_next) {
                 player.playNext(playable)

@@ -79,6 +79,8 @@ data class PlayerState(
     val queue: List<QueueEntry> = emptyList(),
     /** Where the current song is in the whole queue. */
     val queueIndex: Int = 0,
+    /** How many songs the queue holds. */
+    val queueSize: Int = 0,
 )
 
 /** A song of the queue, as the strip of the next songs shows it. [index] is its place in the queue. */
@@ -251,6 +253,7 @@ class PlayerConnection(private val context: Context) {
             shuffle = player.shuffleModeEnabled,
             sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
             queueIndex = player.currentMediaItemIndex,
+            queueSize = player.mediaItemCount,
             queue = queueWindow(player),
             error = player.playerError?.let { failure ->
                 // The code says what kind of failure it is, the message why (the controller gets no cause)
