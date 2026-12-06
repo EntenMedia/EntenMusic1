@@ -151,6 +151,7 @@
     <string name="player_repeat_all">Playlist ⟳</string>
     <string name="player_repeat_once">Song 1×</string>
     <string name="player_repeat_one">Song ∞</string>
+    <string name="player_marked_next">Kommt als Nächstes</string>
     <string name="player_up_next">Als Nächstes</string>
     <string name="player_rewind">10 Sekunden zurück</string>
     <string name="player_forward">10 Sekunden vor</string>

@@ -174,6 +174,12 @@ class PlayerConnection(private val context: Context) {
     /** Plays the song at [index] of the queue. */
     fun skipTo(index: Int) = run { it.seekToDefaultPosition(index) }
 
+    /** Moves the song at [index] of the queue right behind the one that plays, so it comes next. */
+    fun moveToNext(index: Int) = run {
+        val target = it.currentMediaItemIndex + 1
+        if (index > target && index < it.mediaItemCount) it.moveMediaItem(index, target)
+    }
+
     /** Puts [song] right after the one that plays. */
     fun playNext(song: PlayableSong) = enqueue(song, next = true)
 

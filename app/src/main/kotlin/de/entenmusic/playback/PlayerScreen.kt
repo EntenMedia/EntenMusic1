@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -475,7 +476,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                 }
             }
 
-            UpNext(state.queue, state.queueIndex, player::skipTo)
+            UpNext(state.queue, state.queueIndex, player::skipTo, player::moveToNext)
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = openOnPlay, onCheckedChange = {
@@ -662,9 +663,20 @@ private fun PlayerIcon(
     }
 }
 
-/** The songs that come next, one tap plays one of them, as the strip under the controls in Kreate. */
+/**
+ * The songs that come next, one tap plays one of them, a long press marks one to be heard next:
+ * it moves to the front of the strip. The strip under the controls, as in Kreate.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun UpNext(entries: List<QueueEntry>, currentIndex: Int, onPick: (Int) -> Unit) {
+private fun UpNext(
+    entries: List<QueueEntry>,
+    currentIndex: Int,
+    onPick: (Int) -> Unit,
+    onMarkNext: (Int) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val marked = stringResource(R.string.player_marked_next)
     val next = entries.filter { it.index > currentIndex }
     if (next.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -679,7 +691,15 @@ private fun UpNext(entries: List<QueueEntry>, currentIndex: Int, onPick: (Int) -
                     modifier = Modifier
                         .width(240.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onPick(entry.index) }
+                        .combinedClickable(
+                            onClick = { onPick(entry.index) },
+                            onLongClick = {
+                                if (entry.index > currentIndex + 1) {
+                                    onMarkNext(entry.index)
+                                    android.widget.Toast.makeText(context, marked, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        )
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
