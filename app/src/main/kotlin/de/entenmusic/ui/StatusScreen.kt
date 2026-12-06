@@ -153,6 +153,7 @@ fun StatusScreen(
     val songStore = koinInject<SongStore>()
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
+    val playlistCovers by playlistsModel.covers.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf<RemoteSong?>(null) }
     var creating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -213,6 +214,7 @@ fun StatusScreen(
         when (val state = search) {
             SearchState.Idle -> HomeFeed(
                 playlists = playlists,
+                covers = playlistCovers,
                 onOpenPlaylist = onOpenPlaylist,
                 onOpenRemote = onOpenRemote,
                 modifier = Modifier.fillMaxWidth().weight(1f),

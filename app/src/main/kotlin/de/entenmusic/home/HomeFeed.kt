@@ -53,6 +53,10 @@ import me.knighthat.kreate3.database.model.UserPlaylist
 import org.koin.androidx.compose.koinViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import androidx.compose.ui.graphics.asImageBitmap
+import de.entenmusic.ente.CoverText
+import de.entenmusic.ente.PeriodCover
+import de.entenmusic.library.PlaylistCoverImage
 
 /**
  * What the home screen shows while nothing is searched: the user's own playlists, playlists for
@@ -61,6 +65,7 @@ import org.koin.compose.koinInject
 @Composable
 fun HomeFeed(
     playlists: List<UserPlaylist>,
+    covers: Map<Long, List<android.net.Uri>>,
     onOpenPlaylist: (Long) -> Unit,
     onOpenRemote: (album: Boolean, id: String, title: String, image: String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -97,10 +102,22 @@ fun HomeFeed(
                 if (enteState.bestOf.isNotEmpty()) item(key = "section:bestof") {
                     RowOfCards(stringResource(R.string.home_best_of), stringResource(R.string.home_best_of_note)) {
                         items(enteState.bestOf, key = { it.days }) { list ->
+                            val art = remember(list.days) {
+                                val span = when (list.days) {
+                                    7 -> "Woche"
+                                    21 -> "3 Wochen"
+                                    30 -> "Monat"
+                                    90 -> "3 Monate"
+                                    else -> "${list.days} Tage"
+                                }
+                                PeriodCover.render(CoverText(listOf("Best-of", span), "Ente · Meine Top-Songs"), 420)
+                                    .asImageBitmap()
+                            }
                             Card(
                                 list.title,
                                 stringResource(R.string.home_best_of_count, list.tracks.size),
-                                "https://i.ytimg.com/vi/${list.tracks.first().id}/hqdefault.jpg",
+                                null,
+                                art,
                             ) {
                                 scope.launch {
                                     val songs = ente.playAll(list.tracks)
@@ -180,7 +197,13 @@ fun HomeFeed(
                     if (playlists.isNotEmpty()) item(key = "section:mine") {
                         RowOfCards(stringResource(R.string.home_my_playlists)) {
                             items(playlists, key = { it.id }) { playlist ->
-                                Card(playlist.name, null, playlist.thumbnail?.toString()) { onOpenPlaylist(playlist.id) }
+                                // Its own cover, or the mosaic of the covers of its songs
+                                Card(
+                                    playlist.name, null, null, null,
+                                    cover = {
+                                        PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 140.dp)
+                                    },
+                                ) { onOpenPlaylist(playlist.id) }
                             }
                         }
                     }
@@ -236,7 +259,14 @@ private fun RowOfCards(
 }
 
 @Composable
-private fun Card(title: String, subtitle: String?, image: String?, onClick: () -> Unit) {
+private fun Card(
+    title: String,
+    subtitle: String?,
+    image: String?,
+    art: androidx.compose.ui.graphics.ImageBitmap? = null,
+    cover: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .width(140.dp)
@@ -244,15 +274,27 @@ private fun Card(title: String, subtitle: String?, image: String?, onClick: () -
             .clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        AsyncImage(
-            model = image,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .width(140.dp)
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(8.dp)),
-        )
+        when {
+            cover != null -> cover()
+            art != null -> androidx.compose.foundation.Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .width(140.dp)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+            else -> AsyncImage(
+                model = image,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .width(140.dp)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+        }
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         subtitle?.let {
             Text(

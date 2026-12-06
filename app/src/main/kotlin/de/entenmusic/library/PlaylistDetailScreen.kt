@@ -27,6 +27,8 @@ import de.entenmusic.playback.PlayerIcons
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.IconButton
@@ -120,13 +122,51 @@ fun PlaylistDetailScreen(
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    // The picked picture waits here until the user saves it
+    var pendingCover by remember { mutableStateOf<android.net.Uri?>(null) }
+    var coverFailed by remember { mutableStateOf(false) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picture ->
         val current = playlist
         if (picture != null && current != null) scope.launch {
             val copy = CoverFiles.import(context, picture, "playlist-${current.id}")
-            if (copy != null) runCatching { repo.save(current.copy(thumbnail = copy)) }
+            if (copy != null) pendingCover = copy else coverFailed = true
         }
     }
+    pendingCover?.let { picked ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingCover = null },
+            title = { Text(stringResource(R.string.playlist_cover_title)) },
+            text = {
+                AsyncImage(
+                    model = picked,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(220.dp).clip(RoundedCornerShape(12.dp)),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(onClick = {
+                    val current = playlist
+                    pendingCover = null
+                    if (current != null) scope.launch { runCatching { repo.save(current.copy(thumbnail = picked)) } }
+                }) { Text(stringResource(R.string.playlist_cover_save)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingCover = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    if (coverFailed) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { coverFailed = false },
+        text = { Text(stringResource(R.string.playlist_cover_failed)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { coverFailed = false }) {
+                Text(stringResource(R.string.action_ok))
+            }
+        },
+    )
     var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     val listState = rememberLazyListState()
@@ -315,10 +355,14 @@ fun PlaylistDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (manual) {
-                        Text(
-                            "≡",
+                        // A wide, tall grip: a thumb on a tablet finds it, the rest of the row opens the song
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .padding(end = 12.dp)
+                                .padding(end = 8.dp)
+                                .size(width = 72.dp, height = 56.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .pointerInput(entry.song.id, index, shown.size) {
                                     detectDragGestures(
                                         onDragStart = {
@@ -346,8 +390,13 @@ fun PlaylistDetailScreen(
                                         },
                                     )
                                 },
-                            style = MaterialTheme.typography.titleLarge,
-                        )
+                        ) {
+                            Icon(
+                                PlayerIcons.DragHandle, stringResource(R.string.playlist_drag),
+                                modifier = Modifier.size(32.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     AsyncImage(
                         model = entry.song.thumbnail,

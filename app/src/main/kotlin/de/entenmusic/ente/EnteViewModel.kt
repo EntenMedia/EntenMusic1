@@ -109,6 +109,7 @@ class EnteViewModel(
     private val store: SongStore,
     private val playlists: PlaylistRepository,
     private val model: EnteLanguageModel,
+    private val context: android.content.Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EnteState())
@@ -324,7 +325,17 @@ class EnteViewModel(
                     _state.value = _state.value.copy(notice = EnteNotice.NoHistory)
                     return@guarded
                 }
-                val id = playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = periodLabel(period, variant)))
+                // A cover of its own: the week, month or year drawn on it
+                val alternative = variant == AutoVariant.ALTERNATIVE
+                val coverText = PeriodCover.textFor(period, java.time.LocalDate.now(), alternative)
+                val cover = PeriodCover.save(context, coverText)
+                val id = playlists.save(
+                    UserPlaylist(
+                        origin = Origin.YOUTUBE,
+                        name = PeriodCover.nameFor(coverText, alternative),
+                        thumbnail = cover,
+                    )
+                )
                 var added = 0
                 list.tracks.forEach { track ->
                     // Their own songs are in the database already, new ones are stored first. A new

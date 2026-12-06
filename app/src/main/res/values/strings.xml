@@ -408,6 +408,10 @@
     <string name="action_save">Speichern</string>
     <string name="menu_change_cover">Vorschaubild ändern</string>
     <string name="playlist_change_cover">Cover ändern</string>
+    <string name="playlist_cover_title">Neues Cover</string>
+    <string name="playlist_cover_save">Speichern</string>
+    <string name="playlist_cover_failed">Das Bild konnte nicht gelesen werden oder ist größer als 12 MB.</string>
+    <string name="playlist_drag">Zum Verschieben ziehen</string>
     <string name="menu_export">Zwischenspeicher exportieren</string>
     <string name="menu_share">Teilen</string>
     <string name="menu_update_title">Titel aktualisieren</string>
