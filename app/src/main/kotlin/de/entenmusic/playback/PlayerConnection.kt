@@ -232,26 +232,30 @@ class PlayerConnection(private val context: Context) {
             shuffle = player.shuffleModeEnabled,
             sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
             queueIndex = player.currentMediaItemIndex,
-            queue = run {
-                // Only a window around the song: a queue may hold a thousand radio stations
-                val current = player.currentMediaItemIndex
-                val from = (current - 1).coerceAtLeast(0)
-                val to = minOf(player.mediaItemCount, current + 1 + QUEUE_SHOWN)
-                (from until to).map { position ->
-                    val item = player.getMediaItemAt(position)
-                    QueueEntry(
-                        position,
-                        item.mediaId,
-                        item.mediaMetadata.title?.toString().orEmpty(),
-                        item.mediaMetadata.artist?.toString().orEmpty(),
-                    )
-                }
-            },
+            queue = queueWindow(player),
             error = player.playerError?.let { failure ->
                 // The code says what kind of failure it is, the message why (the controller gets no cause)
                 listOfNotNull(failure.errorCodeName, failure.message?.take(120)).joinToString(": ")
             },
         )
+    }
+
+    /** Only a window around the song: a queue may hold a thousand radio stations. */
+    private fun queueWindow(player: Player): List<QueueEntry> {
+        val current = player.currentMediaItemIndex
+        val first = (current - 1).coerceAtLeast(0)
+        val last = minOf(player.mediaItemCount, current + 1 + QUEUE_SHOWN)
+        val entries = mutableListOf<QueueEntry>()
+        for (position in first until last) {
+            val item = player.getMediaItemAt(position)
+            entries += QueueEntry(
+                position,
+                item.mediaId,
+                item.mediaMetadata.title?.toString().orEmpty(),
+                item.mediaMetadata.artist?.toString().orEmpty(),
+            )
+        }
+        return entries
     }
 
     private companion object {

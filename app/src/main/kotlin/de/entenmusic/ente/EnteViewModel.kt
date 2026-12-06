@@ -64,6 +64,8 @@ data class EnteState(
     val recommendationFailures: Int = 0,
     /** The mix of the home screen, `null` until it is made. */
     val homeMix: HomeMixResult? = null,
+    /** The best-of lists of the last weeks and months by what was played, empty without history. */
+    val bestOf: List<BestOf> = emptyList(),
     val loading: Boolean = false,
     val working: String? = null,
     val notice: EnteNotice? = null,
@@ -80,6 +82,9 @@ data class EnteState(
     /** `true` when the last wish was answered without the model, because it failed. */
     val wishWithoutModel: Boolean = false,
 )
+
+/** A best-of list of the last [days] days, [tracks] the most played first. */
+data class BestOf(val title: String, val days: Int, val tracks: List<Track>)
 
 sealed interface EnteNotice {
     /** A playlist was made, [shortfall] songs fewer than its minimum are there. */
@@ -113,6 +118,14 @@ class EnteViewModel(
 
     private companion object {
         const val CACHE_MS = 60_000L
+        const val BEST_OF_MIN = 5
+        const val BEST_OF_PLAY = 15
+        val BEST_OF_SPANS = listOf(
+            Triple("Best-of der Woche", 7, AutoPeriod.WEEK),
+            Triple("Best-of der letzten 3 Wochen", 21, AutoPeriod.WEEK),
+            Triple("Best-of des Monats", 30, AutoPeriod.MONTH),
+            Triple("Best-of der letzten 3 Monate", 90, AutoPeriod.MONTH),
+        )
         const val MODEL_TIMEOUT_MS = 30_000L
         const val WISH_PER_TERM = 15
         const val WISH_RESULTS = 10
@@ -342,8 +355,10 @@ class EnteViewModel(
             val mix = withContext(Dispatchers.Default) {
                 HomeMix(candidates).build(history, now(), rejectedIds = rejected.toSet())
             }
+            val bestOf = withContext(Dispatchers.Default) { bestOfLists(history) }
             _state.value = _state.value.copy(
                 homeMix = mix,
+                bestOf = bestOf,
                 recommendations = result.tracks,
                 recommendationShortfall = if (result.basedOnHistory) result.shortfall else 0,
                 recommendationFailures = result.failedSources,
@@ -352,6 +367,20 @@ class EnteViewModel(
         }
         _state.value = _state.value.copy(loading = false)
     }
+
+    /** The most played songs of the last 1 and 3 weeks and of the last 1 and 3 months. */
+    private fun bestOfLists(history: List<Listen>): List<BestOf> {
+        val builder = AutoPlaylistBuilder(candidates)
+        return BEST_OF_SPANS.mapNotNull { (title, days, period) ->
+            val span = history.filter { it.atMillis >= now() - days.days.inWholeMilliseconds }
+            val tracks = builder.own(period, span).tracks
+            if (tracks.size >= BEST_OF_MIN) BestOf(title, days, tracks) else null
+        }
+    }
+
+    /** Resolves up to [BEST_OF_PLAY] songs of a best-of list so they can be played. */
+    suspend fun playAll(tracks: List<Track>): List<PlayableSong> =
+        tracks.take(BEST_OF_PLAY).mapNotNull { playable(it) }
 
     // The history can be years of listens. It is read once and reused for a minute, so changing the
     // level or making several playlists in a row doesn't read it all again

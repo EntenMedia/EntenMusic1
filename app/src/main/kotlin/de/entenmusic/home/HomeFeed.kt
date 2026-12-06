@@ -84,7 +84,24 @@ fun HomeFeed(
 
         layout.visible.forEach { section ->
             when (section) {
-                HomeSection.ENTE -> item(key = "section:ente") {
+                HomeSection.ENTE -> {
+                if (enteState.bestOf.isNotEmpty()) item(key = "section:bestof") {
+                    RowOfCards(stringResource(R.string.home_best_of), stringResource(R.string.home_best_of_note)) {
+                        items(enteState.bestOf, key = { it.days }) { list ->
+                            Card(
+                                list.title,
+                                stringResource(R.string.home_best_of_count, list.tracks.size),
+                                "https://i.ytimg.com/vi/${list.tracks.first().id}/hqdefault.jpg",
+                            ) {
+                                scope.launch {
+                                    val songs = ente.playAll(list.tracks)
+                                    if (songs.isNotEmpty()) player.play(songs, 0)
+                                }
+                            }
+                        }
+                    }
+                }
+                item(key = "section:ente") {
                     val mix = enteState.homeMix
                     when {
                         mix == null -> Text(stringResource(R.string.home_ente_loading))
@@ -114,6 +131,7 @@ fun HomeFeed(
                             }
                         }
                     }
+                }
                 }
 
                 HomeSection.GENRES -> {
