@@ -53,6 +53,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -190,14 +191,22 @@ fun StatusScreen(
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 label = { Text(stringResource(R.string.search_label)) },
+                // The cross ends the search: the field is emptied and the home screen is back
+                trailingIcon = if (query.isNotEmpty() || search !is SearchState.Idle) {
+                    {
+                        IconButton(onClick = { searchModel.setQuery("") }) {
+                            Icon(PlayerIcons.Close, stringResource(R.string.search_close))
+                        }
+                    }
+                } else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { searchModel.search() }),
             )
-            Button(
+            FilledIconButton(
                 enabled = query.isNotBlank() && search !is SearchState.Loading,
                 onClick = searchModel::search,
             ) {
-                Text(stringResource(R.string.search_button))
+                Icon(PlayerIcons.Search, stringResource(R.string.search_button))
             }
         }
 
@@ -256,10 +265,10 @@ fun StatusScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            OutlinedButton(onClick = {
+                            IconButton(onClick = {
                                 notice = null
                                 adding = hit.remote
-                            }) { Text(stringResource(R.string.playlist_add)) }
+                            }) { Icon(PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add)) }
                             }
                             HorizontalDivider()
                         }
@@ -419,15 +428,18 @@ private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection, onO
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = player::toggleShuffle) {
-                Text(
-                    stringResource(R.string.player_shuffle),
-                    color = if (state.shuffle) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            val active = MaterialTheme.colorScheme.secondary
+            val idle = MaterialTheme.colorScheme.onSurfaceVariant
+            IconButton(onClick = player::toggleShuffle) {
+                Icon(
+                    PlayerIcons.Shuffle, stringResource(R.string.player_shuffle),
+                    tint = if (state.shuffle) active else idle,
                 )
             }
-            TextButton(onClick = player::cycleRepeat) {
-                Text(
+            IconButton(onClick = player::cycleRepeat) {
+                Icon(
+                    if (state.repeat == Repeat.ONE || state.repeat == Repeat.ONCE) PlayerIcons.RepeatOne
+                    else PlayerIcons.Repeat,
                     stringResource(
                         when (state.repeat) {
                             Repeat.OFF -> R.string.player_repeat_off
@@ -436,22 +448,24 @@ private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection, onO
                             Repeat.ONE -> R.string.player_repeat_one
                         }
                     ),
-                    color = if (state.repeat != Repeat.OFF) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = when (state.repeat) {
+                        Repeat.OFF -> idle
+                        Repeat.ONCE -> MaterialTheme.colorScheme.tertiary
+                        else -> active
+                    },
                 )
             }
-            OutlinedButton(onClick = player::previous, enabled = state.hasPrevious) {
-                Text(stringResource(R.string.player_previous))
+            IconButton(onClick = player::previous, enabled = state.hasPrevious) {
+                Icon(PlayerIcons.Previous, stringResource(R.string.player_previous))
             }
-            Button(onClick = player::togglePlayback) {
-                Text(
-                    stringResource(
-                        if (state.isPlaying) R.string.player_pause else R.string.player_play
-                    )
+            FilledIconButton(onClick = player::togglePlayback) {
+                Icon(
+                    if (state.isPlaying) PlayerIcons.Pause else PlayerIcons.Play,
+                    stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
                 )
             }
-            OutlinedButton(onClick = player::next, enabled = state.hasNext) {
-                Text(stringResource(R.string.player_next))
+            IconButton(onClick = player::next, enabled = state.hasNext) {
+                Icon(PlayerIcons.Next, stringResource(R.string.player_next))
             }
         }
     }
@@ -555,9 +569,9 @@ internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
 private fun OutputControl() {
     val context = LocalContext.current
     val failed = stringResource(R.string.output_failed)
-    TextButton(onClick = {
+    IconButton(onClick = {
         if (!OutputPicker.open(context)) Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
-    }) { Text(stringResource(R.string.output_title)) }
+    }) { Icon(PlayerIcons.Cast, stringResource(R.string.output_title), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** The sound: equalizer presets and the loudness leveling. */
@@ -567,7 +581,9 @@ private fun SoundControl() {
     val state by settings.state.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
 
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.sound_title)) }
+    IconButton(onClick = { open = true }) {
+        Icon(PlayerIcons.Tune, stringResource(R.string.sound_title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
     if (open) AlertDialog(
         onDismissRequest = { open = false },

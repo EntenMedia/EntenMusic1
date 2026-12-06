@@ -3,6 +3,7 @@
     <string name="app_name">EntenMusic</string>
     <string name="search_label">YouTube Music durchsuchen</string>
     <string name="search_button">Suchen</string>
+    <string name="search_close">Suche beenden</string>
     <string name="search_loading">Suche läuft …</string>
     <string name="search_empty">Keine Songs gefunden.</string>
     <string name="search_failed">Suche fehlgeschlagen: %1$s</string>
