@@ -97,6 +97,12 @@ fun SongMenuSheet(
     }
 
     val playable = PlayableSong(song.id, song.title, song.artists, artwork = song.cover)
+    val downloads = koinInject<de.entenmusic.download.SongDownloads>()
+    val downloadState by downloads.state.collectAsStateWithLifecycle()
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { target ->
+        if (target != null) viewModel.export(context, song.id, target)
+        onDismiss()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picture ->
         if (picture != null) viewModel.setThumbnail(context, song.id, picture)
         onDismiss()
@@ -191,6 +197,9 @@ fun SongMenuSheet(
                 }
             }
             MenuRow(PlayerIcons.Info, R.string.menu_details) { dialog = MenuDialog.DETAILS }
+            if (song.id in downloadState.downloaded) {
+                MenuRow(PlayerIcons.Export, R.string.menu_export) { exporter.launch(song.title.take(60)) }
+            }
             MenuRow(PlayerIcons.Reset, R.string.menu_reset) { dialog = MenuDialog.RESET }
             MenuRow(PlayerIcons.Delete, R.string.menu_delete) { dialog = MenuDialog.DELETE }
         }

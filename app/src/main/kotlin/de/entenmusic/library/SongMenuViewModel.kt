@@ -17,6 +17,7 @@
  */
 package de.entenmusic.library
 
+import de.entenmusic.download.holdsWhole
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,6 +45,7 @@ class SongMenuViewModel(
     private val store: SongStore,
     private val navigator: RemoteNavigator,
     private val songRadio: SongRadio,
+    private val downloadCache: de.entenmusic.download.DownloadCache,
 ) : ViewModel() {
 
     /** What YouTube Music knows of the song: its artists with their ids, its album. `null` until loaded. */
@@ -104,6 +106,31 @@ class SongMenuViewModel(
                 return@launch
             }
             edit(songId) { it.copy(thumbnail = copy) }
+        }
+    }
+
+    /**
+     * Writes the song's download, the file as YouTube sent it, to [target]. Only a song that is
+     * on the device whole can be exported; the container (m4a or webm) is not recorded, so the
+     * file is named without an extension of its own and players recognise it by its content.
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun export(context: android.content.Context, songId: String, target: Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val done = try {
+                val cache = downloadCache.cache
+                val key = de.entenmusic.download.downloadKey(songId)
+                if (!cache.holdsWhole(key)) false
+                else context.contentResolver.openOutputStream(target)?.use { out ->
+                    cache.getCachedSpans(key).sortedBy { it.position }.forEach { span ->
+                        span.file?.inputStream()?.use { it.copyTo(out) }
+                    }
+                    true
+                } ?: false
+            } catch (_: java.io.IOException) {
+                false
+            }
+            _message.tryEmit(if (done) "Exportiert." else "Der Song ist nicht vollständig auf dem Gerät.")
         }
     }
 

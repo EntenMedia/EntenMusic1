@@ -393,6 +393,7 @@
     <string name="action_save">Speichern</string>
     <string name="menu_change_cover">Vorschaubild ändern</string>
     <string name="playlist_change_cover">Cover ändern</string>
+    <string name="menu_export">Zwischenspeicher exportieren</string>
     <string name="menu_share">Teilen</string>
     <string name="menu_update_title">Titel aktualisieren</string>
     <string name="menu_update_artists">Interpreten aktualisieren</string>

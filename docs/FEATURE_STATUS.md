@@ -298,3 +298,16 @@ solange das Log im Quelltext steht.
   Genres, Ähnlichkeit über YouTube-Music-Radio). Ein Sprachmodell als „AI Ente" bräuchte einen
   API-Zugang. Das ist deine Entscheidung.
 - **Maskottchen**: Das Launcher-Icon ist ein Ausschnitt aus dem Avatar-Bild. Ein eigenes Maskottchen-Artwork gibt es nicht.
+
+## Stand 6. Dezember 2026 (Test-APK, nicht auf dem Gerät geprüft)
+
+Neu: Player nach Kreate-Vorbild (Blur, Zeitleiste, Leiste „Als Nächstes“, Wischen auf dem Cover), Favoriten (Herz im Player, Liste mit Sortierung),
+Song-Menü per langem Druck und „⋮“ (Radio, Als Nächstes, Warteschlange, Playlist, Album, jeder Künstler, Details, Titel/Interpret/Vorschaubild ändern,
+Zurücksetzen, Löschen, Export des heruntergeladenen Songs), Song-Radio (endlos, lädt über YouTubes Fortsetzung nach), eigene Playlists mit Cover/Mix-Cover,
+Titelzahl, Gesamtdauer, Pin, Favorit, Umbenennen, eigenem Cover, Sortierung und Drag-and-Drop, Charts mit Covern in zwei Ebenen, Radio-Logos,
+Genre-Kacheln mit vollen Reihen, Best-of-Listen, YouTube-Listen öffnen zuerst die Liste, aufklappbare Einstellungen mit KI-Ente, Icons in Navigation und Menüs.
+
+Grenzen: Export schreibt die Datei, wie YouTube sie lieferte (Container nicht gespeichert, daher ohne Endung). Sortierung nach Titel/Interpret ist eine Ansicht,
+keine dauerhafte Änderung. Radio-Logos, Song-Radio und Best-of hängen an echten Servern und sind dort ungeprüft.
+Offen: Überblendung, Updater (braucht öffentliche Releases), Genre-Charts, Spotify-Anmeldung, Smart-Home, Lyrics-Dienste, Baseline-Profil, ABI-Split,
+Abhängigkeits-Updates und Signierung (vom Nutzer verschoben). Vor jedem Release: Debug-Log entfernen (docs/DEBUGLOG_ENTFERNEN.md).
