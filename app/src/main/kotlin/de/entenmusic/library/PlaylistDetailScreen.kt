@@ -17,6 +17,8 @@
  */
 package de.entenmusic.library
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import kotlinx.coroutines.launch
 import de.entenmusic.playback.PlayerIcons
 import coil3.compose.AsyncImage
@@ -114,6 +116,14 @@ fun PlaylistDetailScreen(
     val favoriteIds by flags.favorites.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picture ->
+        val current = playlist
+        if (picture != null && current != null) scope.launch {
+            val copy = CoverFiles.import(context, picture, "playlist-${current.id}")
+            if (copy != null) runCatching { repo.save(current.copy(thumbnail = copy)) }
+        }
+    }
     var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     val listState = rememberLazyListState()
@@ -190,6 +200,9 @@ fun PlaylistDetailScreen(
                         }
                         IconButton(onClick = { renaming = true }) {
                             Icon(PlayerIcons.Edit, stringResource(R.string.playlist_rename))
+                        }
+                        IconButton(onClick = { coverPicker.launch("image/*") }) {
+                            Icon(PlayerIcons.Image, stringResource(R.string.playlist_change_cover))
                         }
                     }
                 }

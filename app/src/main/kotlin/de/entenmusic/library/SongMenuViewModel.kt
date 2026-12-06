@@ -100,6 +100,18 @@ class SongMenuViewModel(
     /** Takes back the title, artists and cover the user changed. */
     fun reset(songId: String) = edit(songId) { it.copy(name = null, artists = null, thumbnail = null) }
 
+    /** Uses the picture the user picked as the song's cover. */
+    fun setThumbnail(context: android.content.Context, songId: String, picture: Uri) {
+        viewModelScope.launch {
+            val copy = CoverFiles.import(context.applicationContext, picture, songId.filter { it.isLetterOrDigit() })
+            if (copy == null) {
+                _message.tryEmit("Das Bild konnte nicht gelesen werden.")
+                return@launch
+            }
+            edit(songId) { it.copy(thumbnail = copy) }
+        }
+    }
+
     fun delete(songId: String) {
         viewModelScope.launch {
             val done = guarded { userSongs.remove(songId) }

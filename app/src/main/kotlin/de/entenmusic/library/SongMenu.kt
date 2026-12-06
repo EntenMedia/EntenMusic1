@@ -17,6 +17,8 @@
  */
 package de.entenmusic.library
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -95,6 +97,10 @@ fun SongMenuSheet(
     }
 
     val playable = PlayableSong(song.id, song.title, song.artists, artwork = song.cover)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picture ->
+        if (picture != null) viewModel.setThumbnail(context, song.id, picture)
+        onDismiss()
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -150,6 +156,7 @@ fun SongMenuSheet(
 
             MenuRow(PlayerIcons.Edit, R.string.menu_update_title) { dialog = MenuDialog.TITLE }
             MenuRow(PlayerIcons.Person, R.string.menu_update_artists) { dialog = MenuDialog.ARTISTS }
+            MenuRow(PlayerIcons.Image, R.string.menu_change_cover) { picker.launch("image/*") }
             MenuRow(PlayerIcons.Radio, R.string.menu_radio) {
                 onDismiss()
                 viewModel.radio({ player.play(it, 0) }, song.id)
