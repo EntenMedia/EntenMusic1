@@ -133,6 +133,7 @@ val uiModule = module {
     viewModelOf(::SongMenuViewModel)
     single { RemoteNavigator() }
     single { PlaylistFlags(androidContext()) }
+    single { de.entenmusic.home.CustomGenres(androidContext()) }
     single { SongRadio(get(), get(), get()) }
     viewModel { (playlistId: Long) ->
         PlaylistDetailViewModel(playlistId, get(), get(), get(), get(), get(), get())

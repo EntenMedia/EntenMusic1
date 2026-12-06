@@ -44,7 +44,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import de.entenmusic.home.AddGenreResult
+import de.entenmusic.home.CustomGenres
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -103,6 +107,10 @@ fun SettingsScreen(
                 Entry(R.string.account_title, PlayerIcons.Person, onOpenAccount)
                 Entry(R.string.profiles_title, PlayerIcons.Person, onOpenProfiles)
                 Entry(R.string.home_order_entry, PlayerIcons.Sort, onOpenHomeOrder)
+            }
+
+            Group(R.string.settings_section_genres, PlayerIcons.List) {
+                CustomGenresBlock()
             }
 
             Group(R.string.settings_section_playback, PlayerIcons.Play) {
@@ -189,6 +197,65 @@ private fun levelLabelRes(level: SimilarityLevel): Int = when (level) {
     SimilarityLevel.SAME_ARTIST -> R.string.ente_level_same_artist
     SimilarityLevel.BALANCED -> R.string.ente_level_balanced
     SimilarityLevel.DISCOVER -> R.string.ente_level_discover
+}
+
+/** Genres and moods of the user's own for the home screen, e.g. "Rap". */
+@Composable
+private fun CustomGenresBlock() {
+    val store = koinInject<CustomGenres>()
+    val genres by store.genres.collectAsStateWithLifecycle()
+    var name by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var result by remember { mutableStateOf<AddGenreResult?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.genres_custom_help), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it; result = null },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.genres_custom_name)) },
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.genres_custom_query)) },
+        )
+        Button(enabled = name.isNotBlank(), onClick = {
+            val added = store.add(name, query)
+            result = added
+            if (added == AddGenreResult.ADDED) {
+                name = ""
+                query = ""
+            }
+        }) { Text(stringResource(R.string.genres_custom_add)) }
+        result?.let {
+            Text(
+                stringResource(
+                    when (it) {
+                        AddGenreResult.ADDED -> R.string.genres_custom_added
+                        AddGenreResult.EMPTY -> R.string.genres_custom_empty
+                        AddGenreResult.TOO_LONG -> R.string.genres_custom_too_long
+                        AddGenreResult.EXISTS -> R.string.genres_custom_exists
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (it == AddGenreResult.ADDED) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.error,
+            )
+        }
+        genres.forEach { genre ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(genre.label, modifier = Modifier.weight(1f))
+                IconButton(onClick = { store.remove(genre) }) {
+                    Icon(PlayerIcons.Delete, stringResource(R.string.genres_custom_remove, genre.label))
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -97,6 +97,16 @@
     </plurals>
     <string name="settings_title">Profil und Einstellungen</string>
     <string name="settings_section_profile">Profil und Konto</string>
+    <string name="settings_section_genres">Genres und Stimmungen</string>
+    <string name="genres_custom_help">Füge eigene Genres und Stimmungen hinzu, zum Beispiel „Rap“. Sie erscheinen auf der Startseite hinter den vorhandenen und suchen Playlists zu „Name Playlist“.</string>
+    <string name="genres_custom_name">Name (z. B. Rap)</string>
+    <string name="genres_custom_query">Suchtext (optional)</string>
+    <string name="genres_custom_add">Hinzufügen</string>
+    <string name="genres_custom_added">Hinzugefügt, du findest es am Ende der Genres auf der Startseite.</string>
+    <string name="genres_custom_empty">Gib einen Namen ein.</string>
+    <string name="genres_custom_too_long">Der Name ist zu lang (höchstens 40 Zeichen).</string>
+    <string name="genres_custom_exists">Dieses Genre gibt es schon.</string>
+    <string name="genres_custom_remove">%1$s entfernen</string>
     <string name="settings_section_playback">Wiedergabe</string>
     <string name="settings_section_ente">KI-Ente</string>
     <string name="settings_section_data">Daten</string>

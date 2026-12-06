@@ -73,6 +73,9 @@ object HomeGenres {
         0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF7CB342, 0xFF00ACC1, 0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60,
     )
 
+    /** The dot colour of the [index]-th pick, the same row of colours for the picks of the user. */
+    fun colorAt(index: Int): Long = DOTS[index % DOTS.size]
+
     private fun dotted(entries: List<Pair<String, String>>, offset: Int): List<HomeGenre> =
         entries.mapIndexed { index, (label, query) -> HomeGenre(label, query, DOTS[(index + offset) % DOTS.size]) }
 

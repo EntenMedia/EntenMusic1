@@ -34,6 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +63,9 @@ internal fun columnsOf(list: List<HomeGenre>): Int = (list.size + ROWS_PER_GROUP
  */
 @Composable
 internal fun GenreGrid(selected: HomeGenre?, onSelect: (HomeGenre) -> Unit) {
-    val genres = HomeGenres.GENRES
+    // The genres the user added in the settings follow the genres of the app
+    val custom by koinInject<CustomGenres>().genres.collectAsStateWithLifecycle()
+    val genres = HomeGenres.GENRES + custom
     val moods = HomeGenres.MOODS_AND_THEMES
     val columns = maxOf(columnsOf(genres), columnsOf(moods))
     Row(
