@@ -9,6 +9,13 @@ zusätzlich durch `redact()`.
 Es hat eine Sicherung: **Ein Release-Build (`assembleRelease`, `bundleRelease`) bricht ab, solange
 noch eine Zeile mit `DEBUGLOG-TEMP` im Quelltext steht** (Gradle-Aufgabe `verifyNoDebugLog`).
 
+## Merke: auch der Download-Punkt muss wieder raus
+
+In den Einstellungen unter „Daten“ steht temporär „Debug-Log herunterladen (temporär)“ (speichert das Log
+als Textdatei, z. B. in Downloads). Er liegt in `debuglog/DebugLogDownload.kt` (fällt mit dem Paket weg),
+sein Aufruf in `SettingsScreen` und die drei Texte `debuglog_download*` in `strings.xml` sind mit
+`DEBUGLOG-TEMP` markiert und gehören beim Entfernen mit weg.
+
 ## Entfernen
 
 1. Das Paket `app/src/main/kotlin/de/entenmusic/debuglog/` löschen.

@@ -132,6 +132,7 @@ fun SettingsScreen(
             Group(R.string.settings_section_data, PlayerIcons.Cloud) {
                 Entry(R.string.backup_title, PlayerIcons.Cloud, onOpenBackup)
                 Entry(R.string.import_title, PlayerIcons.PlaylistAdd, onOpenImport)
+                de.entenmusic.debuglog.DebugLogDownloadButton() // DEBUGLOG-TEMP
             }
 
             Group(R.string.settings_section_connected, PlayerIcons.Home) {

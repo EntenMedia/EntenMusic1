@@ -44,6 +44,7 @@ import de.entenmusic.update.UpdateRepository
 import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.FavoritesViewModel
 import de.entenmusic.library.PlaylistFlags
+import de.entenmusic.library.YouTubePlaylistsViewModel
 import de.entenmusic.library.RemoteNavigator
 import de.entenmusic.library.SongRadio
 import de.entenmusic.library.SongMenuViewModel
@@ -126,7 +127,7 @@ val uiModule = module {
     single { GeminiCloudModel(get(), get(), androidContext().getSystemService(ConnectivityManager::class.java)) }
     single<EnteLanguageModel> { FallbackLanguageModel(GeminiNanoModel(), get<GeminiCloudModel>()) }
     viewModelOf(::EnteViewModel)
-    viewModelOf(::de.entenmusic.library.YouTubePlaylistsViewModel)
+    viewModelOf(::YouTubePlaylistsViewModel)
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
     viewModelOf(::PlaylistsViewModel)
     viewModelOf(::RemoteListViewModel)
