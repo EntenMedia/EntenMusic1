@@ -225,7 +225,8 @@ fun PlaylistDetailScreen(
                             maxLines = 1,
                         )
                         Text(
-                            entry.artists.joinToString(", "),
+                            (listOf(entry.artists.joinToString(", ")) + listOfNotNull(formatDuration(entry.song.duration)))
+                                .filter { it.isNotBlank() }.joinToString(" · "),
                             maxLines = 1,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

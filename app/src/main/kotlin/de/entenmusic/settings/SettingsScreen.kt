@@ -17,6 +17,14 @@
  */
 package de.entenmusic.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.saveable.rememberSaveable
+import de.entenmusic.ai.SimilarityLevel
+import de.entenmusic.ente.EnteViewModel
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,40 +92,94 @@ fun SettingsScreen(
                 )
             }
 
-            Section(R.string.settings_section_profile)
-            Entry(R.string.account_title, onOpenAccount)
-            Entry(R.string.profiles_title, onOpenProfiles)
-            Entry(R.string.home_order_entry, onOpenHomeOrder)
+            Group(R.string.settings_section_profile) {
+                Entry(R.string.account_title, onOpenAccount)
+                Entry(R.string.profiles_title, onOpenProfiles)
+                Entry(R.string.home_order_entry, onOpenHomeOrder)
+            }
 
-            Section(R.string.settings_section_playback)
-            Entry(R.string.alarm_title, onOpenAlarm)
+            Group(R.string.settings_section_playback) {
+                Entry(R.string.alarm_title, onOpenAlarm)
+            }
 
-            Section(R.string.download_settings_title)
-            DownloadSettingsBlock()
+            Group(R.string.download_settings_title) {
+                DownloadSettingsBlock()
+            }
 
-            Section(R.string.settings_section_data)
-            Entry(R.string.backup_title, onOpenBackup)
-            Entry(R.string.import_title, onOpenImport)
+            Group(R.string.settings_section_ente) {
+                EnteSettingsBlock(onOpenCloudAi)
+            }
 
-            Section(R.string.settings_section_connected)
-            Entry(R.string.cloudai_title, onOpenCloudAi)
-            Entry(R.string.smarthome_title, onOpenSmartHome)
+            Group(R.string.settings_section_data) {
+                Entry(R.string.backup_title, onOpenBackup)
+                Entry(R.string.import_title, onOpenImport)
+            }
 
-            Section(R.string.settings_section_app)
-            Entry(R.string.update_title, onOpenUpdate)
-            Entry(R.string.debuglog_title, onOpenDebugLog) // DEBUGLOG-TEMP
+            Group(R.string.settings_section_connected) {
+                Entry(R.string.smarthome_title, onOpenSmartHome)
+            }
+
+            Group(R.string.settings_section_app) {
+                Entry(R.string.update_title, onOpenUpdate)
+                Entry(R.string.debuglog_title, onOpenDebugLog) // DEBUGLOG-TEMP
+            }
         }
     }
 }
 
+/** A submenu that opens and closes with a tap on its title, closed at first. */
 @Composable
-private fun Section(title: Int) {
-    Text(
-        stringResource(title),
-        modifier = Modifier.padding(top = 12.dp),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.secondary,
-    )
+private fun Group(title: Int, content: @Composable () -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { open = !open }
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(title),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            Text(if (open) "▲" else "▼", color = MaterialTheme.colorScheme.secondary)
+        }
+        if (open) {
+            content()
+            HorizontalDivider()
+        }
+    }
+}
+
+/** What the AI Ente is set by: how close its recommendations stay, and the online model. */
+@Composable
+private fun EnteSettingsBlock(onOpenCloudAi: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Text(stringResource(R.string.ente_level_title), style = MaterialTheme.typography.bodyMedium)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SimilarityLevel.entries.forEach { level ->
+            FilterChip(
+                selected = level == state.level,
+                onClick = { viewModel.setLevel(level) },
+                label = { Text(stringResource(levelLabelRes(level))) },
+            )
+        }
+    }
+    Entry(R.string.cloudai_title, onOpenCloudAi)
+}
+
+private fun levelLabelRes(level: SimilarityLevel): Int = when (level) {
+    SimilarityLevel.VERY_SIMILAR -> R.string.ente_level_very_similar
+    SimilarityLevel.SAME_ARTIST -> R.string.ente_level_same_artist
+    SimilarityLevel.BALANCED -> R.string.ente_level_balanced
+    SimilarityLevel.DISCOVER -> R.string.ente_level_discover
 }
 
 @Composable

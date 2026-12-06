@@ -61,6 +61,7 @@ fun PlaylistsScreen(
 ) {
     val playlists by viewModel.list.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val covers by viewModel.covers.collectAsStateWithLifecycle()
     val wide = rememberIsWide()
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Long?>(null) }
@@ -108,9 +109,12 @@ fun PlaylistsScreen(
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 64.dp)
                                 Text(
                                     playlist.name,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 12.dp),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                                 TextButton(onClick = { deleting = playlist.id }) {

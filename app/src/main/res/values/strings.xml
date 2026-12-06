@@ -97,6 +97,7 @@
     <string name="settings_title">Profil und Einstellungen</string>
     <string name="settings_section_profile">Profil und Konto</string>
     <string name="settings_section_playback">Wiedergabe</string>
+    <string name="settings_section_ente">KI-Ente</string>
     <string name="settings_section_data">Daten</string>
     <string name="settings_section_connected">KI und Smart Home</string>
     <string name="settings_section_app">App</string>
@@ -183,6 +184,9 @@
         <item quantity="one">%1$d Sender hinzugefügt.</item>
         <item quantity="other">%1$d Sender hinzugefügt.</item>
     </plurals>
+    <string name="charts_layer_songs">Top 100 Songs nach Land</string>
+    <string name="charts_layer_more">Weitere Charts</string>
+    <string name="ente_settings_moved">Die Einstellungen der KI-Ente (Ähnlichkeit, Online-KI) stehen unter Profil und Einstellungen.</string>
     <string name="charts_title">Charts</string>
     <string name="charts_source">Top 100 der meistgespielten Songs laut einem freien, öffentlichen Chart-Feed (nur die Liste, ohne Konto). Abgespielt wird von YouTube Music.</string>
     <string name="charts_source_albums">Top 50 der meistgespielten Alben in Deutschland laut dem freien Chart-Feed. Ein Tipp sucht das Album auf YouTube Music und spielt es, wenn Titel und Interpret genau passen.</string>
@@ -377,6 +381,7 @@
     <string name="home_ente_note">Nach deinem Hörverhalten: etwa 85 % neu oder selten gehört, der Rest sind Songs, die du gut kennst.</string>
     <string name="home_genres_more">Alle anzeigen</string>
     <string name="home_genres_less">Weniger anzeigen</string>
+    <string name="remote_list_empty">YouTube Music hat dazu keine abspielbaren Songs geliefert.</string>
     <string name="home_best_of">Dein Best-of</string>
     <string name="home_best_of_note">Nach deinem Hörverhalten der letzten Wochen und Monate</string>
     <string name="home_best_of_count">%1$d Songs</string>

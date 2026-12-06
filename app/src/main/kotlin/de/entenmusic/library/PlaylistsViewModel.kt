@@ -24,6 +24,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import android.net.Uri
 import kotlinx.coroutines.launch
 import me.knighthat.kreate3.database.model.UserPlaylist
 import me.knighthat.kreate3.database.repository.PlaylistRepository
@@ -49,6 +51,10 @@ class PlaylistsViewModel(
     private val _list = MutableStateFlow<List<UserPlaylist>>(emptyList())
     val list: StateFlow<List<UserPlaylist>> = _list.asStateFlow()
 
+    /** The covers of the songs of each playlist without a cover of its own, up to four. */
+    private val _covers = MutableStateFlow<Map<Long, List<Uri>>>(emptyMap())
+    val covers: StateFlow<Map<Long, List<Uri>>> = _covers.asStateFlow()
+
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
@@ -58,7 +64,10 @@ class PlaylistsViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            guarded { _list.value = playlists.list() }
+            guarded {
+                _list.value = playlists.list()
+                loadCovers(_list.value)
+            }
         }
     }
 
@@ -69,6 +78,7 @@ class PlaylistsViewModel(
             guarded {
                 playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = trimmed))
                 _list.value = playlists.list()
+                loadCovers(_list.value)
             }
         }
     }
@@ -79,6 +89,13 @@ class PlaylistsViewModel(
                 playlists.delete(playlistId)
                 _list.value = playlists.list()
             }
+        }
+    }
+
+    private suspend fun loadCovers(list: List<UserPlaylist>) {
+        _covers.value = list.filter { it.thumbnail == null }.associate { playlist ->
+            playlist.id to playlists.songsInOrder(playlist.id).first()
+                .mapNotNull { it.thumbnail }.distinct().take(COVERS_PER_PLAYLIST)
         }
     }
 
@@ -105,5 +122,9 @@ class PlaylistsViewModel(
         } catch (e: Exception) {
             _error.value = e.message ?: e.javaClass.simpleName
         }
+    }
+
+    private companion object {
+        const val COVERS_PER_PLAYLIST = 4
     }
 }

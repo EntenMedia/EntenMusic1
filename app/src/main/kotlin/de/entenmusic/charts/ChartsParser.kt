@@ -25,7 +25,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** One place of a chart. */
-data class ChartEntry(val rank: Int, val title: String, val artist: String)
+data class ChartEntry(val rank: Int, val title: String, val artist: String, val artwork: String? = null)
 
 /**
  * Reads the answer of Apple's free chart feed (`feed.results`, each with `name` and `artistName`).
@@ -47,8 +47,10 @@ object ChartsParser {
             val item = element as? JsonObject ?: return@mapNotNull null
             val title = item.text("name") ?: return@mapNotNull null
             val artist = item.text("artistName") ?: return@mapNotNull null
-            title to artist
-        }.mapIndexed { index, (title, artist) -> ChartEntry(index + 1, title, artist) }
+            // The feed gives a 100 px cover, a larger one of the same file is sharper in the list
+            val artwork = item.text("artworkUrl100")?.replace("100x100bb", "200x200bb")
+            Triple(title, artist, artwork)
+        }.mapIndexed { index, (title, artist, artwork) -> ChartEntry(index + 1, title, artist, artwork) }
     }
 
     private fun JsonObject.text(key: String): String? =

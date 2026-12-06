@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -110,6 +115,15 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("${entry.rank}", modifier = Modifier.padding(end = 12.dp))
+                        AsyncImage(
+                            model = entry.artwork,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(6.dp)),
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(entry.title, maxLines = 1)
                             Text(
@@ -169,21 +183,38 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
     }
 }
 
-/** The charts to choose from: in a row that scrolls sideways, or one below the other when wide. */
+/**
+ * The charts to choose from in two layers like the home screen: the top 100 of the countries
+ * above, the other charts (albums, more to come) below. Each layer scrolls sideways, or stands
+ * one below the other when wide.
+ */
 @Composable
 private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList) -> Unit) {
-    val buttons: @Composable () -> Unit = {
-        ChartList.entries.forEach { list ->
-            val modifier = if (vertical) Modifier.fillMaxWidth() else Modifier
-            if (list == current) Button(onClick = {}, modifier = modifier) { Text(list.label) }
-            else OutlinedButton(onClick = { onPick(list) }, modifier = modifier) { Text(list.label) }
+    val layers = listOf(
+        R.string.charts_layer_songs to ChartList.entries.filter { !it.albums },
+        R.string.charts_layer_more to ChartList.entries.filter { it.albums },
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        layers.forEach { (title, lists) ->
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            val buttons: @Composable () -> Unit = {
+                lists.forEach { list ->
+                    val modifier = if (vertical) Modifier.fillMaxWidth() else Modifier
+                    if (list == current) Button(onClick = {}, modifier = modifier) { Text(list.label) }
+                    else OutlinedButton(onClick = { onPick(list) }, modifier = modifier) { Text(list.label) }
+                }
+            }
+            if (vertical) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
+            else Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) { buttons() }
         }
     }
-    if (vertical) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
-    else Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) { buttons() }
 }
 
 @Composable

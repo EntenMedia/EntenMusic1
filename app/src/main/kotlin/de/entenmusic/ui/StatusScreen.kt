@@ -120,6 +120,7 @@ fun StatusScreen(
     onOpenSettings: () -> Unit,
     onOpenPlayer: () -> Unit,
     onOpenPlaylist: (Long) -> Unit,
+    onOpenRemote: (album: Boolean, id: String, title: String, image: String?) -> Unit,
 ) {
     val accounts = koinInject<YouTubeAccountStore>()
     val provider = koinInject<YouTubeProvider>()
@@ -179,6 +180,7 @@ fun StatusScreen(
             SearchState.Idle -> HomeFeed(
                 playlists = playlists,
                 onOpenPlaylist = onOpenPlaylist,
+                onOpenRemote = onOpenRemote,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
             SearchState.Loading -> Text(stringResource(R.string.search_loading))

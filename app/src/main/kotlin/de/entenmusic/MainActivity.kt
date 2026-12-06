@@ -38,6 +38,7 @@ import de.entenmusic.account.AccountScreen
 import de.entenmusic.account.YouTubeSignInScreen
 import de.entenmusic.library.PlaylistDetailScreen
 import de.entenmusic.library.PlaylistsScreen
+import de.entenmusic.library.RemoteListScreen
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.charts.ChartsScreen
 import de.entenmusic.alarm.AlarmScreen
@@ -79,7 +80,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE }
 
 class MainActivity : ComponentActivity() {
 
@@ -154,6 +155,11 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
                 // Where the back button of the player leads: the screen a song was started on
+                // The playlist or album of YouTube Music on show: what it is, shown before it plays
+                var remoteAlbum by rememberSaveable { mutableStateOf(false) }
+                var remoteId by rememberSaveable { mutableStateOf("") }
+                var remoteTitle by rememberSaveable { mutableStateOf("") }
+                var remoteImage by rememberSaveable { mutableStateOf<String?>(null) }
                 var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
                 LaunchedEffect(screen) { DebugLog.i("Screen", screen.name) } // DEBUGLOG-TEMP
                 // Starting a song shows the player with its cover, as the user asked for
@@ -175,7 +181,7 @@ class MainActivity : ComponentActivity() {
                 var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
                 BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
-                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS),
+                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.REMOTE),
                 ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
@@ -187,6 +193,13 @@ class MainActivity : ComponentActivity() {
                         onOpenCharts = { screen = Screen.CHARTS },
                         onOpenEnte = { screen = Screen.ENTE },
                         onOpenSettings = { screen = Screen.SETTINGS },
+                        onOpenRemote = { album, id, title, image ->
+                            remoteAlbum = album
+                            remoteId = id
+                            remoteTitle = title
+                            remoteImage = image
+                            screen = Screen.REMOTE
+                        },
                         onOpenPlayer = {
                             playerReturn = Screen.HOME
                             screen = Screen.PLAYER
@@ -209,7 +222,7 @@ class MainActivity : ComponentActivity() {
 
                     Screen.UPDATE -> UpdateScreen(onBack = { screen = Screen.SETTINGS })
 
-                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME }, onOpenCloudAi = { screen = Screen.CLOUDAI })
+                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME })
 
                     Screen.CLOUDAI -> CloudAiScreen(onBack = { screen = Screen.SETTINGS })
                     Screen.HOMEORDER -> HomeOrderScreen(onBack = { screen = Screen.SETTINGS })
@@ -234,6 +247,14 @@ class MainActivity : ComponentActivity() {
                     )
 
                     Screen.IMPORT -> ImportScreen(onBack = { screen = importReturn })
+
+                    Screen.REMOTE -> RemoteListScreen(
+                        album = remoteAlbum,
+                        id = remoteId,
+                        title = remoteTitle,
+                        image = remoteImage,
+                        onBack = { screen = Screen.HOME },
+                    )
 
                     Screen.CHARTS -> ChartsScreen(onBack = { screen = Screen.HOME })
 

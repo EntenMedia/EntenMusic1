@@ -62,6 +62,7 @@ import org.koin.compose.koinInject
 fun HomeFeed(
     playlists: List<UserPlaylist>,
     onOpenPlaylist: (Long) -> Unit,
+    onOpenRemote: (album: Boolean, id: String, title: String, image: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     ente: EnteViewModel = koinViewModel(),
@@ -70,6 +71,14 @@ fun HomeFeed(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val enteState by ente.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    // A song plays at once, a playlist or album opens its list first
+    val onCard: (HomeCard) -> Unit = { card ->
+        when (val action = card.action) {
+            is HomeAction.Song -> viewModel.play(action) { player.play(it, 0) }
+            is HomeAction.Album -> onOpenRemote(true, action.id, card.title, card.image?.toString())
+            is HomeAction.Playlist -> onOpenRemote(false, action.remoteId, card.title, card.image?.toString())
+        }
+    }
     val layout by koinInject<HomeLayoutSettings>().layout.collectAsStateWithLifecycle()
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -154,7 +163,7 @@ fun HomeFeed(
                                 else -> RowOfCards(genre.label) {
                                     items(row.cards, key = { it.key }) { card ->
                                         Card(card.title, card.subtitle, card.image?.toString()) {
-                                            viewModel.play(card.action) { player.play(it, 0) }
+                                            onCard(card)
                                         }
                                     }
                                 }
@@ -163,9 +172,9 @@ fun HomeFeed(
                     }
                 }
 
-                HomeSection.SEASONAL -> state.seasonal.forEach { row -> rowItem(row, viewModel, player) }
+                HomeSection.SEASONAL -> state.seasonal.forEach { row -> rowItem(row, onCard) }
 
-                HomeSection.FEATURED -> state.rows.forEach { row -> rowItem(row, viewModel, player) }
+                HomeSection.FEATURED -> state.rows.forEach { row -> rowItem(row, onCard) }
 
                 HomeSection.MINE -> {
                     if (playlists.isNotEmpty()) item(key = "section:mine") {
@@ -200,14 +209,13 @@ fun HomeFeed(
 /** A row of YouTube Music or of the season as one item of the home screen. */
 private fun androidx.compose.foundation.lazy.LazyListScope.rowItem(
     row: HomeRow,
-    viewModel: HomeViewModel,
-    player: PlayerConnection,
+    onCard: (HomeCard) -> Unit,
 ) {
     item(key = "row:" + row.title) {
         RowOfCards(row.title) {
             items(row.cards, key = { it.key }) { card ->
                 Card(card.title, card.subtitle, card.image?.toString()) {
-                    viewModel.play(card.action) { player.play(it, 0) }
+                    onCard(card)
                 }
             }
         }

@@ -58,7 +58,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import de.entenmusic.ai.AutoPeriod
 import de.entenmusic.ai.AutoVariant
-import de.entenmusic.ai.SimilarityLevel
 import de.entenmusic.playback.PlayerConnection
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -69,7 +68,7 @@ import org.koin.compose.koinInject
  * language model behind it yet.
  */
 @Composable
-fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
+fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
     LaunchedEffect(Unit) { viewModel.refreshModel() }
     val player = koinInject<PlayerConnection>()
     val scope = rememberCoroutineScope()
@@ -111,9 +110,7 @@ fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteVie
             state.notice?.let { notice -> item { NoticeRow(notice, viewModel::noticeShown, viewModel::showRecap) } }
 
             // Only a phone with a language model gets this, the others see nothing of it
-            if (state.model == ModelStatus.UNAVAILABLE) item {
-                TextButton(onClick = onOpenCloudAi) { Text(stringResource(R.string.ente_cloud_setup)) }
-            }
+            item { Text(stringResource(R.string.ente_settings_moved), style = MaterialTheme.typography.bodySmall) }
             if (state.model != ModelStatus.UNAVAILABLE) {
                 item { SectionTitle(R.string.ente_ask_title) }
                 item {
@@ -167,19 +164,6 @@ fun EnteScreen(onBack: () -> Unit, onOpenCloudAi: () -> Unit, viewModel: EnteVie
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                }
-            }
-
-            item { SectionTitle(R.string.ente_level_title) }
-            item {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    SimilarityLevel.entries.forEach { level ->
-                        if (level == state.level) Button(onClick = {}) { Text(levelLabel(level)) }
-                        else OutlinedButton(onClick = { viewModel.setLevel(level) }) { Text(levelLabel(level)) }
                     }
                 }
             }
@@ -288,15 +272,7 @@ private fun SectionTitle(id: Int) {
     Text(stringResource(id), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
 }
 
-@Composable
-private fun levelLabel(level: SimilarityLevel): String = stringResource(
-    when (level) {
-        SimilarityLevel.VERY_SIMILAR -> R.string.ente_level_very_similar
-        SimilarityLevel.SAME_ARTIST -> R.string.ente_level_same_artist
-        SimilarityLevel.BALANCED -> R.string.ente_level_balanced
-        SimilarityLevel.DISCOVER -> R.string.ente_level_discover
-    }
-)
+
 
 @Composable
 private fun periodLabel(period: AutoPeriod): String = stringResource(
