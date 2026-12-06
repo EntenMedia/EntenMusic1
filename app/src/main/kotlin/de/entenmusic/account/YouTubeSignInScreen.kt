@@ -190,7 +190,7 @@ internal fun YouTubeSignInContent(
                                     // Only the names of the cookies are logged, never a value
                                     DebugLog.i( // DEBUGLOG-TEMP
                                         "SignIn", // DEBUGLOG-TEMP
-                                        "page finished host=$host path=${url?.toUri()?.path} cookieNames=" + // DEBUGLOG-TEMP
+                                        "page finished host=$host path=${url.toUri().path} cookieNames=" + // DEBUGLOG-TEMP
                                             cookies?.split(';')?.map { it.substringBefore('=').trim() }, // DEBUGLOG-TEMP
                                     ) // DEBUGLOG-TEMP
                                     if (cookies == null) return

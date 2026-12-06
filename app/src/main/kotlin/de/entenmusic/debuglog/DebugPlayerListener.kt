@@ -47,6 +47,7 @@ internal class DebugPlayerListener : Player.Listener {
         DebugLog.e("PlayerError", "${error.errorCodeName} (${error.errorCode}) $chain")
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onTracksChanged(tracks: Tracks) {
         val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             .flatMap { group -> (0 until group.length).filter { group.isTrackSelected(it) }.map { group.getTrackFormat(it) } }

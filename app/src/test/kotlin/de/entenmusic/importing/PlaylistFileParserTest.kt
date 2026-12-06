@@ -95,10 +95,16 @@ class PlaylistFileParserTest {
     }
 
     @Test
+    fun `a list without a heading takes title and artist from the first two columns`() {
+        val lists = PlaylistFileParser.parse("just,some\ncolumns,here", "a.csv")
+        assertEquals(listOf("just", "columns"), lists.single().tracks.map { it.title })
+    }
+
+    @Test
     fun `files that are no playlists give nothing`() {
         assertTrue(PlaylistFileParser.parse("", "a.csv").isEmpty())
         assertTrue(PlaylistFileParser.parse("{not json", "a.json").isEmpty())
-        assertTrue(PlaylistFileParser.parse("just,some\ncolumns,here", "a.csv").isEmpty())
+        assertTrue(PlaylistFileParser.parse("just\ncolumns", "a.csv").isEmpty())
         assertTrue(PlaylistFileParser.parse("""{"playlists":"x"}""", "a.json").isEmpty())
     }
 }
