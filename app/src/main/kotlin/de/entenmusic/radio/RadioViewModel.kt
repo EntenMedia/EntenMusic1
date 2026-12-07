@@ -88,6 +88,11 @@ class RadioViewModel(
         _message.value = RadioMessage.Added(store.add(listOf(ParsedStation(station.name, station.url, station.favicon))))
     }
 
+    /** Saves a station of the search and makes it a favorite. */
+    fun saveFavorite(station: FoundStation) = store.addFavorite(ParsedStation(station.name, station.url, station.favicon))
+
+    fun toggleFavorite(station: RadioStation) = store.setFavorite(station.id, !station.favorite)
+
     val stations: StateFlow<List<RadioStation>> = store.stations
 
     private val _message = MutableStateFlow<RadioMessage?>(null)

@@ -50,6 +50,7 @@ import coil3.compose.AsyncImage
 import de.entenmusic.R
 import de.entenmusic.ente.EnteViewModel
 import de.entenmusic.playback.PlayerConnection
+import de.entenmusic.radio.RadioStore
 import me.knighthat.kreate3.database.model.UserPlaylist
 import org.koin.androidx.compose.koinViewModel
 import kotlinx.coroutines.launch
@@ -87,6 +88,8 @@ fun HomeFeed(
         }
     }
     val layout by koinInject<HomeLayoutSettings>().layout.collectAsStateWithLifecycle()
+    val radioStations by koinInject<RadioStore>().stations.collectAsStateWithLifecycle()
+    val radioFavorites = remember(radioStations) { radioStations.filter { it.favorite } }
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         state.notice?.let { text ->
@@ -224,6 +227,10 @@ fun HomeFeed(
                                 ) { onOpenPlaylist(playlist.id) }
                             }
                         }
+                    }
+                    // The favorite radio stations, right below the own playlists
+                    if (radioFavorites.isNotEmpty()) item(key = "section:radiofav") {
+                        RadioFavoritesRow(radioFavorites, player)
                     }
                     // The best-of playlists of the week, the month and the year: the real and the alternative one
                     val kept = playlists.mapNotNull { list -> PeriodCover.periodOf(list.name)?.let { list to it } }

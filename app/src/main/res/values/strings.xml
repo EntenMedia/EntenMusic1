@@ -400,6 +400,8 @@
     <string name="radio_saved_title">Meine Sender (A–Z)</string>
     <string name="radio_search_empty">Dazu hat das Verzeichnis keinen Sender geliefert.</string>
     <string name="radio_save">Speichern</string>
+    <string name="radio_favorites">Favoriten</string>
+    <string name="home_radio_favorites">Radio-Favoriten</string>
     <string name="home_ente_note">Nach deinem Hörverhalten: etwa 85 % neu oder selten gehört, der Rest sind Songs, die du gut kennst.</string>
     <string name="remote_list_empty">YouTube Music hat dazu keine abspielbaren Songs geliefert.</string>
     <string name="favorites_title">Favoriten</string>

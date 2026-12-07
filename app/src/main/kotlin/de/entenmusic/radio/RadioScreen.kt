@@ -103,17 +103,24 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
     // A tap on a letter of the bar shows only the stations that start with it
     var letter by remember { mutableStateOf<Char?>(null) }
     fun inLetter(name: String) = letter == null || RadioBrowserClient.letterOf(name) == letter
-    val mine = remember(stations, filter, letter) {
-        RadioBrowserClient.sortedByName(stations.filter { matches(it.name) && inLetter(it.name) }, RadioStation::name)
+    // The pick "Favorites" next to the countries: only the stations marked with the star
+    var onlyFavorites by remember { mutableStateOf(false) }
+    val mine = remember(stations, filter, letter, onlyFavorites) {
+        RadioBrowserClient.sortedByName(
+            stations.filter { (!onlyFavorites || it.favorite) && matches(it.name) && inLetter(it.name) },
+            RadioStation::name,
+        )
     }
     val savedAddresses = remember(stations) { stations.map { it.url }.toSet() }
-    val directory = remember(search.found, savedAddresses, filter, letter) {
-        search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) && inLetter(it.name) }
+    val directory = remember(search.found, savedAddresses, filter, letter, onlyFavorites) {
+        if (onlyFavorites) emptyList()
+        else search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) && inLetter(it.name) }
     }
     // The letters there are stations for, before the letter narrows the list
-    val availableLetters = remember(stations, search.found, savedAddresses, filter) {
-        (stations.filter { matches(it.name) }.map { it.name } +
-            search.found.orEmpty().filter { it.url !in savedAddresses && matches(it.name) }.map { it.name })
+    val availableLetters = remember(stations, search.found, savedAddresses, filter, onlyFavorites) {
+        (stations.filter { (!onlyFavorites || it.favorite) && matches(it.name) }.map { it.name } +
+            (if (onlyFavorites) emptyList() else search.found.orEmpty())
+                .filter { it.url !in savedAddresses && matches(it.name) }.map { it.name })
             .map(RadioBrowserClient::letterOf).toSet()
     }
     // The station's own address is what plays, the player does not look it up. The queue is the
@@ -152,6 +159,11 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                FilterChip(
+                    selected = onlyFavorites,
+                    onClick = { onlyFavorites = !onlyFavorites },
+                    label = { Text("★ " + stringResource(R.string.radio_favorites)) },
+                )
                 FilterChip(
                     selected = country == null,
                     onClick = {
@@ -266,6 +278,9 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                                     .padding(horizontal = 12.dp),
                                 maxLines = 1,
                             )
+                            TextButton(onClick = { viewModel.toggleFavorite(station) }) {
+                                Text(if (station.favorite) "★" else "☆")
+                            }
                             TextButton(onClick = { viewModel.remove(station.id) }) { Text("✕") }
                         }
                         HorizontalDivider()
@@ -307,6 +322,7 @@ fun RadioScreen(onBack: () -> Unit, viewModel: RadioViewModel = koinViewModel())
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            TextButton(onClick = { viewModel.saveFavorite(station) }) { Text("☆") }
                             TextButton(onClick = { viewModel.save(station) }) {
                                 Text(stringResource(R.string.radio_save))
                             }

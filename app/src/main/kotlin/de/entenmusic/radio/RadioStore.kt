@@ -27,7 +27,13 @@ import org.json.JSONObject
 import java.util.UUID
 
 /** A saved station. [id] is what the player knows it by, see [RadioIds]. */
-data class RadioStation(val id: String, val name: String, val url: String, val favicon: String? = null)
+data class RadioStation(
+    val id: String,
+    val name: String,
+    val url: String,
+    val favicon: String? = null,
+    val favorite: Boolean = false,
+)
 
 /**
  * The saved web radio stations, kept on the device. They are not in the music database: radio is
@@ -58,10 +64,25 @@ class RadioStore(context: Context) {
     @Synchronized
     fun remove(id: String) = save(_stations.value.filterNot { it.id == id })
 
+    /** Marks the station as a favorite or not. */
+    @Synchronized
+    fun setFavorite(id: String, favorite: Boolean) =
+        save(_stations.value.map { if (it.id == id) it.copy(favorite = favorite) else it })
+
+    /** Saves the station when it is not saved yet and makes it a favorite. */
+    @Synchronized
+    fun addFavorite(station: ParsedStation) {
+        add(listOf(station))
+        _stations.value.firstOrNull { it.url == station.url }?.let { setFavorite(it.id, true) }
+    }
+
     private fun save(stations: List<RadioStation>) {
         val array = JSONArray()
         stations.forEach {
-            array.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("favicon", it.favicon))
+            array.put(
+                JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("favicon", it.favicon)
+                    .put("favorite", it.favorite),
+            )
         }
         store.edit { putString(KEY, array.toString()) }
         _stations.value = stations
@@ -76,6 +97,7 @@ class RadioStore(context: Context) {
                 RadioStation(
                     item.getString("id"), item.getString("name"), item.getString("url"),
                     item.optString("favicon").takeIf { icon -> icon.isNotEmpty() && icon != "null" },
+                    item.optBoolean("favorite", false),
                 )
             }
         } catch (_: Exception) {
