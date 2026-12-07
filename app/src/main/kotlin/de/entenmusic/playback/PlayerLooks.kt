@@ -58,8 +58,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** The shape of the cover in [this] layout. */
 fun PlayerLayout.coverShape(): Shape = when (this) {
@@ -129,11 +127,17 @@ fun PlayButton(
     }
 }
 
+/** From 0.08 to 1: how high a bar of [level] is, scaled to the loudest place heard so far; a place not heard is a stub. */
+internal fun heightOf(level: Float, peak: Float): Float =
+    if (level < 0f) 0.06f else kotlin.math.sqrt(level / kotlin.math.max(peak, 0.25f)).coerceIn(0.08f, 1f)
+
 /**
  * The progress of the song in one of four looks: a line with a knob, bars like the display of a
  * synthesizer, a wave and lit segments. [value] and [max] are in milliseconds; touching or
- * dragging reports the place through [onScrub] and lets go through [onSeek]. The bars follow a
- * pattern of the song's [seed], they are not an analysis of the sound.
+ * dragging reports the place through [onScrub] and lets go through [onSeek]. Bars and wave show the
+ * loudness of the song from the [waveform], which is filled while the song plays: a part that was
+ * not heard yet is a flat stub. Without a [waveform] (the preview in the settings) a pattern of
+ * the [seed] is drawn instead, which is not an analysis of any sound.
  */
 @Composable
 fun PlayerProgress(
@@ -145,6 +149,7 @@ fun PlayerProgress(
     onScrub: (Float) -> Unit,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    waveform: Waveform? = null,
 ) {
     val fraction = if (max > 0f) (value / max).coerceIn(0f, 1f) else 0f
     val accent = MaterialTheme.colorScheme.secondary
@@ -156,13 +161,6 @@ fun PlayerProgress(
         animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
         label = "pulse",
     )
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * PI.toFloat(),
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
-        label = "phase",
-    )
-    val bars = remember(seed) { PlayerStyle.barHeights(seed, 48) }
     val currentMax by rememberUpdatedState(max)
     val height = when (style) {
         ProgressStyle.LINE -> 36.dp
@@ -204,14 +202,19 @@ fun PlayerProgress(
             }
 
             ProgressStyle.BARS -> {
-                val count = bars.size
+                // A thin bar about every 2.5 dp, each for its own piece of the song
+                val count = (w / 2.5.dp.toPx()).toInt().coerceAtLeast(20)
                 val slot = w / count
                 val barWidth = slot * 0.62f
                 val playhead = (fraction * count).toInt()
-                bars.forEachIndexed { index, base ->
-                    val near = playing && kotlin.math.abs(index - playhead) <= 2
-                    val shown = if (near) (base * (0.7f + 0.3f * pulse)).coerceAtLeast(0.2f) else base
-                    val barHeight = h * shown
+                val preview = if (waveform == null) PlayerStyle.barHeights(seed, count) else null
+                repeat(count) { index ->
+                    val shown = if (preview != null) preview[index] else heightOf(
+                        waveform?.levelBetween((index * max / count).toLong(), ((index + 1) * max / count).toLong()) ?: -1f,
+                        waveform?.peak ?: 0f,
+                    )
+                    val near = playing && kotlin.math.abs(index - playhead) <= 1
+                    val barHeight = h * if (near) (shown * (0.85f + 0.15f * pulse)) else shown
                     drawRoundRect(
                         color = if (index < playhead) accent else rest,
                         topLeft = Offset(index * slot + (slot - barWidth) / 2, (h - barHeight) / 2),
@@ -222,25 +225,35 @@ fun PlayerProgress(
             }
 
             ProgressStyle.WAVE -> {
+                // A fine line that swings as far as the sound was loud at that place in the song
                 val y = h / 2
-                val amplitude = h * 0.32f
-                val stroke = 3.dp.toPx()
+                val step = 1.5.dp.toPx()
+                val points = (w / step).toInt().coerceAtLeast(20)
                 val split = w * fraction
+                val stroke = 1.6.dp.toPx()
                 val played = Path()
-                var x = 0f
-                played.moveTo(0f, y)
-                while (x <= split) {
-                    val shift = if (playing) phase else 0f
-                    played.lineTo(x, y + amplitude * sin(x / w * 14f * PI.toFloat() - shift))
-                    x += 3f
+                val unplayed = Path()
+                val preview = if (waveform == null) PlayerStyle.barHeights(seed, points) else null
+                for (index in 0..points) {
+                    val x = w * index / points
+                    val level = if (preview != null) preview[index.coerceAtMost(points - 1)] else heightOf(
+                        waveform?.levelBetween((index * max / points).toLong(), ((index + 1) * max / points).toLong()) ?: -1f,
+                        waveform?.peak ?: 0f,
+                    )
+                    // Up and down in turn, like the trace of a sound
+                    val swing = if (index % 2 == 0) 1f else -1f
+                    val py = y + swing * level * h * 0.45f
+                    val path = if (x <= split) played else unplayed
+                    if (path.isEmpty) path.moveTo(x, py) else path.lineTo(x, py)
                 }
-                drawPath(played, accent, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                drawLine(rest, Offset(split, y), Offset(w, y), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
-                drawCircle(accent, 7.dp.toPx(), Offset(split, y))
+                val cap = androidx.compose.ui.graphics.StrokeCap.Round
+                drawPath(unplayed, rest, style = Stroke(stroke, cap = cap))
+                drawPath(played, accent, style = Stroke(stroke, cap = cap))
+                drawLine(accent, Offset(split, h * 0.1f), Offset(split, h * 0.9f), 2.dp.toPx(), cap)
             }
 
             ProgressStyle.SEGMENTS -> {
-                val count = 28
+                val count = 56
                 val gap = 3.dp.toPx()
                 val segment = (w - gap * (count - 1)) / count
                 val lit = (fraction * count).toInt()

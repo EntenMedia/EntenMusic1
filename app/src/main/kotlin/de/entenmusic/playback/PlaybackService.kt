@@ -38,7 +38,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import de.entenmusic.download.DownloadCache
@@ -53,6 +56,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.SettableFuture
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.Toast
@@ -159,6 +163,7 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(RepeatWatcher())
         player.addListener(SoundWatcher())
         player.addListener(WidgetWatcher())
+        player.addListener(LevelRecorder(player))
         player.addListener(SmartHomeWatcher())
         effects.attach(player.audioSessionId)
         player.addListener(FadeWatcher())
@@ -171,6 +176,29 @@ class PlaybackService : MediaLibraryService() {
             .launchIn(mainScope)
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+    }
+
+    /**
+     * While a song plays, ten times a second the loudness of the sound is noted for the place in
+     * the song, see [Waveforms]. Nothing runs while the player is paused.
+     */
+    private inner class LevelRecorder(private val player: Player) : Player.Listener {
+        private var job: Job? = null
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            job?.cancel()
+            job = null
+            if (!isPlaying) return
+            LevelTap.take()
+            job = mainScope.launch {
+                while (true) {
+                    delay(Waveform.BUCKET_MS)
+                    Waveforms.record(
+                        player.currentMediaItem?.mediaId, player.currentPosition, player.duration, LevelTap.take()
+                    )
+                }
+            }
+        }
     }
 
     /** Tells the home screen widget what plays, only when the song or the playing state changes. */
@@ -284,7 +312,17 @@ class PlaybackService : MediaLibraryService() {
 
     private fun buildPlayer(): ExoPlayer {
         val dataSources = playbackDataSources(downloads.cache, streamDataSources(youTube, picker))
-        return ExoPlayer.Builder(this)
+        // The sound passes a processor that only looks at its loudness, for the progress display
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink? = DefaultAudioSink.Builder(context)
+                .setAudioProcessors(arrayOf(PeakProcessor()))
+                .build()
+        }
+        return ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(
                 RoutingMediaSourceFactory(
                     ProgressiveMediaSource.Factory(dataSources)

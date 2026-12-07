@@ -279,6 +279,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                     max = length.toFloat(),
                     seed = id.orEmpty(),
                     playing = playing,
+                    waveform = Waveforms.of(id),
                     onScrub = { dragging = it },
                     onSeek = {
                         player.seekTo(it.toLong())
@@ -669,7 +670,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     )
 }
 
-private const val PROGRESS_MS = 500L
+private const val PROGRESS_MS = 150L
 private const val SIMILAR_COUNT = 25
 private const val SKIP_MS = 10_000L
 
