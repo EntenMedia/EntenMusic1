@@ -143,6 +143,9 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         /** Sent by [AlarmReceiver] when the alarm rings. */
         const val ACTION_ALARM = "de.entenmusic.playback.ALARM"
+
+        /** A pause this long ends the play for the history, a later start is a new play. */
+        private const val PAUSE_ENDS_PLAY_MS = 20_000L
     }
     private lateinit var picker: StreamPicker
 
@@ -393,8 +396,22 @@ class PlaybackService : MediaLibraryService() {
             recorder.record(timer.songChanged(mediaItem?.mediaId, now))
         }
 
+        private var pauseJob: Job? = null
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             timer.playingChanged(isPlaying, SystemClock.elapsedRealtime())
+            pauseJob?.cancel()
+            pauseJob = null
+            if (isPlaying) return
+            // A song that stays paused is over for the history: the system can end the app while the
+            // player is paused without the service being told, and the play would be lost. A short
+            // pause stays one play; a play after a long pause counts as a new one
+            pauseJob = mainScope.launch {
+                delay(PAUSE_ENDS_PLAY_MS)
+                if (session?.player?.playWhenReady == false) {
+                    recorder.record(timer.finish(SystemClock.elapsedRealtime()))
+                }
+            }
         }
     }
 
