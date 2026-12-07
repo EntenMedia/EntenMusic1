@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,7 +59,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -140,6 +140,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     val provider = koinInject<YouTubeProvider>()
     val lrclib = koinInject<LrcLibClient>()
     val settings = koinInject<PlayerSettings>()
+    val look by koinInject<PlayerStyleSettings>().style.collectAsStateWithLifecycle()
     val candidates = koinInject<YouTubeCandidateSource>()
     var openOnPlay by remember { mutableStateOf(settings.openOnPlay) }
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
@@ -203,15 +204,21 @@ fun PlayerScreen(onBack: () -> Unit) {
     // Wiping the cover up plays the next song, down the one before, as in Kreate
     var swipe by remember { mutableFloatStateOf(0f) }
     val coverImage: @Composable () -> Unit = {
-        AsyncImage(
+        val vinyl = look.layout == PlayerLayout.VINYL
+        val spin by rememberSpin(vinyl && playing)
+        if (look.layout != PlayerLayout.COMPACT) AsyncImage(
             model = cover,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .heightIn(max = if (wide) 420.dp else 380.dp)
+            modifier = (if (look.layout == PlayerLayout.POSTER) Modifier.fillMaxWidth()
+            else Modifier.heightIn(max = if (wide) 420.dp else 380.dp))
                 .aspectRatio(1f)
-                .graphicsLayer { translationY = swipe * 0.35f }
-                .clip(RoundedCornerShape(16.dp))
+                .graphicsLayer {
+                    translationY = swipe * 0.35f
+                    if (vinyl) rotationZ = spin
+                }
+                .clip(look.layout.coverShape())
+                .then(if (vinyl) Modifier.vinylGrooves() else Modifier)
                 .pointerInput(id) {
                     val threshold = 72.dp.toPx()
                     detectVerticalDragGestures(
@@ -226,33 +233,57 @@ fun PlayerScreen(onBack: () -> Unit) {
         )
     }
     val details: @Composable ColumnScope.() -> Unit = {
-            Text(
-                state.title.orEmpty(),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-            )
+            val startAligned = look.layout == PlayerLayout.POSTER || look.layout == PlayerLayout.COMPACT
             val error = state.error
-            Text(
-                text = if (error != null) stringResource(R.string.player_error, error)
-                else state.artist.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = if (error != null) MaterialTheme.colorScheme.error
-                else Color.White.copy(alpha = 0.7f),
-            )
+            val titleAndArtist: @Composable ColumnScope.() -> Unit = {
+                Text(
+                    state.title.orEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = if (look.layout == PlayerLayout.POSTER) MaterialTheme.typography.headlineSmall
+                    else MaterialTheme.typography.titleLarge,
+                    fontWeight = if (look.layout == PlayerLayout.POSTER) FontWeight.Bold else null,
+                    textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                    maxLines = 2,
+                )
+                Text(
+                    text = if (error != null) stringResource(R.string.player_error, error)
+                    else state.artist.orEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                    color = if (error != null) MaterialTheme.colorScheme.error
+                    else Color.White.copy(alpha = 0.7f),
+                )
+            }
+            if (look.layout == PlayerLayout.COMPACT) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    AsyncImage(
+                        model = cover,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(104.dp).clip(look.layout.coverShape()),
+                    )
+                    Column(modifier = Modifier.weight(1f), content = titleAndArtist)
+                }
+            } else titleAndArtist()
 
             val (position, length) = progress
             if (length > 0) {
-                Slider(
+                PlayerProgress(
+                    style = look.progress,
                     value = dragging ?: position.toFloat(),
-                    valueRange = 0f..length.toFloat(),
-                    onValueChange = { dragging = it },
-                    onValueChangeFinished = {
-                        dragging?.let { player.seekTo(it.toLong()) }
+                    max = length.toFloat(),
+                    seed = id.orEmpty(),
+                    playing = playing,
+                    onScrub = { dragging = it },
+                    onSeek = {
+                        player.seekTo(it.toLong())
                         dragging = null
                     },
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 val shown = (dragging ?: position.toFloat()).toLong()
                 Row(
@@ -268,11 +299,13 @@ fun PlayerScreen(onBack: () -> Unit) {
                             .padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            PlayerIcons.Rewind, stringResource(R.string.player_rewind),
-                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
-                        )
-                        Spacer(Modifier.width(6.dp))
+                        if (look.skipButtons) {
+                            Icon(
+                                PlayerIcons.Rewind, stringResource(R.string.player_rewind),
+                                Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
                         Text(clock(shown), style = MaterialTheme.typography.bodyMedium)
                     }
                     Text("-" + clock((length - shown).coerceAtLeast(0)), style = MaterialTheme.typography.bodyMedium)
@@ -284,11 +317,13 @@ fun PlayerScreen(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(clock(length), style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            PlayerIcons.Forward, stringResource(R.string.player_forward),
-                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
-                        )
+                        if (look.skipButtons) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                PlayerIcons.Forward, stringResource(R.string.player_forward),
+                                Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
                     }
                 }
             }
@@ -304,23 +339,18 @@ fun PlayerScreen(onBack: () -> Unit) {
                     PlayerIcons.Previous, stringResource(R.string.player_previous), player::previous,
                     enabled = state.hasPrevious, iconSize = 36.dp,
                 )
-                IconButton(
-                    onClick = player::togglePlayback,
-                    modifier = Modifier
-                        .size(80.dp)
-                        .focusRequester(playFocus),
-                ) {
-                    Icon(
-                        if (state.isPlaying) PlayerIcons.Pause else PlayerIcons.Play,
-                        stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
-                        Modifier.size(64.dp),
-                        tint = active,
-                    )
-                }
+                PlayButton(
+                    look.layout,
+                    state.isPlaying,
+                    stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
+                    player::togglePlayback,
+                    Modifier.focusRequester(playFocus),
+                )
                 PlayerIcon(
                     PlayerIcons.Next, stringResource(R.string.player_next), player::next,
                     enabled = state.hasNext, iconSize = 36.dp,
                 )
+                if (PlayerControl.REPEAT in look.controls) {
                 PlayerIcon(
                     if (state.repeat == Repeat.ONE || state.repeat == Repeat.ONCE) PlayerIcons.RepeatOne
                     else PlayerIcons.Repeat,
@@ -339,18 +369,19 @@ fun PlayerScreen(onBack: () -> Unit) {
                         else -> active
                     },
                 )
+                }
             }
 
-            Row(
+            if (look.controls.any { it != PlayerControl.REPEAT }) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PlayerIcon(
+                if (PlayerControl.SHUFFLE in look.controls) PlayerIcon(
                     PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
                     tint = if (state.shuffle) active else idle,
                 )
-                if (id != null && !RadioIds.isRadio(id)) {
+                if (PlayerControl.FAVORITE in look.controls && id != null && !RadioIds.isRadio(id)) {
                     val favorite by remember(id) { favorites.isFavorite(id) }.collectAsStateWithLifecycle(false)
                     PlayerIcon(
                         if (favorite) PlayerIcons.Heart else PlayerIcons.HeartOutline,
@@ -359,12 +390,12 @@ fun PlayerScreen(onBack: () -> Unit) {
                         tint = if (favorite) MaterialTheme.colorScheme.error else null,
                     )
                 }
-                PlayerIcon(
+                if (PlayerControl.PLAYLIST_ADD in look.controls) PlayerIcon(
                     PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add),
                     { notice = null; adding = true }, enabled = !radio,
                 )
                 val offline = id != null && id in downloadState.downloaded
-                PlayerIcon(
+                if (PlayerControl.DOWNLOAD in look.controls) PlayerIcon(
                     if (offline) PlayerIcons.DownloadDone else PlayerIcons.Download,
                     stringResource(if (offline) R.string.download_song_remove else R.string.download_song),
                     {
@@ -375,14 +406,14 @@ fun PlayerScreen(onBack: () -> Unit) {
                     enabled = !radio && id != null,
                     tint = if (offline) active else null,
                 )
-                PlayerIcon(
+                if (PlayerControl.LYRICS in look.controls) PlayerIcon(
                     PlayerIcons.Lyrics,
                     stringResource(if (showLyrics) R.string.player_lyrics_hide else R.string.player_lyrics),
                     { showLyrics = !showLyrics },
                     tint = if (showLyrics) active else null,
                 )
-                SleepControl(state.sleepEndsAt, player::setSleepTimer)
-                if (id != null && !radio) {
+                if (PlayerControl.SLEEP in look.controls) SleepControl(state.sleepEndsAt, player::setSleepTimer)
+                if (PlayerControl.MORE in look.controls && id != null && !radio) {
                     PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })
                     if (menuOpen) SongMenuSheet(
                         MenuSong(
@@ -394,7 +425,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                         onDismiss = { menuOpen = false },
                     )
                 }
-                PlayerIcon(
+                if (PlayerControl.SIMILAR in look.controls) PlayerIcon(
                     PlayerIcons.Similar, stringResource(R.string.player_similar),
                     {
                         val songId = id
@@ -476,7 +507,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                 }
             }
 
-            UpNext(state.queue, state.queueIndex, player::skipTo, player::moveToNext)
+            if (look.upNext) UpNext(state.queue, state.queueIndex, player::skipTo, player::moveToNext)
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = openOnPlay, onCheckedChange = {
@@ -490,7 +521,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0E0E10)) {
       Box(modifier = Modifier.fillMaxSize()) {
         // The cover, blurred and darkened, fills the screen behind the player (the blur shows from Android 12)
-        if (cover != null) AsyncImage(
+        if (cover != null && look.blurredBackground) AsyncImage(
             model = cover,
             contentDescription = null,
             contentScale = ContentScale.Crop,

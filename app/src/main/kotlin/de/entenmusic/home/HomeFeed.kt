@@ -57,6 +57,7 @@ import org.koin.compose.koinInject
 import androidx.compose.ui.graphics.asImageBitmap
 import de.entenmusic.ente.CoverText
 import de.entenmusic.ente.PeriodCover
+import de.entenmusic.ai.AutoPeriod
 import de.entenmusic.library.PlaylistCoverImage
 
 /**
@@ -210,9 +211,10 @@ fun HomeFeed(
                 HomeSection.FEATURED -> state.rows.forEach { row -> rowItem(row, onCard) }
 
                 HomeSection.MINE -> {
-                    if (playlists.isNotEmpty()) item(key = "section:mine") {
+                    val own = playlists.filter { PeriodCover.periodOf(it.name) == null }
+                    if (own.isNotEmpty()) item(key = "section:mine") {
                         RowOfCards(stringResource(R.string.home_my_playlists)) {
-                            items(playlists, key = { it.id }) { playlist ->
+                            items(own, key = { it.id }) { playlist ->
                                 // Its own cover, or the mosaic of the covers of its songs
                                 Card(
                                     playlist.name, null, null, null,
@@ -220,6 +222,52 @@ fun HomeFeed(
                                         PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 140.dp)
                                     },
                                 ) { onOpenPlaylist(playlist.id) }
+                            }
+                        }
+                    }
+                    // The best-of playlists of the week, the month and the year: the real and the alternative one
+                    val kept = playlists.mapNotNull { list -> PeriodCover.periodOf(list.name)?.let { list to it } }
+                    if (kept.isNotEmpty()) item(key = "section:keptbestof") {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                stringResource(R.string.home_kept_best_of),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                            listOf(
+                                AutoPeriod.WEEK to R.string.home_kept_week,
+                                AutoPeriod.MONTH to R.string.home_kept_month,
+                                AutoPeriod.YEAR to R.string.home_kept_year,
+                            ).forEach { (period, label) ->
+                                val row = kept.filter { it.second.first == period }
+                                    .sortedWith(compareBy({ it.second.second }, { -it.first.id }))
+                                if (row.isNotEmpty()) {
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        items(row, key = { it.first.id }) { (playlist, kind) ->
+                                            Column(
+                                                modifier = Modifier
+                                                    .width(96.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable { onOpenPlaylist(playlist.id) },
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 96.dp)
+                                                Text(
+                                                    playlist.name.removePrefix("Ente: ").removeSuffix(", Alternative"),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    stringResource(if (kind.second) R.string.home_kept_alternative else R.string.home_kept_real),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

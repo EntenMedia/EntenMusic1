@@ -76,6 +76,21 @@ object PeriodCover {
     fun nameFor(text: CoverText, alternative: Boolean): String =
         "Ente: " + text.lines.joinToString(" · ") + if (alternative) ", Alternative" else ""
 
+    /** Which period and variant a playlist of [nameFor] is, or `null` for any other playlist. */
+    fun periodOf(name: String): Pair<AutoPeriod, Boolean>? {
+        if (!name.startsWith("Ente: ")) return null
+        val alternative = name.endsWith(", Alternative")
+        val first = name.removePrefix("Ente: ").removeSuffix(", Alternative").substringBefore(" ")
+        val months = Month.entries.map { it.getDisplayName(TextStyle.FULL, Locale.GERMAN) }
+        val period = when {
+            first == "Woche" -> AutoPeriod.WEEK
+            first == "Jahr" -> AutoPeriod.YEAR
+            first in months -> AutoPeriod.MONTH
+            else -> return null
+        }
+        return period to alternative
+    }
+
     /** A square picture of [size] pixels; the same [text] always gives the same picture. */
     fun render(text: CoverText, size: Int = 768): Bitmap {
         val seed = text.lines.joinToString("|").hashCode() xor text.tag.hashCode()

@@ -323,3 +323,9 @@ Player-Zeile unten auf allen Unterseiten; langer Druck in „Als Nächstes“ st
 Songs in Playlists zum Überspringen markieren (dauerhaft bis zur Rücknahme).
 
 Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit Zufall kann die Reihenfolge abweichen. Die Genre-Prüfung kann einen seltenen echten Begriff ablehnen.
+
+## Stand 7.12.2026 (morgens, noch nicht auf dem Gerät geprüft)
+- Hörauswertung (Woche/Monat/Jahr) im Wrapped-Stil: bunte Seiten, hochzählende Zahlen, wachsende Balken, Segmente oben. Zählt nur den eigenen Hörverlauf.
+- Startseite: Rubrik „Best of“ unter „Meine Playlists“ mit Zeilen Woche/Monat/Jahr, echte und alternative Playlist (erkannt am Namen „Ente: …“); diese Playlists erscheinen nicht mehr doppelt unter „Meine Playlists“.
+- Einstellungen → Player-Gestaltung: 4 Layouts (Klassisch, Schallplatte, Poster, Kompakt), 4 Fortschrittsanzeigen (Linie, Equalizer-Balken, Welle, Leuchtsegmente), Symbole ein/aus, Zehn-Sekunden-Pfeile, „Als Nächstes“, Hintergrund-Unschärfe. Die Balken sind ein festes Muster pro Song, keine Analyse des Klangs.
+- Nicht umgesetzt: Mini-Player folgt dem gewählten Layout noch nicht.

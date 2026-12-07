@@ -73,6 +73,18 @@ import de.entenmusic.download.SongDownloads
 import org.koin.compose.koinInject
 import androidx.compose.ui.unit.dp
 import de.entenmusic.R
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import de.entenmusic.playback.PlayerControl
+import de.entenmusic.playback.PlayerLayout
+import de.entenmusic.playback.PlayerStyle
+import de.entenmusic.playback.ProgressStyle
 
 /** Everything that belongs to the person and the app rather than to the music, in one place. */
 @Composable
@@ -121,6 +133,10 @@ fun SettingsScreen(
                 Entry(R.string.alarm_title, PlayerIcons.Alarm, onOpenAlarm)
             }
 
+            Group(R.string.player_look_title, PlayerIcons.Tune) {
+                PlayerLookBlock()
+            }
+
             Group(R.string.download_settings_title, PlayerIcons.Download) {
                 DownloadSettingsBlock()
             }
@@ -145,6 +161,157 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/** The look of the player: the layout, the progress display, the small buttons and some switches. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayerLookBlock() {
+    val settings = koinInject<de.entenmusic.playback.PlayerStyleSettings>()
+    val look by settings.style.collectAsStateWithLifecycle()
+
+    Text(stringResource(R.string.player_look_layout), style = MaterialTheme.typography.titleSmall)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PlayerLayout.entries.forEach { layout ->
+            val chosen = look.layout == layout
+            Column(
+                modifier = Modifier
+                    .width(112.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(
+                        if (chosen) 2.dp else 1.dp,
+                        if (chosen) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable { settings.update { it.copy(layout = layout) } }
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                LayoutSketch(layout)
+                Text(stringResource(layoutName(layout)), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+
+    Text(stringResource(R.string.player_look_progress), style = MaterialTheme.typography.titleSmall)
+    ProgressStyle.entries.forEach { style ->
+        val chosen = look.progress == style
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .border(
+                    if (chosen) 2.dp else 1.dp,
+                    if (chosen) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline,
+                    RoundedCornerShape(12.dp),
+                )
+                .clickable { settings.update { it.copy(progress = style) } }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            Text(stringResource(progressName(style)), style = MaterialTheme.typography.labelLarge)
+            // A live sample at 40 %, it only shows the look and can't be moved
+            de.entenmusic.playback.PlayerProgress(style, 40f, 100f, "sample", true, {}, {})
+        }
+    }
+
+    Text(stringResource(R.string.player_look_controls), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.player_look_controls_note), style = MaterialTheme.typography.bodySmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayerControl.entries.forEach { control ->
+            FilterChip(
+                selected = control in look.controls,
+                onClick = {
+                    settings.update {
+                        it.copy(controls = if (control in it.controls) it.controls - control else it.controls + control)
+                    }
+                },
+                label = { Text(stringResource(controlName(control))) },
+            )
+        }
+    }
+
+    SwitchRow(R.string.player_look_skip, look.skipButtons) { on -> settings.update { it.copy(skipButtons = on) } }
+    SwitchRow(R.string.player_look_next, look.upNext) { on -> settings.update { it.copy(upNext = on) } }
+    SwitchRow(R.string.player_look_blur, look.blurredBackground) { on -> settings.update { it.copy(blurredBackground = on) } }
+    OutlinedButton(onClick = { settings.update { PlayerStyle() } }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.player_look_reset))
+    }
+}
+
+@Composable
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Switch(checked = checked, onCheckedChange = onChange)
+        Text(stringResource(label))
+    }
+}
+
+/** A tiny drawing of how [layout] is built: where the cover and the buttons are. */
+@Composable
+private fun LayoutSketch(layout: PlayerLayout) {
+    val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val accent = MaterialTheme.colorScheme.secondary
+    Canvas(modifier = Modifier.size(width = 64.dp, height = 84.dp)) {
+        val w = size.width
+        val h = size.height
+        fun bar(top: Float, width: Float, left: Float = (w - width) / 2) =
+            drawRoundRect(ink, Offset(left, top), Size(width, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
+        when (layout) {
+            PlayerLayout.CLASSIC -> {
+                drawRoundRect(ink, Offset(w * 0.12f, 0f), Size(w * 0.76f, w * 0.76f), CornerRadius(8.dp.toPx()))
+                bar(w * 0.82f, w * 0.6f)
+                drawCircle(accent, 7.dp.toPx(), Offset(w / 2, h * 0.92f))
+            }
+            PlayerLayout.VINYL -> {
+                drawCircle(ink, w * 0.38f, Offset(w / 2, w * 0.4f))
+                drawCircle(Color.Black.copy(alpha = 0.5f), w * 0.07f, Offset(w / 2, w * 0.4f))
+                bar(w * 0.86f, w * 0.6f)
+                drawCircle(accent, 8.dp.toPx(), Offset(w / 2, h * 0.94f))
+            }
+            PlayerLayout.POSTER -> {
+                drawRect(ink, Offset(0f, 0f), Size(w, w))
+                bar(w * 1.06f, w * 0.5f, 0f)
+                drawRoundRect(accent, Offset(0f, h * 0.84f), Size(w * 0.3f, h * 0.16f), CornerRadius(5.dp.toPx()))
+            }
+            PlayerLayout.COMPACT -> {
+                drawRoundRect(ink, Offset(0f, 0f), Size(w * 0.38f, w * 0.38f), CornerRadius(4.dp.toPx()))
+                bar(2.dp.toPx(), w * 0.52f, w * 0.46f)
+                bar(14.dp.toPx(), w * 0.36f, w * 0.46f)
+                bar(h * 0.55f, w * 0.9f)
+                drawRoundRect(accent, Offset(w * 0.18f, h * 0.78f), Size(w * 0.64f, h * 0.16f), CornerRadius(10.dp.toPx()))
+            }
+        }
+    }
+}
+
+private fun layoutName(layout: PlayerLayout) = when (layout) {
+    PlayerLayout.CLASSIC -> R.string.player_layout_classic
+    PlayerLayout.VINYL -> R.string.player_layout_vinyl
+    PlayerLayout.POSTER -> R.string.player_layout_poster
+    PlayerLayout.COMPACT -> R.string.player_layout_compact
+}
+
+private fun progressName(style: ProgressStyle) = when (style) {
+    ProgressStyle.LINE -> R.string.player_progress_line
+    ProgressStyle.BARS -> R.string.player_progress_bars
+    ProgressStyle.WAVE -> R.string.player_progress_wave
+    ProgressStyle.SEGMENTS -> R.string.player_progress_segments
+}
+
+private fun controlName(control: PlayerControl) = when (control) {
+    PlayerControl.SHUFFLE -> R.string.player_shuffle
+    PlayerControl.REPEAT -> R.string.player_control_repeat
+    PlayerControl.FAVORITE -> R.string.player_control_favorite
+    PlayerControl.PLAYLIST_ADD -> R.string.playlist_add
+    PlayerControl.DOWNLOAD -> R.string.download_song
+    PlayerControl.LYRICS -> R.string.player_lyrics
+    PlayerControl.SLEEP -> R.string.player_control_sleep
+    PlayerControl.MORE -> R.string.menu_more
+    PlayerControl.SIMILAR -> R.string.player_similar
 }
 
 /** A submenu that opens and closes with a tap on its title, closed at first. */

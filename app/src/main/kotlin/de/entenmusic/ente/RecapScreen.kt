@@ -17,23 +17,37 @@
  */
 package de.entenmusic.ente
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,17 +57,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.entenmusic.R
 import de.entenmusic.ai.AutoPeriod
 import de.entenmusic.ai.ListeningRecap
-import kotlinx.coroutines.delay
+import de.entenmusic.ai.Ranked
+import de.entenmusic.playback.PlayerIcons
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.random.Random
 
 /** The pages of a recap, in the order they are shown. */
 internal enum class RecapSlide { INTRO, TIME, TOP_SONG, TOP_SONGS, TOP_ARTISTS, NEW_ARTISTS, DAYS, OUTRO }
@@ -73,10 +97,24 @@ internal fun slidesOf(recap: ListeningRecap): List<RecapSlide> {
     }
 }
 
+
+/** The colours of the pages: two per page, from the top left to the bottom right. */
+private val PALETTES = listOf(
+    Color(0xFF6A11CB) to Color(0xFF2575FC),
+    Color(0xFFF12711) to Color(0xFFF5AF19),
+    Color(0xFF11998E) to Color(0xFF38EF7D),
+    Color(0xFFDA22FF) to Color(0xFF9114FF),
+    Color(0xFFEB3349) to Color(0xFFF45C43),
+    Color(0xFF0F2027) to Color(0xFF2C5364),
+    Color(0xFFFF8008) to Color(0xFFFFC837),
+    Color(0xFF41295A) to Color(0xFF2F0743),
+)
+
 /**
- * A small slideshow of what the user listened to in the week, the month or the year, like the
- * year in review of a streaming service: it goes on by itself every few seconds (the user can pause
- * it or turn the pages), and counts only the user's own listening.
+ * The look back at a week, a month or a year in the style of the year in review of a streaming
+ * service: a full page of colour per topic, big numbers that count up, bars that grow, segments at
+ * the top that fill while a page is shown. It goes on by itself, the user can pause it, turn the
+ * pages by swiping or with the buttons. It counts only the user's own listening.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,75 +122,130 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
     val slides = remember(recap) { slidesOf(recap) }
     val scope = rememberCoroutineScope()
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (slides.isEmpty()) {
-                Text(
-                    stringResource(R.string.recap_empty),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+    if (slides.isEmpty()) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.safeDrawingPadding().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.recap_empty), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Button(onClick = onClose) { Text(stringResource(R.string.recap_close)) }
-                return@Column
             }
+        }
+        return
+    }
 
-            val pager = rememberPagerState(pageCount = { slides.size })
-            var running by remember { mutableStateOf(true) }
-            // Every page stays a few seconds, then the next one comes. The last one stays
-            LaunchedEffect(pager.currentPage, running) {
-                if (running && pager.currentPage < slides.lastIndex) {
-                    delay(PAGE_MS)
-                    pager.animateScrollToPage(pager.currentPage + 1)
+    val pager = rememberPagerState(pageCount = { slides.size })
+    var running by remember { mutableStateOf(true) }
+    // The segment of the page on show fills in a few seconds, then the next page comes. The last one stays
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(pager.currentPage) { progress.snapTo(0f) }
+    LaunchedEffect(pager.currentPage, running) {
+        if (running && pager.currentPage < slides.lastIndex) {
+            progress.animateTo(1f, tween(((1f - progress.value) * PAGE_MS).toInt().coerceAtLeast(1), easing = LinearEasing))
+            pager.animateScrollToPage(pager.currentPage + 1)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+            val (from, to) = PALETTES[(page + recap.period.ordinal * 3) % PALETTES.size]
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.linearGradient(listOf(from, to)))
+                    .bubbles(seed = page * 31 + recap.period.ordinal),
+                contentAlignment = Alignment.Center,
+            ) {
+                Page(slides[page], recap, visible = pager.currentPage == page)
+            }
+        }
+
+        Column(modifier = Modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            // The segments, like the stories of a social app
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                slides.indices.forEach { index ->
+                    LinearProgressIndicator(
+                        progress = {
+                            when {
+                                index < pager.currentPage -> 1f
+                                index == pager.currentPage -> if (pager.currentPage == slides.lastIndex) 1f else progress.value
+                                else -> 0f
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.3f),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
                 }
             }
-
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Page(slides[page], recap)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                IconButton(onClick = onClose) {
+                    Icon(PlayerIcons.Close, stringResource(R.string.recap_close), tint = Color.White)
                 }
             }
-            Text(
-                "${pager.currentPage + 1} / ${slides.size}",
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Box(modifier = Modifier.weight(1f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(
+                IconButton(
                     enabled = pager.currentPage > 0,
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                ) { Text(stringResource(R.string.recap_back)) }
-                OutlinedButton(onClick = { running = !running }) {
-                    Text(stringResource(if (running) R.string.recap_pause else R.string.recap_resume))
+                ) { Icon(PlayerIcons.Previous, stringResource(R.string.recap_back), tint = Color.White) }
+                IconButton(onClick = { running = !running }) {
+                    Icon(
+                        if (running) PlayerIcons.Pause else PlayerIcons.Play,
+                        stringResource(if (running) R.string.recap_pause else R.string.recap_resume),
+                        tint = Color.White,
+                    )
                 }
-                OutlinedButton(
+                IconButton(
                     enabled = pager.currentPage < slides.lastIndex,
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                ) { Text(stringResource(R.string.recap_next)) }
-                TextButton(onClick = onClose) { Text(stringResource(R.string.recap_close)) }
+                ) { Icon(PlayerIcons.Next, stringResource(R.string.recap_next), tint = Color.White) }
             }
         }
     }
 }
 
+/** Soft circles that drift slowly behind a page, a different set for every page. */
 @Composable
-private fun Page(slide: RecapSlide, recap: ListeningRecap) {
+private fun Modifier.bubbles(seed: Int): Modifier {
+    val drift by rememberInfiniteTransition(label = "bubbles").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "drift",
+    )
+    return drawBehind {
+        val random = Random(seed)
+        repeat(7) {
+            val radius = size.minDimension * (0.12f + random.nextFloat() * 0.3f)
+            val x = random.nextFloat() * size.width + (drift - 0.5f) * size.width * 0.1f * (if (it % 2 == 0) 1 else -1)
+            val y = random.nextFloat() * size.height + (drift - 0.5f) * size.height * 0.08f
+            drawCircle(Color.White.copy(alpha = 0.06f + random.nextFloat() * 0.08f), radius, Offset(x, y))
+        }
+    }
+}
+
+@Composable
+private fun Page(slide: RecapSlide, recap: ListeningRecap, visible: Boolean) {
     Column(
-        modifier = Modifier.padding(horizontal = 8.dp),
+        modifier = Modifier.padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         when (slide) {
             RecapSlide.INTRO -> {
-                Big(
+                Huge(
                     stringResource(
                         when (recap.period) {
                             AutoPeriod.WEEK -> R.string.recap_intro_week
@@ -165,12 +258,14 @@ private fun Page(slide: RecapSlide, recap: ListeningRecap) {
             }
 
             RecapSlide.TIME -> {
-                Big(pluralStringResource(R.plurals.recap_minutes, recap.minutes, recap.minutes))
+                val minutes = countUp(recap.minutes, visible)
+                Huge(minutes.toString())
+                Big(pluralStringResource(R.plurals.recap_minutes, recap.minutes, recap.minutes).substringAfter(' '))
                 Small(pluralStringResource(R.plurals.recap_plays, recap.plays, recap.plays))
                 Small(stringResource(R.string.recap_songs_artists, recap.songs, recap.artists))
                 if (recap.previousMinutes > 0) {
                     val change = (recap.minutes - recap.previousMinutes) * 100 / recap.previousMinutes
-                    Small(
+                    Chip(
                         if (change >= 0) stringResource(R.string.recap_more, change, recap.previousMinutes)
                         else stringResource(R.string.recap_less, -change, recap.previousMinutes)
                     )
@@ -179,27 +274,24 @@ private fun Page(slide: RecapSlide, recap: ListeningRecap) {
 
             RecapSlide.TOP_SONG -> recap.topSong?.let {
                 Small(stringResource(R.string.recap_top_song))
-                Big(it.name)
-                Small(pluralStringResource(R.plurals.recap_times, it.plays, it.plays))
+                Huge(it.name, size = 38)
+                Chip(pluralStringResource(R.plurals.recap_times, it.plays, it.plays))
             }
 
             RecapSlide.TOP_SONGS -> {
                 Small(stringResource(R.string.recap_top_songs))
-                recap.topSongs.forEachIndexed { index, song ->
-                    Line("${index + 1}. ${song.name} (${song.plays}×)")
-                }
+                Ranking(recap.topSongs, visible)
             }
 
             RecapSlide.TOP_ARTISTS -> {
                 Small(stringResource(R.string.recap_top_artists))
-                recap.topArtists.forEachIndexed { index, artist ->
-                    Line("${index + 1}. ${artist.name} (${artist.plays}×)")
-                }
+                Ranking(recap.topArtists, visible)
             }
 
             RecapSlide.NEW_ARTISTS -> {
-                Big(pluralStringResource(R.plurals.recap_new_artists, recap.newArtistCount, recap.newArtistCount))
-                recap.newArtists.forEach { Line(it) }
+                Huge(countUp(recap.newArtistCount, visible).toString())
+                Big(pluralStringResource(R.plurals.recap_new_artists, recap.newArtistCount, recap.newArtistCount).substringAfter(' '))
+                recap.newArtists.forEach { Chip(it) }
                 if (recap.newArtistCount > recap.newArtists.size) {
                     Small(stringResource(R.string.recap_and_more, recap.newArtistCount - recap.newArtists.size))
                 }
@@ -207,9 +299,10 @@ private fun Page(slide: RecapSlide, recap: ListeningRecap) {
             }
 
             RecapSlide.DAYS -> {
-                Big(pluralStringResource(R.plurals.recap_days, recap.activeDays, recap.activeDays))
+                Huge(countUp(recap.activeDays, visible).toString())
+                Big(pluralStringResource(R.plurals.recap_days, recap.activeDays, recap.activeDays).substringAfter(' '))
                 recap.busiestDay?.let {
-                    Small(
+                    Chip(
                         stringResource(
                             R.string.recap_busiest,
                             it.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
@@ -220,23 +313,87 @@ private fun Page(slide: RecapSlide, recap: ListeningRecap) {
             }
 
             RecapSlide.OUTRO -> {
-                Big(stringResource(R.string.recap_outro))
+                Huge(stringResource(R.string.recap_outro))
                 Small(stringResource(R.string.recap_outro_note))
             }
         }
     }
 }
 
+/** A number that counts up from 0 when its page comes on show. */
+@Composable
+private fun countUp(value: Int, visible: Boolean): Int =
+    animateIntAsState(if (visible) value else 0, tween(1400, easing = FastOutSlowInEasing), label = "count").value
+
+/** The first places as bars that grow to the length of their plays, the first one longest. */
+@Composable
+private fun Ranking(entries: List<Ranked>, visible: Boolean) {
+    val most = entries.maxOfOrNull { it.plays }?.coerceAtLeast(1) ?: 1
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        entries.forEachIndexed { index, entry ->
+            val fraction by animateFloatAsState(
+                if (visible) entry.plays.toFloat() / most else 0f,
+                tween(900, delayMillis = 150 * index, easing = FastOutSlowInEasing),
+                label = "bar",
+            )
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = Color.White)
+                    Text(
+                        entry.name,
+                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("${entry.plays}×", style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.85f))
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .fillMaxWidth(fraction.coerceAtLeast(0.02f))
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.White.copy(alpha = if (index == 0) 0.95f else 0.6f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Huge(text: String, size: Int = 64) =
+    Text(
+        text,
+        style = MaterialTheme.typography.displayLarge,
+        fontSize = size.sp,
+        lineHeight = (size * 1.1f).sp,
+        fontWeight = FontWeight.Black,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+    )
+
 @Composable
 private fun Big(text: String) =
-    Text(text, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center)
+    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
 
 @Composable
 private fun Small(text: String) =
-    Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
 
+/** A line of text in a rounded, translucent pill. */
 @Composable
-private fun Line(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+private fun Chip(text: String) =
+    Text(
+        text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.22f))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+    )
 
 private const val PAGE_MS = 5_000L
