@@ -87,12 +87,9 @@ class HomeMix(private val source: CandidateSource) {
 
         val picks = ArrayList<Pick>()
         var failed = 0
-        seeds.forEachIndexed { index, seed ->
-            val found = try {
-                source.similarTo(seed.track, PER_SEED)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
+        val answers = source.similarToAll(seeds.map { it.track }, PER_SEED)
+        answers.forEachIndexed { index, found ->
+            if (found == null) {
                 failed++
                 return@forEachIndexed
             }

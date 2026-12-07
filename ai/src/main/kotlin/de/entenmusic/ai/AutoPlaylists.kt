@@ -109,12 +109,8 @@ class AutoPlaylistBuilder(
 
         val candidates = ArrayList<Candidate>()
         var failed = 0
-        for (seed in seeds) {
-            val tracks = try {
-                source.similarTo(seed, PER_SEED)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
+        for (tracks in source.similarToAll(seeds, PER_SEED)) {
+            if (tracks == null) {
                 failed++
                 continue
             }
