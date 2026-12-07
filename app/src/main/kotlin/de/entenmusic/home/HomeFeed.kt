@@ -193,7 +193,7 @@ fun HomeFeed(
                             item(key = "section:genre-charts") {
                                 RowOfCards(
                                     stringResource(R.string.home_genre_charts, genre.label),
-                                    stringResource(R.string.home_genre_charts_note),
+                                    stringResource(if (state.genreChartsFromFeed) R.string.home_genre_charts_feed_note else R.string.home_genre_charts_note),
                                 ) {
                                     itemsIndexed(charts.cards, key = { _, card -> card.key }) { index, card ->
                                         Card("${index + 1}. ${card.title}", card.subtitle, card.image?.toString()) {

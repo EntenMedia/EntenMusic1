@@ -22,6 +22,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.entenmusic.library.SongStore
+import de.entenmusic.ai.WantedTrack
 import de.entenmusic.playback.PlayableSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -70,6 +71,8 @@ data class HomeState(
     val genreRow: HomeRow? = null,
     /** The top songs of [genre], `null` while they load. */
     val genreCharts: HomeRow? = null,
+    /** Whether [genreCharts] is Apple's chart of the genre (else the search ranking of YouTube Music). */
+    val genreChartsFromFeed: Boolean = false,
 )
 
 /**
@@ -80,6 +83,8 @@ data class HomeState(
 class HomeViewModel(
     private val youTube: YouTubeProvider,
     private val store: SongStore,
+    private val genreFeed: de.entenmusic.charts.GenreChartFeed,
+    private val resolver: de.entenmusic.importing.TrackResolver,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -125,13 +130,50 @@ class HomeViewModel(
     fun selectGenre(genre: HomeGenre) {
         genreJob?.cancel()
         if (_state.value.genre == genre) {
-            _state.value = _state.value.copy(genre = null, genreRow = null, genreCharts = null)
+            _state.value = _state.value.copy(genre = null, genreRow = null, genreCharts = null, genreChartsFromFeed = false)
             return
         }
-        _state.value = _state.value.copy(genre = genre, genreRow = null, genreCharts = null)
-        // The songs YouTube Music's search ranks first for the genre, in that order
+        _state.value = _state.value.copy(genre = genre, genreRow = null, genreCharts = null, genreChartsFromFeed = false)
+        // First the chart of the genre from the feed, its songs looked up on YouTube Music. Without a
+        // usable chart (genre without a number, feed gone, old or empty) the songs YouTube Music's
+        // search ranks first for the genre are shown, and the note says which of the two it is
         chartsJob?.cancel()
         chartsJob = viewModelScope.launch {
+            val fromFeed = try {
+                genreFeed.top(genre.label)?.let { chart ->
+                    coroutineScope {
+                        chart.entries.map { entry ->
+                            async {
+                                try {
+                                    resolver.resolve(WantedTrack(entry.title, listOf(entry.artist)))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            }
+                        }.map { it.await() }
+                    }.filterNotNull().map { song ->
+                        HomeCard(
+                            key = "song:${song.song.id}",
+                            title = song.song.name ?: song.song.id,
+                            subtitle = song.artists.mapNotNull { it.name }.joinToString(", ").ifBlank { null },
+                            image = song.song.thumbnail ?: song.album?.thumbnail,
+                            action = HomeAction.Song(song),
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (!fromFeed.isNullOrEmpty()) {
+                if (_state.value.genre == genre) {
+                    _state.value = _state.value.copy(genreCharts = HomeRow(genre.label, fromFeed), genreChartsFromFeed = true)
+                }
+                return@launch
+            }
             val cards = try {
                 youTube.search(genre.query.removeSuffix(" Playlist"), YouTubeSearchFilter.SONGS).items
                     .filterIsInstance<YouTubeItem.SongItem>()
@@ -142,7 +184,9 @@ class HomeViewModel(
             } catch (_: Exception) {
                 emptyList()
             }
-            if (_state.value.genre == genre) _state.value = _state.value.copy(genreCharts = HomeRow(genre.label, cards))
+            if (_state.value.genre == genre) {
+                _state.value = _state.value.copy(genreCharts = HomeRow(genre.label, cards), genreChartsFromFeed = false)
+            }
         }
         genreJob = viewModelScope.launch {
             val started = System.nanoTime() // DEBUGLOG-TEMP

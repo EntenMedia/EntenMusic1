@@ -104,6 +104,7 @@ val uiModule = module {
     single { TrackResolver(get(), get()) }
     viewModelOf(::ImportViewModel)
     single { ChartsRepository(get()) }
+    single { de.entenmusic.charts.GenreChartFeed(get()) }
     single { LrcLibClient(get()) }
     viewModelOf(::ChartsViewModel)
     viewModelOf(::HomeViewModel)

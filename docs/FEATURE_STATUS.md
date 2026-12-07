@@ -115,7 +115,7 @@ MP3 oder AAC). HLS-Sender (`.m3u8`-Streams mit Segmenten) sind nicht eingebaut, 
 HLS-Modul. Eine Senderliste durchsuchen (Radio-Verzeichnis) gibt es nicht, Sender kommen nur aus
 Listen, die der Nutzer lädt. Titelanzeigen kommen, soweit der Sender sie mitschickt.
 
-### Charts und Spotify-Import
+### Charts und Playlist-Import
 
 Umgesetzt (kompiliert, Parser- und Abgleich-Tests laufen in CI, **nicht mit den echten Diensten
 getestet**):
@@ -134,15 +134,7 @@ getestet**):
 - **Abgleich:** `TrackMatcher` nimmt einen Song nur, wenn der Titel gleich ist (ohne „(feat. X)“ und
   „- Remastered 2011“) und ein Künstler passt. „(Live)“ oder „(Remix)“ sind andere Songs. Längen, die
   über 30 Sekunden auseinanderliegen, schließen aus. Was nicht passt, wird als „nicht gefunden“ gemeldet.
-- **Spotify-Import aus Dateien:** der Datenexport von Spotify (`Playlist1.json`), Antworten der
-  Spotify-Web-API und CSV-Listen (z. B. Exportify). Mehrere Dateien und Playlists, Auswahl, Fortschritt,
-  Liste der nicht gefundenen Titel. Es entsteht immer eine neue Playlist.
-
-Nicht gebaut: die direkte Anmeldung bei Spotify (OAuth). Sie bräuchte eine eigene Spotify-Entwickler-App
-mit Client-ID des Nutzers, und Spotify beschränkt Apps im Entwicklermodus (wenige Nutzer, eingeschränkter
-Zugriff auf Playlist-Inhalte), ein Lauf ohne Test wäre nur ein Versprechen. Der Weg über den Datenexport
-braucht kein Konto in der App. Das Format von Spotifys Export ist aus meinem Wissen gebaut, nicht an einer
-echten Datei geprüft: Wenn eine Datei nicht erkannt wird, bitte melden.
+- **Playlist-Import:** nur noch CSV-Dateien (z. B. Exportify). Spotify-JSON-Import und Spotify-Anmeldung sind entfernt, nicht mehr geplant (Entscheidung des Nutzers, 7.12.2026).
 
 ### Player, Startseite, Sleep-Timer, Android TV
 
@@ -229,12 +221,11 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 |---|---|---|
 | Playlists (Abschnitt 9) | Lokale Playlists mit Oberfläche: anlegen, löschen, Songs aus der Suche hinzufügen, Duplikat-Meldung, Reihenfolge per Pfeiltasten oder Ziehen am ≡-Griff (die Zeile folgt dem Finger, die anderen Zeilen rücken erst beim Loslassen nach; nur kompiliert, die Geste ist nicht auf einem Gerät getestet), 8 KI-Vorschläge am Ende mit Ersatz bei Ablehnung. Kompiliert, Repository-Test läuft in CI, **nicht auf einem Gerät getestet** | Playlists werden nur lokal gespeichert (kein Abgleich mit YouTube Music); Vorschläge nutzen die Hörhistorie, die der Player noch nicht schreibt (siehe unten) |
 | AI Ente, Empfehlungen, Statistik (10) | Stufe 1 mit Oberfläche: Avatar, Ähnlichkeitsstufe pro Konto, Statistik der letzten 30 Tage, Empfehlungen (Ablehnen, Abspielen), Auto-Playlists Woche/Monat/Jahr als „Meine“ und „Alternative“, als echte Playlists gespeichert. Kompiliert, Logik in CI getestet, **Oberfläche nicht auf einem Gerät getestet** | Stufe 2 ersetzt durch das Gerätemodell (Gemini Nano über AICore, ML Kit GenAI Prompt API, Beta): der Bereich „Frag die Ente“ erscheint nur auf Geräten, die es unterstützen; **auf keinem Gerät getestet**; die Bibliothek verlangt **minSdk 26** (vorher 24, Android 7.x läuft nicht mehr); Stufe 3 (Online, eigener Schlüssel, siehe `AI_ENTE.md`) gebaut, nicht gegen Google getestet; Spielzeit wird noch nicht pro Wiedergabe gelesen, jede zählt als gehört; Auto-Playlists „Alternative“ lassen Songs aus, die nicht mehr im Zwischenspeicher sind, die Playlist kann dadurch kürzer werden und die Lücke wird gemeldet; keine Genre-Auswahl; siehe `docs/AI_ENTE.md` |
-| Charts (11) | Siehe „Charts und Spotify-Import“ | Keine viralen und keine Genre-Charts |
+| Charts (11) | Siehe „Charts und Playlist-Import“; Genre-Charts auf der Startseite (siehe unten) | Keine viralen Charts |
 | Webradio (12) | Sender speichern, abspielen, aus M3U/PLS-Listen, Adressen oder Dateien laden, **Sendersuche** im Verzeichnis radio-browser.info (Name, Land, Genre; nur DE, AT, CH, nur deutschsprachige oder ohne Sprachangabe), **HLS-Streams** (`.m3u8`). Parser und Suchanfrage in CI getestet, **Suche und HLS nie gegen echte Server oder auf einem Gerät ausprobiert** | Die Server von radio-browser.info waren aus der Entwicklungsumgebung nicht erreichbar, das Antwortformat stammt aus der veröffentlichten Beschreibung. Ein Sender, der als „läuft" gemeldet ist, kann trotzdem aus sein. HLS wird nur an `.m3u8` im Pfad erkannt (oder an Playlist-Inhalt beim Laden einer Adresse); eine HLS-Adresse ohne diese Endung spielt nicht. Keine Songtitel aus dem Stream, kein Songtext, kein Download von Radio |
 | Smart Home (13) | Webhook gebaut: bei Play, Pause und Songwechsel sendet die App eine JSON-Nachricht (Quelle, Ereignis, Titel, Interpret) per POST an eine Adresse, die der Nutzer einträgt (Home Assistant `/api/webhook/…`, Node-RED, IFTTT), mit Schalter und Testnachricht. Adressprüfung und Nachrichtenformat in CI getestet, **das Senden an einen echten Dienst nicht getestet** | **Nicht** gebaut: Anmeldung bei Google Home, Alexa oder Matter, Sprachbefehle an Lampen, Steuerung von Geräten durch die App selbst. Das bräuchte Server-Komponenten und Zertifizierung, die ich nicht liefern kann. Nur `https`-Adressen (Android blockiert `http` für Apps), ein Home Assistant im Heimnetz ohne https geht deshalb nicht direkt. Die Adresse liegt im Klartext in den App-Einstellungen, sie ist **nicht** im Backup. Die Nachricht nennt die gespielten Songs |
 | Profile, Themes, Backup (14) | Backup gebaut: eine Datei mit Datenbank (Playlists, Verlauf, Bibliothek, Radiosender) und den Einstellungen aller Profile, verschlüsselt mit Passwort (AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA256, 300 000 Runden), Wiederherstellung beim nächsten App-Start. Verschlüsselung, Archiv und Schutz vor Pfadtricks in CI getestet, **Export und Wiederherstellung nicht auf einem Gerät getestet**. Profile: Oberfläche zum Anlegen, Wechseln, Umbenennen und Löschen (Standardprofil und aktives Profil lassen sich nicht löschen); Theme je Profil: Ente dunkel, OLED schwarz, Hell. Bildschirm-ViewModels werden beim Profilwechsel neu erstellt. Nur kompiliert, **nicht auf einem Gerät getestet** | Nicht im Backup: die Anmeldung (Sitzungen verlassen das Gerät nie, nach dem Wiederherstellen neu anmelden), Caches, Playlist-Bilder. Passwort vergessen heißt Backup verloren. Das Backup liegt vollständig im Speicher (Grenze 256 MB beim Lesen). Die App muss nach „Wiederherstellen“ beendet und neu geöffnet werden. Kein automatisches Backup, kein Cloud-Ziel. Launcher-Symbol: Kopf der Ente aus deinem Avatar-Bild (Foto-Ausschnitt, kein gezeichnetes Symbol; das Themed-Icon ab Android 13 nutzt weiter die einfache Platzhalter-Silhouette); ein Maskottchen in der App außer dem Avatar der KI-Ente gibt es nicht; das Hell-Theme ist eine Ergänzung. Beim Profilwechsel läuft die Wiedergabe-Warteschlange weiter, sie gehört noch keinem Profil; Profile ohne Namen zeigen die Kurz-ID |
 | Updates über GitHub (15) | Updater gebaut: neuestes Release abfragen, Versionsvergleich, Download, SHA-256-Vergleich mit der `.sha256`-Datei des Releases (löscht den Download bei Abweichung), Übergabe an Androids Installer. Logik in CI getestet, **Download und Installation nicht auf einem Gerät getestet** | Das Repository ist **privat und hat noch kein Release**: ohne öffentliches Release meldet die App „nicht lesbar“, einen Zugangsschlüssel baue ich nicht ein. Die Prüfsumme erkennt kaputte Downloads, beweist aber nicht den Absender (sie kommt aus demselben Release); den Absender prüft Android über die Signatur. Debug-APKs und Release-APKs haben verschiedene Schlüssel und ersetzen sich nicht. Kein automatischer Hintergrund-Check, keine stille Installation. Auf Android TV oft kein Installer vorhanden |
-| Spotify-Import (7) | Offen | Spotify schränkt den Playlist-Zugriff stark ein |
 | Sicherheit (16) | Teilweise: Secrets getrennt, Logs redigiert, Backup aus | Keystore-Verschlüsselung der Secrets in `SecretStore` noch prüfen |
 
 ## Offen, und warum (Stand 5.12.2026)
@@ -245,7 +236,6 @@ Studio Profiler, `adb shell dumpsys batterystats`, Macrobenchmark).
 | Updater | Das Repository ist privat und hat kein Release; einen Zugangsschlüssel baue ich nicht ein | Ein öffentliches Release (deine Entscheidung) |
 | Echte Genre-Charts | Kein geprüftes freies Verzeichnis; die Apple-Feeds mit Genre-Parameter habe ich von hier aus nicht erreicht. Als Ersatz gibt es auf der Startseite „Top-Songs“ je Genre aus der YouTube-Music-Suche (keine offizielle Chart-Liste) | Eine Prüfung der Feeds von einem Gerät oder Rechner mit Netz |
 | Virale Charts (Shazam, Kworb, TikTok) | Von dir ausdrücklich nicht gewünscht | |
-| Spotify-Anmeldung und -Import | Spotify beschränkt den Playlist-Zugriff stark | Spotify-Entwicklerkonto, Entscheidung |
 | Google Home, Alexa, Matter | Braucht Server und Zertifizierung; es gibt den Webhook | |
 | Better Lyrics, LyricsPlus | Stehen im Modell, sind nicht angebunden; LRCLIB liefert den laufenden Songtext | Zugang und Antwortformat der Dienste prüfen |
 | Fehler „no supported source was found" | Stammt aus der Sandbox-Vorschau (Browser), nicht aus dem Media3-Player; im Quelltext kommt der Text nicht vor | Test auf einem echten Gerät, die Player-Fehleranzeige nennt jetzt Code und Meldung |
@@ -309,7 +299,7 @@ Genre-Kacheln mit vollen Reihen, Best-of-Listen, YouTube-Listen öffnen zuerst d
 
 Grenzen: Export schreibt die Datei, wie YouTube sie lieferte (Container nicht gespeichert, daher ohne Endung). Sortierung nach Titel/Interpret ist eine Ansicht,
 keine dauerhafte Änderung. Radio-Logos, Song-Radio und Best-of hängen an echten Servern und sind dort ungeprüft.
-Offen: Überblendung, Updater (braucht öffentliche Releases), Genre-Charts, Spotify-Anmeldung, Smart-Home, Lyrics-Dienste, Baseline-Profil, ABI-Split,
+Offen: Überblendung, Updater (braucht öffentliche Releases), Smart-Home, Lyrics-Dienste, Baseline-Profil, ABI-Split,
 Abhängigkeits-Updates und Signierung (vom Nutzer verschoben). Vor jedem Release: Debug-Log entfernen (docs/DEBUGLOG_ENTFERNEN.md).
 
 ## Stand 6. Dezember 2026, Abend (Test-APK, nicht auf dem Gerät geprüft)
@@ -329,3 +319,8 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Startseite: Rubrik „Best of“ unter „Meine Playlists“ mit Zeilen Woche/Monat/Jahr, echte und alternative Playlist (erkannt am Namen „Ente: …“); diese Playlists erscheinen nicht mehr doppelt unter „Meine Playlists“.
 - Einstellungen → Player-Gestaltung: 4 Layouts (Klassisch, Schallplatte, Poster, Kompakt), 4 Fortschrittsanzeigen (Linie, Equalizer-Balken, Welle, Leuchtsegmente), Symbole ein/aus, Zehn-Sekunden-Pfeile, „Als Nächstes“, Hintergrund-Unschärfe. Die Balken sind ein festes Muster pro Song, keine Analyse des Klangs.
 - Nicht umgesetzt: Mini-Player folgt dem gewählten Layout noch nicht.
+
+## Genre-Charts (7.12.2026, nicht gegen den echten Feed geprüft)
+- Beim Antippen eines Genres mit bekannter Apple-Nummer (Pop, Rock, Hip-Hop, Deutschrap, Dance, Elektronik, Metal, Indie, Jazz, Klassik, Blues, Country, R&B, Soul, Reggae, Latin, K-Pop) wird Apples älterer Chart-Feed (`itunes.apple.com/de/rss/topsongs/…/genre=N/json`) gelesen; die Titel werden bei YouTube Music gesucht und nur bei eindeutigem Treffer (`TrackMatcher`) übernommen.
+- Ist das Genre ohne Nummer (z. B. Schlager), der Feed nicht erreichbar, leer, kein erwartetes Format oder älter als 14 Tage, zeigt die App wie bisher die Such-Rangliste von YouTube Music, und der Hinweis unter der Zeile sagt, welche Quelle es ist. Parser und Altersprüfung sind getestet; ob Apple den Feed noch pflegt und ob die Nummern stimmen, konnte ich von hier aus nicht prüfen (Zugriff gesperrt).
+- Spotify-Anmeldung ist gestrichen, nicht „offen“.
