@@ -28,6 +28,9 @@ import de.entenmusic.audio.streamQualityFor
 import android.net.ConnectivityManager
 import de.entenmusic.widget.PlayerWidget
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -58,7 +61,10 @@ import com.google.common.util.concurrent.SettableFuture
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.widget.Toast
 import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
@@ -146,6 +152,9 @@ class PlaybackService : MediaLibraryService() {
 
         /** A pause this long ends the play for the history, a later start is a new play. */
         private const val PAUSE_ENDS_PLAY_MS = 20_000L
+
+        /** How long a new headset gets before the audio output is built again for it. */
+        private const val ROUTE_SETTLE_MS = 700L
     }
     private lateinit var picker: StreamPicker
 
@@ -179,6 +188,68 @@ class PlaybackService : MediaLibraryService() {
             .launchIn(mainScope)
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+        watchOutputDevices()
+    }
+
+    private var deviceCallback: AudioDeviceCallback? = null
+
+    /**
+     * A headset that is plugged in or connected while a song plays can leave the sound on one side
+     * (seen on a Redmi Pad Pro: nearly all of it left, the right ear almost silent, until another
+     * app played). The player's audio output is then built again for the new device, at the same
+     * place in the song. This cannot be tested without such a device, the log says what happened.
+     */
+    private fun watchOutputDevices() {
+        val audio = getSystemService(AudioManager::class.java) ?: return
+        val known = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapTo(HashSet()) { it.id }
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                val fresh = addedDevices.filter { known.add(it.id) && it.isSink && it.isHeadset() }
+                if (fresh.isEmpty()) return
+                DebugLog.i( // DEBUGLOG-TEMP
+                    "AudioRoute", // DEBUGLOG-TEMP
+                    "headset added: " + fresh.joinToString { "type=${it.type} ${it.productName} channels=${it.channelCounts.toList()}" }, // DEBUGLOG-TEMP
+                ) // DEBUGLOG-TEMP
+                rebuildAudioOutput()
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                removedDevices.forEach { known.remove(it.id) }
+            }
+        }
+        audio.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+        deviceCallback = callback
+    }
+
+    private fun AudioDeviceInfo.isHeadset(): Boolean = when (type) {
+        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        -> true
+        else -> false
+    }
+
+    private var rebuildJob: Job? = null
+
+    /** Stops and prepares the player again at the same place, so it opens a new audio output. */
+    private fun rebuildAudioOutput() {
+        rebuildJob?.cancel()
+        rebuildJob = mainScope.launch {
+            delay(ROUTE_SETTLE_MS) // the system needs a moment to set the new device up
+            val player = session?.player ?: return@launch
+            if (player.mediaItemCount == 0 || player.playbackState == Player.STATE_IDLE) return@launch
+            val index = player.currentMediaItemIndex
+            val position = player.currentPosition
+            val playWhenReady = player.playWhenReady
+            player.stop()
+            player.seekTo(index, position)
+            player.prepare()
+            player.playWhenReady = playWhenReady
+            effects.attach(player.audioSessionId)
+            applySound()
+        }
     }
 
     /**
@@ -302,6 +373,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        deviceCallback?.let { getSystemService(AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
+        deviceCallback = null
         mainScope.cancel()
         effects.release()
         recorder.record(timer.finish(SystemClock.elapsedRealtime()))

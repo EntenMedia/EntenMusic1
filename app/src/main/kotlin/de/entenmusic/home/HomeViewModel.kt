@@ -191,9 +191,7 @@ class HomeViewModel(
         genreJob = viewModelScope.launch {
             val started = System.nanoTime() // DEBUGLOG-TEMP
             val cards = try {
-                youTube.search(genre.query, YouTubeSearchFilter.FEATURED_PLAYLISTS).items
-                    .mapNotNull { it.toCard() }
-                    .take(MAX_CARDS)
+                familiarPlaylists(genre)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -203,6 +201,37 @@ class HomeViewModel(
             DebugLog.i("Genre", "${genre.label} query='${genre.query}': ${cards.size} playlists in ${(System.nanoTime() - started) / 1_000_000} ms") // DEBUGLOG-TEMP
             _state.value = _state.value.copy(genreRow = HomeRow(genre.label, cards))
         }
+    }
+
+    /**
+     * The playlists of a genre or mood, the ones from Germany first. A plain search ranks by
+     * reach worldwide, "series sound" then finds mostly Indian and Asian series. So the search is
+     * asked for Germany too, its hits come first, and in both lists the playlists in Latin script
+     * and without a regional marker come before the others. The others stay, after the rest.
+     */
+    private suspend fun familiarPlaylists(genre: HomeGenre): List<HomeCard> = coroutineScope {
+        suspend fun search(query: String): List<HomeCard> = try {
+            youTube.search(query, YouTubeSearchFilter.FEATURED_PLAYLISTS).items.mapNotNull { it.toCard() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        val local = async { search("${genre.query} Deutschland") }
+        val plain = async { search(genre.query) }
+        val unfamiliarAllowed = genre.label in REGIONAL_STYLES
+        (local.await() + plain.await())
+            .distinctBy { it.key }
+            .sortedBy { if (unfamiliarAllowed || isFamiliar(it.title)) 0 else 1 }
+            .take(MAX_CARDS)
+    }
+
+    private fun isFamiliar(title: String): Boolean {
+        val latin = title.codePoints().toArray().all { cp ->
+            !Character.isLetter(cp) || Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN
+        }
+        return latin && REGIONAL_MARKERS.none { title.contains(it, ignoreCase = true) }
     }
 
     fun noticeShown() {
@@ -301,5 +330,14 @@ class HomeViewModel(
         const val MAX_CARDS = 12
         const val CHART_SIZE = 20
         const val MAX_ROWS = 8
+
+        /** Styles that come from another country by nature, their playlists are not pushed back. */
+        val REGIONAL_STYLES = setOf("K-Pop", "Latin", "Anime", "Reggae", "Dancehall")
+
+        /** Words of playlists from regions that the user rarely means with a mood or a theme. */
+        val REGIONAL_MARKERS = listOf(
+            "bollywood", "hindi", "punjabi", "tamil", "telugu", "bhojpuri", "k-drama", "kdrama",
+            "korean drama", "c-drama", "j-drama", "turkish drama", "arabic",
+        )
     }
 }

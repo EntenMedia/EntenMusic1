@@ -329,3 +329,10 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Fortschrittsanzeige: Balken (alle ca. 2,5 dp) und Welle (ca. 1,5 dp) zeigen die Lautstärke des wirklich gespielten Songs (Audio-Prozessor liest mit, alle 100 ms notiert, nur im Arbeitsspeicher für die letzten 30 Songs). Noch nicht gehörte Stellen sind flache Striche. Vorab-Analyse (z. B. für heruntergeladene Songs) ist nicht gebaut.
 - Empfehlungen der Ente (und Wunsch-Treffer): Antippen spielt den Song und legt die folgenden Songs der Liste in die Warteschlange, damit „Als Nächstes“ gefüllt ist.
 - Player-Gestaltung: alle Einträge des „Mehr“-Menüs (Teilen, Titel/Interpreten ändern, Cover ändern, Radio, Als Nächstes, Warteschlange, Album, Zum Interpreten, Details, Exportieren, Zurücksetzen, Löschen) sind einzeln als Symbole wählbar; die Reihenfolge aller Symbole legt der Nutzer mit ▲/▼ selbst fest. Wiederholen steht jetzt in dieser Symbolreihe (nicht mehr neben Abspielen). „Zum Interpreten“ fragt bei mehreren Interpreten nach.
+
+## 7.12.2026 (Abend)
+
+- Hörverlauf: ein Song, der ≥ 20 s pausiert ist, wird als Wiedergabe gebucht (vorher ging sie verloren, wenn die App danach beendet wurde). Nicht am Gerät getestet.
+- Empfehlungen (Home-Mix, Ente-Alternativ-Playlists): die Seeds werden mit 4 gleichzeitigen Anfragen statt nacheinander abgefragt. Nicht am Gerät getestet.
+- Genres/Stimmungen: Playlists aus Deutschland zuerst (zweite Suche mit „Deutschland“, lateinische Titel ohne Bollywood/Hindi/K-Drama-Marker vor den übrigen; K-Pop, Latin, Anime, Reggae, Dancehall ausgenommen). Die Wirkung hängt vom Suchranking von YouTube Music ab, nicht getestet.
+- Headset: beim Anstecken/Verbinden eines Headsets wird die Audio-Ausgabe des Players an derselben Stelle neu aufgebaut (Hintergrund: Ton fast nur links). **Ursache nicht bestätigt**, ob das den Fehler behebt, ist offen; das Log (`AudioRoute`) zeigt Gerät und Kanäle. Nicht am Gerät getestet.
