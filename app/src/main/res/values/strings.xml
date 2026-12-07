@@ -183,6 +183,7 @@
     <string name="sound_fade">Ein- und Ausblenden zwischen Songs (kein Überblenden)</string>
     <string name="sound_fade_off">Aus</string>
     <string name="sound_equalizer">Equalizer</string>
+    <string name="sound_equalizer_unavailable">Dieses Gerät stellt für die Wiedergabe keinen Equalizer bereit, er lässt sich hier nicht einschalten.</string>
     <string name="browse_recent">Zuletzt gespielt</string>
     <string name="radio_title">Radio</string>
     <string name="radio_address">Adresse (Senderliste oder Stream)</string>

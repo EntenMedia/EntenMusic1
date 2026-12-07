@@ -628,9 +628,20 @@ private fun SoundControl() {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.sound_equalizer), modifier = Modifier.weight(1f))
-                    Switch(checked = state.equalizerEnabled, onCheckedChange = settings::setEqualizerEnabled)
+                    Switch(
+                        checked = state.equalizerEnabled && state.equalizerAvailable,
+                        enabled = state.equalizerAvailable,
+                        onCheckedChange = settings::setEqualizerEnabled,
+                    )
                 }
-                if (state.equalizerEnabled) {
+                if (!state.equalizerAvailable) {
+                    Text(
+                        stringResource(R.string.sound_equalizer_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.equalizerEnabled && state.equalizerAvailable) {
                     EqPreset.entries.forEach { preset ->
                         TextButton(onClick = { settings.setPreset(preset) }) {
                             Text(

@@ -113,6 +113,32 @@ class StreamPickerTest {
     }
 
     @Test
+    fun `a client refused for two songs is left out for the next one`() {
+        val picker = picker(stream("A"), stream("B"), stream("A"), stream("B"), stream("C"))
+        picker.pick("one")
+        picker.refuse("one")
+        picker.pick("one")
+        picker.pick("two")
+        picker.refuse("two")
+        picker.pick("two")
+        assertEquals("C", picker.pick("three").client)
+        assertEquals(setOf("A"), asked.last().refused)
+    }
+
+    @Test
+    fun `a client that is left out is asked again when nothing else answers`() {
+        val picker = picker(stream("A"), stream("B"), stream("A"), stream("B"), null, stream("A"))
+        picker.pick("one")
+        picker.refuse("one")
+        picker.pick("one")
+        picker.pick("two")
+        picker.refuse("two")
+        picker.pick("two")
+        assertEquals("A", picker.pick("three").client)
+        assertTrue(asked.last().refused.isEmpty())
+    }
+
+    @Test
     fun `refusing a song nothing is known of changes nothing`() {
         val picker = picker(stream("A"))
         picker.refuse("unknown")

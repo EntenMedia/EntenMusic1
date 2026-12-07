@@ -31,6 +31,8 @@ data class AudioState(
     /** Seconds of fading out and in between songs, 0 is off. */
     val fadeSeconds: Int = 0,
     val dataSaver: DataSaver = DataSaver.OFF,
+    /** `false` when the device refused the equalizer for the player (set by the player's service). */
+    val equalizerAvailable: Boolean = true,
 )
 
 /**
@@ -55,6 +57,13 @@ class AudioSettings(context: Context) {
     fun setEqualizerEnabled(enabled: Boolean) {
         store.edit { putBoolean(KEY_EQ_ENABLED, enabled) }
         _state.value = _state.value.copy(equalizerEnabled = enabled)
+    }
+
+    /** Not kept, the device decides. Does nothing when it is the value already. */
+    fun setEqualizerAvailable(available: Boolean) {
+        if (_state.value.equalizerAvailable != available) {
+            _state.value = _state.value.copy(equalizerAvailable = available)
+        }
     }
 
     fun setPreset(preset: EqPreset) {

@@ -31,6 +31,10 @@ class AudioEffectsController {
     private var equalizer: Equalizer? = null
     private var enhancer: LoudnessEnhancer? = null
 
+    /** `false` when the device refused the equalizer (or there is no audio session yet). */
+    val equalizerAvailable: Boolean
+        get() = equalizer != null
+
     /** Moves the effects to [sessionId], `0` and below mean there is none. */
     fun attach(sessionId: Int) {
         release()

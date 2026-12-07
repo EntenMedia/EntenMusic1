@@ -507,6 +507,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Puts the sound settings and the loudness of the current song on the player. */
     private fun applySound() {
+        audioSettings.setEqualizerAvailable(effects.equalizerAvailable)
         val player = session?.player ?: return
         val state = audioSettings.state.value
         effects.applyEqualizer(state.equalizerEnabled, state.preset)
