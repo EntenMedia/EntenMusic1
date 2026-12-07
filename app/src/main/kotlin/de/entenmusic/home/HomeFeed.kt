@@ -58,7 +58,6 @@ import org.koin.compose.koinInject
 import androidx.compose.ui.graphics.asImageBitmap
 import de.entenmusic.ente.CoverText
 import de.entenmusic.ente.PeriodCover
-import de.entenmusic.ai.AutoPeriod
 import de.entenmusic.library.PlaylistCoverImage
 
 /**
@@ -232,51 +231,10 @@ fun HomeFeed(
                     if (radioFavorites.isNotEmpty()) item(key = "section:radiofav") {
                         RadioFavoritesRow(radioFavorites, player)
                     }
-                    // The best-of playlists of the week, the month and the year: the real and the alternative one
-                    val kept = playlists.mapNotNull { list -> PeriodCover.periodOf(list.name)?.let { list to it } }
+                    // The best-of playlists: the four newest of each kind, "Mehr" opens all of them
+                    val kept = keptListsOf(playlists)
                     if (kept.isNotEmpty()) item(key = "section:keptbestof") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                stringResource(R.string.home_kept_best_of),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                            )
-                            listOf(
-                                AutoPeriod.WEEK to R.string.home_kept_week,
-                                AutoPeriod.MONTH to R.string.home_kept_month,
-                                AutoPeriod.YEAR to R.string.home_kept_year,
-                            ).forEach { (period, label) ->
-                                val row = kept.filter { it.second.first == period }
-                                    .sortedWith(compareBy({ it.second.second }, { -it.first.id }))
-                                if (row.isNotEmpty()) {
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        items(row, key = { it.first.id }) { (playlist, kind) ->
-                                            Column(
-                                                modifier = Modifier
-                                                    .width(96.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .clickable { onOpenPlaylist(playlist.id) },
-                                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                            ) {
-                                                PlaylistCoverImage(playlist.thumbnail, covers[playlist.id].orEmpty(), 96.dp)
-                                                Text(
-                                                    playlist.name.removePrefix("Ente: ").removeSuffix(", Alternative"),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    stringResource(if (kind.second) R.string.home_kept_alternative else R.string.home_kept_real),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        KeptBestOf(kept, covers, onOpenPlaylist)
                     }
                 }
             }

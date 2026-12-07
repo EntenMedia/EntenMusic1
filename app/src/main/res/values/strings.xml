@@ -494,9 +494,13 @@
     <string name="debuglog_clear">Löschen</string>
     <string name="debuglog_empty">Noch nichts geloggt.</string>
     <string name="home_kept_best_of">Best of</string>
-    <string name="home_kept_week">Woche</string>
-    <string name="home_kept_month">Monat</string>
-    <string name="home_kept_year">Jahr</string>
+    <string name="home_kept_own">Mein Rückblick</string>
+    <string name="home_kept_alternatives">Alternativen</string>
+    <string name="home_kept_more">Mehr</string>
+    <string name="home_kept_older_title">Alle Best-of-Playlists</string>
+    <string name="home_kept_weeks">Wochen</string>
+    <string name="home_kept_months">Monate</string>
+    <string name="home_kept_years">Jahre</string>
     <string name="home_kept_real">Echt</string>
     <string name="home_kept_alternative">Alternative</string>
     <string name="player_look_title">Player-Gestaltung</string>
