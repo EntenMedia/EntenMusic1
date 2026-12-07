@@ -501,7 +501,9 @@
     <string name="player_look_layout">Aussehen des Players</string>
     <string name="player_look_progress">Fortschrittsanzeige</string>
     <string name="player_look_controls">Symbole unter der Anzeige</string>
-    <string name="player_look_controls_note">Antippen blendet ein Symbol ein oder aus. Zurück, Abspielen und Weiter bleiben immer.</string>
+    <string name="player_look_controls_note">So stehen die Symbole im Player. Mit ▲ und ▼ legst du die Reihenfolge fest, mit ✕ nimmst du ein Symbol weg. Zurück, Abspielen und Weiter bleiben immer.</string>
+    <string name="player_look_available">Weitere Symbole zum Hinzufügen (auch alles aus dem „Mehr“-Menü)</string>
+    <string name="player_control_artist">Zum Interpreten</string>
     <string name="player_look_skip">Zehn-Sekunden-Pfeile neben den Zeiten</string>
     <string name="player_look_next">Liste „Als Nächstes“ im Player zeigen</string>
     <string name="player_look_blur">Verschwommenes Cover als Hintergrund</string>

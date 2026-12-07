@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -48,7 +48,6 @@ import de.entenmusic.ai.EntePrompts
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -60,7 +59,6 @@ import de.entenmusic.R
 import de.entenmusic.ai.AutoPeriod
 import de.entenmusic.ai.AutoVariant
 import de.entenmusic.playback.PlayerConnection
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -72,7 +70,6 @@ import org.koin.compose.koinInject
 fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
     LaunchedEffect(Unit) { viewModel.refreshModel() }
     val player = koinInject<PlayerConnection>()
-    val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The slideshow takes the whole screen, back closes it
@@ -149,11 +146,11 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
                         }
                     }
                 }
-                items(state.wishTracks, key = { "wish-" + it.id }) { track ->
+                itemsIndexed(state.wishTracks, key = { _, track -> "wish-" + track.id }) { index, track ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { scope.launch { viewModel.playable(track)?.let { player.play(listOf(it), 0) } } }
+                            .clickable { viewModel.playFrom(state.wishTracks, index, player) }
                             .padding(vertical = 6.dp),
                     ) {
                         Column {
@@ -241,13 +238,11 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
                     )
                 }
             }
-            items(state.recommendations, key = { it.id }) { track ->
+            itemsIndexed(state.recommendations, key = { _, track -> track.id }) { index, track ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            scope.launch { viewModel.playable(track)?.let { player.play(listOf(it), 0) } }
-                        }
+                        .clickable { viewModel.playFrom(state.recommendations, index, player) }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -29,14 +29,24 @@ enum class PlayerLayout { CLASSIC, VINYL, POSTER, COMPACT }
 /** How the progress of the song is drawn. */
 enum class ProgressStyle { LINE, BARS, WAVE, SEGMENTS }
 
-/** The small buttons under the main row that can be shown or left out. */
-enum class PlayerControl { SHUFFLE, REPEAT, FAVORITE, PLAYLIST_ADD, DOWNLOAD, LYRICS, SLEEP, MORE, SIMILAR }
+/**
+ * The small buttons under the main row that can be shown, left out and put in any order. The first
+ * ones are the buttons of the player, [SHARE] and the ones after it are the entries of the "more"
+ * menu of a song, which can be put on the player as buttons of their own.
+ */
+enum class PlayerControl(val inMenu: Boolean = false) {
+    SHUFFLE, REPEAT, FAVORITE, PLAYLIST_ADD, DOWNLOAD, LYRICS, SLEEP, SIMILAR, MORE,
+    SHARE(true), EDIT_TITLE(true), EDIT_ARTISTS(true), CHANGE_COVER(true), SONG_RADIO(true),
+    PLAY_NEXT(true), ADD_TO_QUEUE(true), SHOW_ALBUM(true), GO_TO_ARTIST(true), DETAILS(true),
+    EXPORT(true), RESET(true), DELETE(true),
+}
 
 /** What the user chose for the player. The play, back and next buttons are always there. */
 data class PlayerStyle(
     val layout: PlayerLayout = PlayerLayout.CLASSIC,
     val progress: ProgressStyle = ProgressStyle.LINE,
-    val controls: Set<PlayerControl> = PlayerControl.entries.toSet(),
+    /** The shown buttons in the order they are shown. */
+    val controls: List<PlayerControl> = DEFAULT_CONTROLS,
     val skipButtons: Boolean = true,
     val upNext: Boolean = true,
     val blurredBackground: Boolean = true,
@@ -51,7 +61,25 @@ data class PlayerStyle(
         "blur=${if (blurredBackground) 1 else 0}",
     ).joinToString(";")
 
+    /** [control] one place earlier ([by] = -1) or later ([by] = 1) among the shown buttons. */
+    fun moved(control: PlayerControl, by: Int): PlayerStyle {
+        val from = controls.indexOf(control)
+        val to = from + by
+        if (from < 0 || to !in controls.indices) return this
+        val order = controls.toMutableList()
+        order.removeAt(from)
+        order.add(to, control)
+        return copy(controls = order)
+    }
+
     companion object {
+        /** The buttons shown at first: the ones the player had before they could be chosen. */
+        val DEFAULT_CONTROLS = listOf(
+            PlayerControl.SHUFFLE, PlayerControl.REPEAT, PlayerControl.FAVORITE, PlayerControl.PLAYLIST_ADD,
+            PlayerControl.DOWNLOAD, PlayerControl.LYRICS, PlayerControl.SLEEP, PlayerControl.MORE,
+            PlayerControl.SIMILAR,
+        )
+
         /** What [encode] wrote; anything unreadable or unknown gives the default for that part. */
         fun decode(text: String?): PlayerStyle {
             if (text.isNullOrBlank()) return PlayerStyle()
@@ -63,7 +91,7 @@ data class PlayerStyle(
                 layout = PlayerLayout.entries.firstOrNull { it.name == parts["layout"] } ?: default.layout,
                 progress = ProgressStyle.entries.firstOrNull { it.name == parts["progress"] } ?: default.progress,
                 controls = parts["controls"]?.let { saved ->
-                    saved.split(",").mapNotNull { name -> PlayerControl.entries.firstOrNull { it.name == name } }.toSet()
+                    saved.split(",").mapNotNull { name -> PlayerControl.entries.firstOrNull { it.name == name } }.distinct()
                 } ?: default.controls,
                 skipButtons = parts["skip"]?.let { it == "1" } ?: default.skipButtons,
                 upNext = parts["next"]?.let { it == "1" } ?: default.upNext,

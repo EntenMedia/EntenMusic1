@@ -305,6 +305,19 @@ class EnteViewModel(
         }
     }
 
+    /**
+     * Plays the song at [index] of [tracks] at once and puts the songs after it in the queue as
+     * they are found, so the player shows them as the next ones. Songs that left the cache are skipped.
+     */
+    fun playFrom(tracks: List<Track>, index: Int, player: de.entenmusic.playback.PlayerConnection) {
+        val first = tracks.getOrNull(index) ?: return
+        viewModelScope.launch {
+            val song = playable(first) ?: return@launch
+            player.play(listOf(song), 0)
+            tracks.drop(index + 1).forEach { track -> playable(track)?.let(player::addToQueue) }
+        }
+    }
+
     /** Makes the automatic playlist of [period] and keeps it as a new playlist. */
     fun makePlaylist(period: AutoPeriod, variant: AutoVariant) {
         if (_state.value.working != null) return

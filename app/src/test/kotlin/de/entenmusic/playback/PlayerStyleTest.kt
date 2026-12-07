@@ -28,7 +28,7 @@ class PlayerStyleTest {
         val style = PlayerStyle(
             layout = PlayerLayout.VINYL,
             progress = ProgressStyle.BARS,
-            controls = setOf(PlayerControl.SHUFFLE, PlayerControl.LYRICS),
+            controls = listOf(PlayerControl.LYRICS, PlayerControl.DELETE, PlayerControl.SHUFFLE),
             skipButtons = false,
             upNext = false,
             blurredBackground = false,
@@ -38,8 +38,32 @@ class PlayerStyleTest {
 
     @Test
     fun `no controls at all is kept and is not the default`() {
-        val style = PlayerStyle(controls = emptySet())
-        assertEquals(emptySet<PlayerControl>(), PlayerStyle.decode(style.encode()).controls)
+        val style = PlayerStyle(controls = emptyList())
+        assertEquals(emptyList<PlayerControl>(), PlayerStyle.decode(style.encode()).controls)
+    }
+
+    @Test
+    fun `the order of the buttons is kept and doubles are dropped`() {
+        val read = PlayerStyle.decode("controls=SHARE,MORE,SHARE,SHUFFLE")
+        assertEquals(listOf(PlayerControl.SHARE, PlayerControl.MORE, PlayerControl.SHUFFLE), read.controls)
+    }
+
+    @Test
+    fun `a button moves one place and stops at the ends`() {
+        val style = PlayerStyle(controls = listOf(PlayerControl.SHUFFLE, PlayerControl.REPEAT, PlayerControl.SHARE))
+        assertEquals(
+            listOf(PlayerControl.REPEAT, PlayerControl.SHUFFLE, PlayerControl.SHARE),
+            style.moved(PlayerControl.SHUFFLE, 1).controls,
+        )
+        assertEquals(style, style.moved(PlayerControl.SHUFFLE, -1))
+        assertEquals(style, style.moved(PlayerControl.SHARE, 1))
+        assertEquals(style, style.moved(PlayerControl.DELETE, 1))
+    }
+
+    @Test
+    fun `the buttons of the more menu are marked as such`() {
+        assertEquals(false, PlayerControl.MORE.inMenu)
+        assertEquals(true, PlayerControl.DELETE.inMenu)
     }
 
     @Test
@@ -51,7 +75,7 @@ class PlayerStyleTest {
 
     @Test
     fun `a control that is not known any more is dropped`() {
-        assertEquals(setOf(PlayerControl.MORE), PlayerStyle.decode("controls=OLD,MORE").controls)
+        assertEquals(listOf(PlayerControl.MORE), PlayerStyle.decode("controls=OLD,MORE").controls)
     }
 
     @Test

@@ -44,6 +44,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
@@ -68,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -134,6 +137,7 @@ private sealed interface SimilarState {
  * (only YouTube Music's own, plain) and adding the song to a playlist. Opened with a tap on the
  * small player of the home screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(onBack: () -> Unit) {
     val player = koinInject<PlayerConnection>()
@@ -351,106 +355,138 @@ fun PlayerScreen(onBack: () -> Unit) {
                     PlayerIcons.Next, stringResource(R.string.player_next), player::next,
                     enabled = state.hasNext, iconSize = 36.dp,
                 )
-                if (PlayerControl.REPEAT in look.controls) {
-                PlayerIcon(
-                    if (state.repeat == Repeat.ONE || state.repeat == Repeat.ONCE) PlayerIcons.RepeatOne
-                    else PlayerIcons.Repeat,
-                    stringResource(
-                        when (state.repeat) {
-                            Repeat.OFF -> R.string.player_repeat_off
-                            Repeat.ALL -> R.string.player_repeat_all
-                            Repeat.ONCE -> R.string.player_repeat_once
-                            Repeat.ONE -> R.string.player_repeat_one
-                        }
-                    ),
-                    player::cycleRepeat,
-                    tint = when (state.repeat) {
-                        Repeat.OFF -> idle
-                        Repeat.ONCE -> MaterialTheme.colorScheme.tertiary
-                        else -> active
-                    },
-                )
-                }
             }
 
-            if (look.controls.any { it != PlayerControl.REPEAT }) Row(
+            val offline = id != null && id in downloadState.downloaded
+            var direct by remember { mutableStateOf<PlayerControl?>(null) }
+            // The buttons the user chose, in the order the user chose
+            if (look.controls.isNotEmpty()) FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.Center,
             ) {
-                if (PlayerControl.SHUFFLE in look.controls) PlayerIcon(
-                    PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
-                    tint = if (state.shuffle) active else idle,
-                )
-                if (PlayerControl.FAVORITE in look.controls && id != null && !RadioIds.isRadio(id)) {
-                    val favorite by remember(id) { favorites.isFavorite(id) }.collectAsStateWithLifecycle(false)
-                    PlayerIcon(
-                        if (favorite) PlayerIcons.Heart else PlayerIcons.HeartOutline,
-                        stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-                        { favorites.toggle(id, favorite) },
-                        tint = if (favorite) MaterialTheme.colorScheme.error else null,
-                    )
-                }
-                if (PlayerControl.PLAYLIST_ADD in look.controls) PlayerIcon(
-                    PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add),
-                    { notice = null; adding = true }, enabled = !radio,
-                )
-                val offline = id != null && id in downloadState.downloaded
-                if (PlayerControl.DOWNLOAD in look.controls) PlayerIcon(
-                    if (offline) PlayerIcons.DownloadDone else PlayerIcons.Download,
-                    stringResource(if (offline) R.string.download_song_remove else R.string.download_song),
-                    {
-                        if (id != null) {
-                            if (offline) downloads.remove(listOf(id)) else downloads.download(listOf(id))
-                        }
-                    },
-                    enabled = !radio && id != null,
-                    tint = if (offline) active else null,
-                )
-                if (PlayerControl.LYRICS in look.controls) PlayerIcon(
-                    PlayerIcons.Lyrics,
-                    stringResource(if (showLyrics) R.string.player_lyrics_hide else R.string.player_lyrics),
-                    { showLyrics = !showLyrics },
-                    tint = if (showLyrics) active else null,
-                )
-                if (PlayerControl.SLEEP in look.controls) SleepControl(state.sleepEndsAt, player::setSleepTimer)
-                if (PlayerControl.MORE in look.controls && id != null && !radio) {
-                    PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })
-                    if (menuOpen) SongMenuSheet(
-                        MenuSong(
-                            id,
-                            state.title.orEmpty(),
-                            state.artist.orEmpty().split(", ").filter { it.isNotBlank() },
-                            cover?.toUri(),
-                        ),
-                        onDismiss = { menuOpen = false },
-                    )
-                }
-                if (PlayerControl.SIMILAR in look.controls) PlayerIcon(
-                    PlayerIcons.Similar, stringResource(R.string.player_similar),
-                    {
-                        val songId = id
-                        if (songId != null) {
-                            similar = SimilarState.Loading
-                            scope.launch {
-                                val started = System.nanoTime() // DEBUGLOG-TEMP
-                                similar = try {
-                                    val seed = Track(songId, state.title.orEmpty(), listOfNotNull(state.artist))
-                                    SimilarState.Found(candidates.similarTo(seed, SIMILAR_COUNT)).also {
-                                        DebugLog.i("Similar", "$songId: ${it.songs.size} songs in ${(System.nanoTime() - started) / 1_000_000} ms") // DEBUGLOG-TEMP
+                look.controls.forEach { control ->
+                    key(control) {
+                        when (control) {
+                            PlayerControl.SHUFFLE -> PlayerIcon(
+                                PlayerIcons.Shuffle, stringResource(R.string.player_shuffle), player::toggleShuffle,
+                                tint = if (state.shuffle) active else idle,
+                            )
+
+                            PlayerControl.REPEAT -> PlayerIcon(
+                                if (state.repeat == Repeat.ONE || state.repeat == Repeat.ONCE) PlayerIcons.RepeatOne
+                                else PlayerIcons.Repeat,
+                                stringResource(
+                                    when (state.repeat) {
+                                        Repeat.OFF -> R.string.player_repeat_off
+                                        Repeat.ALL -> R.string.player_repeat_all
+                                        Repeat.ONCE -> R.string.player_repeat_once
+                                        Repeat.ONE -> R.string.player_repeat_one
                                     }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    DebugLog.e("Similar", "$songId failed: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
-                                    SimilarState.Failed(e.message)
-                                }
+                                ),
+                                player::cycleRepeat,
+                                tint = when (state.repeat) {
+                                    Repeat.OFF -> idle
+                                    Repeat.ONCE -> MaterialTheme.colorScheme.tertiary
+                                    else -> active
+                                },
+                            )
+
+                            PlayerControl.FAVORITE -> if (id != null && !RadioIds.isRadio(id)) {
+                                val favorite by remember(id) { favorites.isFavorite(id) }.collectAsStateWithLifecycle(false)
+                                PlayerIcon(
+                                    if (favorite) PlayerIcons.Heart else PlayerIcons.HeartOutline,
+                                    stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                                    { favorites.toggle(id, favorite) },
+                                    tint = if (favorite) MaterialTheme.colorScheme.error else null,
+                                )
                             }
+
+                            PlayerControl.PLAYLIST_ADD -> PlayerIcon(
+                                PlayerIcons.PlaylistAdd, stringResource(R.string.playlist_add),
+                                { notice = null; adding = true }, enabled = !radio,
+                            )
+
+                            PlayerControl.DOWNLOAD -> PlayerIcon(
+                                if (offline) PlayerIcons.DownloadDone else PlayerIcons.Download,
+                                stringResource(if (offline) R.string.download_song_remove else R.string.download_song),
+                                {
+                                    if (id != null) {
+                                        if (offline) downloads.remove(listOf(id)) else downloads.download(listOf(id))
+                                    }
+                                },
+                                enabled = !radio && id != null,
+                                tint = if (offline) active else null,
+                            )
+
+                            PlayerControl.LYRICS -> PlayerIcon(
+                                PlayerIcons.Lyrics,
+                                stringResource(if (showLyrics) R.string.player_lyrics_hide else R.string.player_lyrics),
+                                { showLyrics = !showLyrics },
+                                tint = if (showLyrics) active else null,
+                            )
+
+                            PlayerControl.SLEEP -> SleepControl(state.sleepEndsAt, player::setSleepTimer)
+
+                            PlayerControl.MORE -> if (id != null && !radio) {
+                                PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })
+                                if (menuOpen) SongMenuSheet(
+                                    MenuSong(
+                                        id,
+                                        state.title.orEmpty(),
+                                        state.artist.orEmpty().split(", ").filter { it.isNotBlank() },
+                                        cover?.toUri(),
+                                    ),
+                                    onDismiss = { menuOpen = false },
+                                )
+                            }
+
+                            PlayerControl.SIMILAR -> PlayerIcon(
+                                PlayerIcons.Similar, stringResource(R.string.player_similar),
+                                {
+                                    val songId = id
+                                    if (songId != null) {
+                                        similar = SimilarState.Loading
+                                        scope.launch {
+                                            val started = System.nanoTime() // DEBUGLOG-TEMP
+                                            similar = try {
+                                                val seed = Track(songId, state.title.orEmpty(), listOfNotNull(state.artist))
+                                                SimilarState.Found(candidates.similarTo(seed, SIMILAR_COUNT)).also {
+                                                    DebugLog.i("Similar", "$songId: ${it.songs.size} songs in ${(System.nanoTime() - started) / 1_000_000} ms") // DEBUGLOG-TEMP
+                                                }
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                DebugLog.e("Similar", "$songId failed: ${e.javaClass.simpleName}: ${e.message}") // DEBUGLOG-TEMP
+                                                SimilarState.Failed(e.message)
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = !radio && id != null,
+                            )
+
+                            // The entries of the "more" menu as buttons of their own; the menu does the work
+                            else -> PlayerIcon(
+                                control.icon(), stringResource(control.label()), { direct = control },
+                                enabled = !radio && id != null && (control != PlayerControl.EXPORT || offline),
+                            )
                         }
-                    },
-                    enabled = !radio && id != null,
-                )
+                        Unit
+                    }
+                }
             }
+            val directAction = direct
+            if (directAction != null && id != null) SongMenuSheet(
+                MenuSong(
+                    id,
+                    state.title.orEmpty(),
+                    state.artist.orEmpty().split(", ").filter { it.isNotBlank() },
+                    cover?.toUri(),
+                ),
+                onDismiss = { direct = null },
+                directAction = directAction,
+            )
             downloadState.message?.let {
                 Text(it, color = MaterialTheme.colorScheme.tertiary, textAlign = TextAlign.Center)
             }

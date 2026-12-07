@@ -56,6 +56,7 @@ import de.entenmusic.home.GenreVerdict
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import de.entenmusic.playback.PlayerControl
+import de.entenmusic.playback.icon
+import de.entenmusic.playback.label
 import de.entenmusic.playback.PlayerLayout
 import de.entenmusic.playback.PlayerStyle
 import de.entenmusic.playback.ProgressStyle
@@ -220,17 +223,28 @@ private fun PlayerLookBlock() {
 
     Text(stringResource(R.string.player_look_controls), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.player_look_controls_note), style = MaterialTheme.typography.bodySmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PlayerControl.entries.forEach { control ->
-            FilterChip(
-                selected = control in look.controls,
-                onClick = {
-                    settings.update {
-                        it.copy(controls = if (control in it.controls) it.controls - control else it.controls + control)
-                    }
-                },
-                label = { Text(stringResource(controlName(control))) },
-            )
+    // The shown buttons, in the order of the player; the arrows move one place, the cross takes it away
+    look.controls.forEach { control ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(control.icon(), null, Modifier.size(22.dp))
+            Text(stringResource(control.label()), modifier = Modifier.weight(1f).padding(start = 8.dp))
+            TextButton(onClick = { settings.update { it.moved(control, -1) } }) { Text("▲") }
+            TextButton(onClick = { settings.update { it.moved(control, 1) } }) { Text("▼") }
+            TextButton(onClick = { settings.update { it.copy(controls = it.controls - control) } }) { Text("✕") }
+        }
+    }
+    val hidden = PlayerControl.entries.filter { it !in look.controls }
+    if (hidden.isNotEmpty()) {
+        Text(stringResource(R.string.player_look_available), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            hidden.forEach { control ->
+                FilterChip(
+                    selected = false,
+                    onClick = { settings.update { it.copy(controls = it.controls + control) } },
+                    leadingIcon = { Icon(control.icon(), null, Modifier.size(18.dp)) },
+                    label = { Text(stringResource(control.label())) },
+                )
+            }
         }
     }
 
@@ -300,18 +314,6 @@ private fun progressName(style: ProgressStyle) = when (style) {
     ProgressStyle.BARS -> R.string.player_progress_bars
     ProgressStyle.WAVE -> R.string.player_progress_wave
     ProgressStyle.SEGMENTS -> R.string.player_progress_segments
-}
-
-private fun controlName(control: PlayerControl) = when (control) {
-    PlayerControl.SHUFFLE -> R.string.player_shuffle
-    PlayerControl.REPEAT -> R.string.player_control_repeat
-    PlayerControl.FAVORITE -> R.string.player_control_favorite
-    PlayerControl.PLAYLIST_ADD -> R.string.playlist_add
-    PlayerControl.DOWNLOAD -> R.string.download_song
-    PlayerControl.LYRICS -> R.string.player_lyrics
-    PlayerControl.SLEEP -> R.string.player_control_sleep
-    PlayerControl.MORE -> R.string.menu_more
-    PlayerControl.SIMILAR -> R.string.player_similar
 }
 
 /** A submenu that opens and closes with a tap on its title, closed at first. */

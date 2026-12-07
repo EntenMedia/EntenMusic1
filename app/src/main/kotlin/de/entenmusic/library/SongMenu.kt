@@ -62,12 +62,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import de.entenmusic.R
 import de.entenmusic.playback.PlayableSong
+import de.entenmusic.playback.PlayerControl
 import de.entenmusic.playback.PlayerConnection
 import de.entenmusic.playback.PlayerIcons
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-private enum class MenuDialog { TITLE, ARTISTS, PLAYLIST, DETAILS, DELETE, RESET }
+private enum class MenuDialog { TITLE, ARTISTS, PLAYLIST, DETAILS, DELETE, RESET, ARTIST_PICK }
 
 /**
  * The menu of a song, opened by a long press or the three dots: the heart and share on top, then
@@ -80,6 +81,11 @@ fun SongMenuSheet(
     song: MenuSong,
     onDismiss: () -> Unit,
     onRemoveFromPlaylist: (() -> Unit)? = null,
+    /**
+     * When set, the sheet is not shown: the one action of the menu this button stands for is done
+     * at once (with its dialog, if it has one) and [onDismiss] is called when it is finished.
+     */
+    directAction: PlayerControl? = null,
     viewModel: SongMenuViewModel = koinViewModel(),
     favorites: FavoritesViewModel = koinViewModel(),
     playlistsModel: PlaylistsViewModel = koinViewModel(),
@@ -108,7 +114,69 @@ fun SongMenuSheet(
         onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val closeDialog = {
+        dialog = null
+        if (directAction != null) onDismiss()
+    }
+    val detailsReady = details?.song?.id == song.id
+    var handled by remember(directAction) { mutableStateOf(false) }
+    LaunchedEffect(directAction, detailsReady) {
+        if (directAction == null || handled) return@LaunchedEffect
+        val artists = details?.artists.orEmpty().filter { it.name != null }
+        when (directAction) {
+            PlayerControl.SHARE -> {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
+                }
+                context.startActivity(Intent.createChooser(send, null))
+                onDismiss()
+            }
+            PlayerControl.EDIT_TITLE -> dialog = MenuDialog.TITLE
+            PlayerControl.EDIT_ARTISTS -> dialog = MenuDialog.ARTISTS
+            PlayerControl.CHANGE_COVER -> picker.launch("image/*")
+            PlayerControl.SONG_RADIO -> {
+                onDismiss()
+                viewModel.radio(song.id)
+            }
+            PlayerControl.PLAY_NEXT -> {
+                player.playNext(playable)
+                onDismiss()
+            }
+            PlayerControl.ADD_TO_QUEUE -> {
+                player.addToQueue(playable)
+                onDismiss()
+            }
+            PlayerControl.PLAYLIST_ADD -> dialog = MenuDialog.PLAYLIST
+            // These two need the details of the song, which are loaded a moment after the start
+            PlayerControl.SHOW_ALBUM -> {
+                if (!detailsReady) return@LaunchedEffect
+                val album = details?.album?.takeIf { it.name != null }
+                onDismiss()
+                if (album != null) viewModel.open(RemoteKind.ALBUM, album.id, album.name.orEmpty(), album.thumbnail)
+            }
+            PlayerControl.GO_TO_ARTIST -> {
+                if (!detailsReady) return@LaunchedEffect
+                when (artists.size) {
+                    0 -> onDismiss()
+                    1 -> {
+                        val artist = artists.first()
+                        onDismiss()
+                        viewModel.open(RemoteKind.ARTIST, artist.id, artist.name.orEmpty(), artist.thumbnail)
+                    }
+                    else -> dialog = MenuDialog.ARTIST_PICK
+                }
+            }
+            PlayerControl.DETAILS -> dialog = MenuDialog.DETAILS
+            PlayerControl.EXPORT -> exporter.launch(song.title.take(60))
+            PlayerControl.RESET -> dialog = MenuDialog.RESET
+            PlayerControl.DELETE -> dialog = MenuDialog.DELETE
+            else -> onDismiss()
+        }
+        handled = true
+    }
+
+    if (directAction == null) ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .navigationBarsPadding()
@@ -206,20 +274,20 @@ fun SongMenuSheet(
     }
 
     when (dialog) {
-        MenuDialog.TITLE -> TextDialog(R.string.menu_update_title, song.title, { dialog = null }) {
+        MenuDialog.TITLE -> TextDialog(R.string.menu_update_title, song.title, closeDialog) {
             viewModel.rename(song.id, it)
             dialog = null
             onDismiss()
         }
 
-        MenuDialog.ARTISTS -> TextDialog(R.string.menu_update_artists, song.artists.joinToString(", "), { dialog = null }) {
+        MenuDialog.ARTISTS -> TextDialog(R.string.menu_update_artists, song.artists.joinToString(", "), closeDialog) {
             viewModel.setArtists(song.id, it)
             dialog = null
             onDismiss()
         }
 
         MenuDialog.PLAYLIST -> AlertDialog(
-            onDismissRequest = { dialog = null },
+            onDismissRequest = closeDialog,
             title = { Text(stringResource(R.string.menu_add_to_playlist)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -237,11 +305,11 @@ fun SongMenuSheet(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.action_cancel)) } },
         )
 
         MenuDialog.DETAILS -> AlertDialog(
-            onDismissRequest = { dialog = null },
+            onDismissRequest = closeDialog,
             title = { Text(song.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,20 +319,42 @@ fun SongMenuSheet(
                     Text(stringResource(R.string.menu_detail_id, song.id))
                 }
             },
-            confirmButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_ok)) } },
+            confirmButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.action_ok)) } },
         )
 
-        MenuDialog.DELETE -> ConfirmDialog(R.string.menu_delete_question, { dialog = null }) {
+        MenuDialog.DELETE -> ConfirmDialog(R.string.menu_delete_question, closeDialog) {
             viewModel.delete(song.id)
             dialog = null
             onDismiss()
         }
 
-        MenuDialog.RESET -> ConfirmDialog(R.string.menu_reset_question, { dialog = null }) {
+        MenuDialog.RESET -> ConfirmDialog(R.string.menu_reset_question, closeDialog) {
             viewModel.reset(song.id)
             dialog = null
             onDismiss()
         }
+
+        MenuDialog.ARTIST_PICK -> AlertDialog(
+            onDismissRequest = closeDialog,
+            title = { Text(stringResource(R.string.player_control_artist)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    details?.artists.orEmpty().forEach { artist ->
+                        val name = artist.name ?: return@forEach
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                dialog = null
+                                onDismiss()
+                                viewModel.open(RemoteKind.ARTIST, artist.id, name, artist.thumbnail)
+                            },
+                        ) { Text(name, maxLines = 1) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.action_cancel)) } },
+        )
 
         null -> Unit
     }

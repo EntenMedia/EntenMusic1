@@ -55,9 +55,63 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import de.entenmusic.R
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+
+/** The icon of the button of [this] control. */
+fun PlayerControl.icon(): ImageVector = when (this) {
+    PlayerControl.SHUFFLE -> PlayerIcons.Shuffle
+    PlayerControl.REPEAT -> PlayerIcons.Repeat
+    PlayerControl.FAVORITE -> PlayerIcons.Heart
+    PlayerControl.PLAYLIST_ADD -> PlayerIcons.PlaylistAdd
+    PlayerControl.DOWNLOAD -> PlayerIcons.Download
+    PlayerControl.LYRICS -> PlayerIcons.Lyrics
+    PlayerControl.SLEEP -> PlayerIcons.Alarm
+    PlayerControl.SIMILAR -> PlayerIcons.Similar
+    PlayerControl.MORE -> PlayerIcons.More
+    PlayerControl.SHARE -> PlayerIcons.Share
+    PlayerControl.EDIT_TITLE -> PlayerIcons.Edit
+    PlayerControl.EDIT_ARTISTS -> PlayerIcons.Person
+    PlayerControl.CHANGE_COVER -> PlayerIcons.Image
+    PlayerControl.SONG_RADIO -> PlayerIcons.Sensors
+    PlayerControl.PLAY_NEXT -> PlayerIcons.Next
+    PlayerControl.ADD_TO_QUEUE -> PlayerIcons.List
+    PlayerControl.SHOW_ALBUM -> PlayerIcons.Album
+    PlayerControl.GO_TO_ARTIST -> PlayerIcons.Person
+    PlayerControl.DETAILS -> PlayerIcons.Info
+    PlayerControl.EXPORT -> PlayerIcons.Export
+    PlayerControl.RESET -> PlayerIcons.Reset
+    PlayerControl.DELETE -> PlayerIcons.Delete
+}
+
+/** The text (string resource) that names the button of [this] control. */
+fun PlayerControl.label(): Int = when (this) {
+    PlayerControl.SHUFFLE -> R.string.player_shuffle
+    PlayerControl.REPEAT -> R.string.player_control_repeat
+    PlayerControl.FAVORITE -> R.string.player_control_favorite
+    PlayerControl.PLAYLIST_ADD -> R.string.playlist_add
+    PlayerControl.DOWNLOAD -> R.string.download_song
+    PlayerControl.LYRICS -> R.string.player_lyrics
+    PlayerControl.SLEEP -> R.string.player_control_sleep
+    PlayerControl.SIMILAR -> R.string.player_similar
+    PlayerControl.MORE -> R.string.menu_more
+    PlayerControl.SHARE -> R.string.menu_share
+    PlayerControl.EDIT_TITLE -> R.string.menu_update_title
+    PlayerControl.EDIT_ARTISTS -> R.string.menu_update_artists
+    PlayerControl.CHANGE_COVER -> R.string.menu_change_cover
+    PlayerControl.SONG_RADIO -> R.string.menu_radio
+    PlayerControl.PLAY_NEXT -> R.string.menu_play_next
+    PlayerControl.ADD_TO_QUEUE -> R.string.menu_add_to_queue
+    PlayerControl.SHOW_ALBUM -> R.string.menu_show_album
+    PlayerControl.GO_TO_ARTIST -> R.string.player_control_artist
+    PlayerControl.DETAILS -> R.string.menu_details
+    PlayerControl.EXPORT -> R.string.menu_export
+    PlayerControl.RESET -> R.string.menu_reset
+    PlayerControl.DELETE -> R.string.menu_delete
+}
 
 /** The shape of the cover in [this] layout. */
 fun PlayerLayout.coverShape(): Shape = when (this) {
