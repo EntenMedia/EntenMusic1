@@ -43,7 +43,11 @@ class YouTubeCandidateSource(private val provider: YouTubeProvider) : CandidateS
     }
 
     private companion object {
-        const val MAX_SEEN = 300
+        /**
+         * A recommendation run asks about ten seeds with about fifty songs each. With 300 places the
+         * first ones were gone by the time one was picked, then it could not be queued or kept.
+         */
+        const val MAX_SEEN = 3000
     }
 
     /** The radio of the seed, which is YouTube Music's own "songs like this". */
