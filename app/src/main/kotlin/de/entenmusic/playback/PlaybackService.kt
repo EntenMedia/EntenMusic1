@@ -127,6 +127,7 @@ class PlaybackService : MediaLibraryService() {
 
     private val youTube: YouTubeProvider by inject()
     private val downloads: DownloadCache by inject()
+    private val analyzer by lazy { WaveformAnalyzer(downloads.cache, cacheDir) }
     private val recorder: PlayRecorder by inject()
     private val audioSettings: AudioSettings by inject()
     private val smartHome: SmartHomeWebhook by inject()
@@ -260,6 +261,9 @@ class PlaybackService : MediaLibraryService() {
      */
     private inner class LevelRecorder(private val player: Player) : Player.Listener {
         private var job: Job? = null
+
+        // A song that is downloaded as a whole gets its waveform before it is heard
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = analyzer.analyze(mediaItem?.mediaId)
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             job?.cancel()
