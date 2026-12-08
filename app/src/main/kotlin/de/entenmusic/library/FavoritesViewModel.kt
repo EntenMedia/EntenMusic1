@@ -39,7 +39,12 @@ enum class FavoriteSort { NEWEST, TITLE, ARTIST, LENGTH }
  * them, sorted as asked. A favorite is a liked song of the library; a disliked one (a negative
  * time) is none.
  */
-class FavoritesViewModel(private val songs: UserSongRepository) : ViewModel() {
+class FavoritesViewModel(
+    private val songs: UserSongRepository,
+    private val youTube: me.knighthat.kreate3.provider.youtube.YouTubeProvider,
+    private val store: SongStore,
+    private val candidates: de.entenmusic.ai.YouTubeCandidateSource,
+) : ViewModel() {
 
     private val _list = MutableStateFlow<List<UserSongView>>(emptyList())
     val list: StateFlow<List<UserSongView>> = _list.asStateFlow()
@@ -75,7 +80,15 @@ class FavoritesViewModel(private val songs: UserSongRepository) : ViewModel() {
     fun toggle(songId: String, currentlyFavorite: Boolean) {
         viewModelScope.launch {
             try {
-                songs.update(songId) { it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                try {
+                    songs.update(songId) { it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A song from a search or a chart is not stored yet, the entry of the library links to a stored song
+                    (candidates.remoteSong(songId) ?: youTube.songDetails(songId))?.let { store.store(it) }
+                    songs.update(songId) { it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                }
                 refresh()
             } catch (e: CancellationException) {
                 throw e
