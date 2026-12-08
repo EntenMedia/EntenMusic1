@@ -87,7 +87,7 @@ class PlayerStyleTest {
 
     @Test
     fun `a control that is not known any more is dropped`() {
-        assertEquals(listOf(PlayerControl.MORE), PlayerStyle.decode("controls=OLD,MORE").controls)
+        assertEquals(listOf(PlayerControl.MORE), PlayerStyle.decode("controls=OLD,MORE;ctl2=1").controls)
     }
 
     @Test
