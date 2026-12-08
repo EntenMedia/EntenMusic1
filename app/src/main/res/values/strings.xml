@@ -459,6 +459,9 @@
     <string name="playlist_stats">%1$d Titel · %2$s</string>
     <string name="playlist_pin">Anpinnen</string>
     <string name="playlist_favorite">Als Favorit markieren</string>
+    <string name="playlist_export_csv">Als CSV-Datei speichern</string>
+    <string name="playlist_export_done">Playlist als CSV-Datei gespeichert.</string>
+    <string name="playlist_export_failed">Die CSV-Datei konnte nicht gespeichert werden.</string>
     <string name="playlist_rename">Umbenennen</string>
     <string name="playlist_sort_manual">Eigene Reihenfolge</string>
     <string name="playlist_sort_title">Titel A–Z</string>

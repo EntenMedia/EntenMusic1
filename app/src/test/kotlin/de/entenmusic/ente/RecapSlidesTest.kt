@@ -55,6 +55,19 @@ class RecapSlidesTest {
     }
 
     @Test
+    fun fewDaysStayBarsOfOneDay() {
+        assertEquals(List(7) { it }, binned(List(7) { it }))
+    }
+
+    @Test
+    fun aYearIsBinnedToTwelveBarsWithoutLosingMinutes() {
+        val days = List(365) { 1 }
+        val bars = binned(days)
+        assertEquals(12, bars.size)
+        assertEquals(365, bars.sum())
+    }
+
+    @Test
     fun aRecapWithoutListensHasNoPages() {
         assertTrue(slidesOf(recap(plays = 0)).isEmpty())
     }

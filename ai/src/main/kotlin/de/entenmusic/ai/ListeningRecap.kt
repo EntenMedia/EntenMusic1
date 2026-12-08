@@ -46,6 +46,8 @@ data class BusiestDay(val date: LocalDate, val minutes: Int)
  * @property newArtistCount how many there are, [newArtists] holds the first few
  * @property activeDays on how many days there was something played
  * @property busiestDay the day with the most minutes, `null` when nothing was played
+ * @property dailyMinutes the minutes played on each day of the span, the oldest day first and today
+ * last, empty when nothing was played
  */
 data class ListeningRecap(
     val period: AutoPeriod,
@@ -61,6 +63,7 @@ data class ListeningRecap(
     val newArtistCount: Int,
     val activeDays: Int,
     val busiestDay: BusiestDay?,
+    val dailyMinutes: List<Int> = emptyList(),
 ) {
 
     val isEmpty: Boolean get() = plays == 0
@@ -101,6 +104,11 @@ data class ListeningRecap(
                 .map { (date, listens) -> BusiestDay(date, minutesOf(listens)) }
                 .maxWithOrNull(compareBy<BusiestDay> { it.minutes }.thenByDescending { it.date })
 
+            val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+            val daily = (period.spanDays - 1 downTo 0).map { back ->
+                minutesOf(perDay[today.minusDays(back.toLong())].orEmpty())
+            }
+
             return ListeningRecap(
                 period = period,
                 plays = stats.plays,
@@ -115,6 +123,7 @@ data class ListeningRecap(
                 newArtistCount = fresh.size,
                 activeDays = perDay.size,
                 busiestDay = busiest,
+                dailyMinutes = daily,
             )
         }
 

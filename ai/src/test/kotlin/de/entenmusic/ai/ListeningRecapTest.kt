@@ -42,6 +42,16 @@ class ListeningRecapTest {
     }
 
     @Test
+    fun `the minutes of each day are listed, today last`() {
+        val a = track("a")
+        val result = recap(AutoPeriod.WEEK, listen(a, now - DAY, 120), listen(a, now - 3 * DAY, 60))
+        assertEquals(AutoPeriod.WEEK.spanDays, result.dailyMinutes.size)
+        assertEquals(0, result.dailyMinutes.last())
+        assertEquals(2, result.dailyMinutes[result.dailyMinutes.size - 2])
+        assertEquals(1, result.dailyMinutes[result.dailyMinutes.size - 4])
+    }
+
+    @Test
     fun `minutes, songs, artists and the top song are counted in the span`() {
         val a = track("a", artist = "A")
         val b = track("b", artist = "B")

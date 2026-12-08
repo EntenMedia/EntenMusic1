@@ -126,6 +126,23 @@ fun PlaylistDetailScreen(
     // Songs marked to be skipped are left out when the playlist plays, a tap on one still plays it
     val skippedAll by flags.skipped.collectAsStateWithLifecycle()
     val skipped = skippedAll[playlistId].orEmpty()
+    // Saves the playlist as a CSV file where the user picks it
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val csvDone = stringResource(R.string.playlist_export_done)
+    val csvFailed = stringResource(R.string.playlist_export_failed)
+    val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            val text = playlistCsv(entries)
+            val ok = try {
+                // A byte order mark so Excel reads the umlauts as UTF-8
+                context.contentResolver.openOutputStream(uri, "wt")
+                    ?.use { it.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray()) } != null
+            } catch (_: java.io.IOException) {
+                false
+            }
+            android.widget.Toast.makeText(context, if (ok) csvDone else csvFailed, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     fun playFrom(index: Int?) {
         val keep = shown.indices.filter { it == index || shown[it].song.id !in skipped }
         if (keep.isEmpty()) return
@@ -286,6 +303,9 @@ fun PlaylistDetailScreen(
                         }
                         IconButton(onClick = { coverPicker.launch("image/*") }) {
                             Icon(PlayerIcons.Image, stringResource(R.string.playlist_change_cover))
+                        }
+                        IconButton(onClick = { csvSaver.launch(playlistCsvName(current.name)) }) {
+                            Icon(PlayerIcons.Download, stringResource(R.string.playlist_export_csv))
                         }
                     }
                 }

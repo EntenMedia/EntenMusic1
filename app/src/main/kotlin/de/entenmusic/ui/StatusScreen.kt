@@ -74,6 +74,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.entenmusic.playback.PlayerIcons
+import de.entenmusic.playback.PlayerLayout
+import de.entenmusic.playback.PlayerStyleSettings
+import de.entenmusic.playback.coverShape
+import de.entenmusic.playback.rememberSpin
+import de.entenmusic.playback.vinylGrooves
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.entenmusic.R
 import android.app.TimePickerDialog
@@ -416,6 +423,21 @@ private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection, onO
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // The cover and the play button take the shape of the layout chosen for the player
+            val layout = koinInject<PlayerStyleSettings>().style.collectAsStateWithLifecycle().value.layout
+            val vinyl = layout == PlayerLayout.VINYL
+            val spin by rememberSpin(vinyl && state.isPlaying)
+            if (state.artwork != null) AsyncImage(
+                model = state.artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(44.dp)
+                    .graphicsLayer { if (vinyl) rotationZ = spin }
+                    .clip(layout.coverShape())
+                    .then(if (vinyl) Modifier.vinylGrooves() else Modifier)
+                    .clickable(onClick = onOpen),
+            )
             // A tap on the song opens the player with the cover and the lyrics
             Column(modifier = Modifier.weight(1f).clickable(onClick = onOpen)) {
                 Text(state.title.orEmpty(), maxLines = 1, style = MaterialTheme.typography.bodyLarge)
@@ -460,7 +482,15 @@ private fun MiniPlayerControls(state: PlayerState, player: PlayerConnection, onO
             IconButton(onClick = player::previous, enabled = state.hasPrevious) {
                 Icon(PlayerIcons.Previous, stringResource(R.string.player_previous))
             }
-            FilledIconButton(onClick = player::togglePlayback) {
+            FilledIconButton(
+                onClick = player::togglePlayback,
+                shape = when (layout) {
+                    PlayerLayout.CLASSIC, PlayerLayout.VINYL -> CircleShape
+                    PlayerLayout.POSTER -> RoundedCornerShape(12.dp)
+                    PlayerLayout.COMPACT -> RoundedCornerShape(50)
+                },
+                modifier = if (layout == PlayerLayout.COMPACT) Modifier.width(64.dp) else Modifier,
+            ) {
                 Icon(
                     if (state.isPlaying) PlayerIcons.Pause else PlayerIcons.Play,
                     stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),

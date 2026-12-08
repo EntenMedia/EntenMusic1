@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -301,6 +302,7 @@ private fun Page(slide: RecapSlide, recap: ListeningRecap, visible: Boolean) {
             RecapSlide.DAYS -> {
                 Huge(countUp(recap.activeDays, visible).toString())
                 Big(pluralStringResource(R.plurals.recap_days, recap.activeDays, recap.activeDays).substringAfter(' '))
+                if (recap.dailyMinutes.isNotEmpty()) DayBars(recap.dailyMinutes, visible)
                 recap.busiestDay?.let {
                     Chip(
                         stringResource(
@@ -360,6 +362,43 @@ private fun Ranking(entries: List<Ranked>, visible: Boolean) {
             }
         }
     }
+}
+
+/**
+ * The minutes of each day as bars that grow up from the bottom. A year has too many days for bars
+ * that can be seen, there a bar is a stretch of about a month.
+ */
+@Composable
+private fun DayBars(minutes: List<Int>, visible: Boolean) {
+    val bars = remember(minutes) { binned(minutes) }
+    val most = bars.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Row(
+        modifier = Modifier.fillMaxWidth().height(96.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (bars.size > 14) 2.dp else 4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        bars.forEachIndexed { index, value ->
+            val fraction by animateFloatAsState(
+                if (visible) value.toFloat() / most else 0f,
+                tween(700, delayMillis = 20 * index, easing = FastOutSlowInEasing),
+                label = "day",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(fraction.coerceAtLeast(0.03f))
+                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                    .background(Color.White.copy(alpha = if (value == most) 0.95f else 0.55f)),
+            )
+        }
+    }
+}
+
+/** The days as they are, or as 12 stretches when there are more than 31 of them. */
+internal fun binned(minutes: List<Int>): List<Int> {
+    if (minutes.size <= 31) return minutes
+    val size = (minutes.size + 11) / 12
+    return minutes.chunked(size).map { it.sum() }
 }
 
 @Composable
