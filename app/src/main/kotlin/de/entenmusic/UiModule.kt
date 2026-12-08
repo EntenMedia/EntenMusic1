@@ -46,6 +46,7 @@ import de.entenmusic.library.FavoritesViewModel
 import de.entenmusic.library.PlaylistFlags
 import de.entenmusic.library.YouTubePlaylistsViewModel
 import de.entenmusic.library.RemoteNavigator
+import de.entenmusic.library.AutoFollow
 import de.entenmusic.library.SongRadio
 import de.entenmusic.library.SongMenuViewModel
 import de.entenmusic.library.PlaylistsViewModel
@@ -140,6 +141,8 @@ val uiModule = module {
     single { de.entenmusic.home.CustomGenres(androidContext()) }
     single { de.entenmusic.home.GenreCheck(get()) }
     single { SongRadio(get(), get(), get()) }
+    // Created at the start, it has to watch the player from the first song on
+    single(createdAtStart = true) { AutoFollow(get(), get(), get()) }
     viewModel { (playlistId: Long) ->
         PlaylistDetailViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }

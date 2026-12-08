@@ -23,28 +23,34 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * The loudness of the sound that is just played: the audio processor writes the highest value it
- * saw, whoever asks takes it and starts again from zero. A value from 0 to 1.
+ * The loudness of the sound that is just played: the audio processor hands in the energy of every
+ * block it saw, whoever asks takes the average since the last time and starts again from zero.
+ * The value is the effective level (RMS) from 0 to 1, which follows what the ear hears; the peak
+ * of a modern recording sits near the maximum all the time and says next to nothing.
  */
 object LevelTap {
-    private val bits = AtomicInteger(0)
+    private var sumSquares = 0.0
+    private var count = 0L
 
-    fun offer(level: Float) {
-        // Only ever raise it until somebody takes it, so a short peak isn't overwritten by a quiet block
-        while (true) {
-            val current = bits.get()
-            if (Float.fromBits(current) >= level) return
-            if (bits.compareAndSet(current, level.toBits())) return
-        }
+    /** Hands in [count] values whose squares add up to [sumSquares] (values from 0 to 1). */
+    @Synchronized
+    fun offer(sumSquares: Double, count: Long) {
+        this.sumSquares += sumSquares
+        this.count += count
     }
 
-    /** The highest level since the last call. */
-    fun take(): Float = Float.fromBits(bits.getAndSet(0))
+    /** The effective level of everything offered since the last call, 0 when nothing was. */
+    @Synchronized
+    fun take(): Float {
+        val level = if (count == 0L) 0f else kotlin.math.sqrt(sumSquares / count).toFloat()
+        sumSquares = 0.0
+        count = 0
+        return level
+    }
 }
 
 /**
@@ -65,14 +71,17 @@ class PeakProcessor : BaseAudioProcessor() {
         val size = inputBuffer.remaining()
         if (size == 0) return
         val look = inputBuffer.duplicate().order(ByteOrder.nativeOrder())
-        var peak = 0
+        var sum = 0.0
+        var seen = 0L
         var at = look.position()
         val end = look.limit() - 1
         while (at < end) {
-            peak = max(peak, abs(look.getShort(at).toInt()))
+            val value = look.getShort(at) / 32768.0
+            sum += value * value
+            seen++
             at += 6
         }
-        LevelTap.offer(peak / 32768f)
+        LevelTap.offer(sum, seen)
         val out = replaceOutputBuffer(size)
         out.put(inputBuffer)
         out.flip()

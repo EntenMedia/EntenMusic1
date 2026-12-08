@@ -51,12 +51,12 @@ class WaveformTest {
     }
 
     @Test
-    fun `the tap gives the highest level once and starts again`() {
+    fun `the tap gives the effective level once and starts again`() {
         LevelTap.take()
-        LevelTap.offer(0.3f)
-        LevelTap.offer(0.7f)
-        LevelTap.offer(0.1f)
-        assertEquals(0.7f, LevelTap.take(), 0f)
+        // Two values of 0.6 and two of 0.8: the effective level is sqrt((2 * 0.36 + 2 * 0.64) / 4)
+        LevelTap.offer(0.72, 2)
+        LevelTap.offer(1.28, 2)
+        assertEquals(kotlin.math.sqrt(0.5).toFloat(), LevelTap.take(), 0.0001f)
         assertEquals(0f, LevelTap.take(), 0f)
     }
 

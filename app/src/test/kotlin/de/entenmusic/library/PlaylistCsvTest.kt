@@ -19,8 +19,8 @@ package de.entenmusic.library
 
 import me.knighthat.kreate3.database.model.Song
 import me.knighthat.kreate3.model.Origin
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import org.junit.Test
+import org.junit.Assert.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 class PlaylistCsvTest {

@@ -238,6 +238,22 @@ class HomeViewModel(
         _state.value = _state.value.copy(notice = null)
     }
 
+    /**
+     * Plays [action] at once and puts the [following] songs of its row in the queue, so the player
+     * has a next song and the user can go on swiping.
+     */
+    fun playSong(action: HomeAction.Song, following: List<HomeAction.Song>, player: de.entenmusic.playback.PlayerConnection) {
+        play(action) { songs ->
+            player.play(songs, 0)
+            viewModelScope.launch {
+                following.take(FOLLOWING_MAX).forEach { next ->
+                    runCatching { store.store(next.remote) }
+                        .onSuccess { player.addToQueue(next.remote.toPlayable()) }
+                }
+            }
+        }
+    }
+
     /** Looks up the songs of the card and gives them to [onReady] to play. */
     fun play(action: HomeAction, onReady: (List<PlayableSong>) -> Unit) {
         viewModelScope.launch {
@@ -328,6 +344,7 @@ class HomeViewModel(
 
     private companion object {
         const val MAX_CARDS = 12
+        const val FOLLOWING_MAX = 20
         const val CHART_SIZE = 20
         const val MAX_ROWS = 8
 

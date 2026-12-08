@@ -79,9 +79,14 @@ fun HomeFeed(
     val enteState by ente.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // A song plays at once, a playlist or album opens its list first
-    val onCard: (HomeCard) -> Unit = { card ->
+    // [row] are the cards of the row the card is in: after a song the songs that follow it in the row go into the queue
+    val onCard: (HomeCard, List<HomeCard>) -> Unit = { card, row ->
         when (val action = card.action) {
-            is HomeAction.Song -> viewModel.play(action) { player.play(it, 0) }
+            is HomeAction.Song -> viewModel.playSong(
+                action,
+                row.dropWhile { it.key != card.key }.drop(1).mapNotNull { (it.action as? HomeAction.Song) },
+                player,
+            )
             is HomeAction.Album -> onOpenRemote(true, action.id, card.title, card.image?.toString())
             is HomeAction.Playlist -> onOpenRemote(false, action.remoteId, card.title, card.image?.toString())
         }
@@ -156,7 +161,7 @@ fun HomeFeed(
                                     track.artists.joinToString(", ").ifBlank { null },
                                     "https://i.ytimg.com/vi/${track.id}/hqdefault.jpg",
                                 ) {
-                                    scope.launch { ente.playable(track)?.let { player.play(listOf(it), 0) } }
+                                    ente.playFrom(mix.tracks, mix.tracks.indexOf(track), player)
                                 }
                             }
                         }
@@ -184,7 +189,7 @@ fun HomeFeed(
                                 else -> RowOfCards(genre.label) {
                                     items(row.cards, key = { it.key }) { card ->
                                         Card(card.title, card.subtitle, card.image?.toString()) {
-                                            onCard(card)
+                                            onCard(card, row.cards)
                                         }
                                     }
                                 }
@@ -261,13 +266,13 @@ fun HomeFeed(
 /** A row of YouTube Music or of the season as one item of the home screen. */
 private fun androidx.compose.foundation.lazy.LazyListScope.rowItem(
     row: HomeRow,
-    onCard: (HomeCard) -> Unit,
+    onCard: (HomeCard, List<HomeCard>) -> Unit,
 ) {
     item(key = "row:" + row.title) {
         RowOfCards(row.title) {
             items(row.cards, key = { it.key }) { card ->
                 Card(card.title, card.subtitle, card.image?.toString()) {
-                    onCard(card)
+                    onCard(card, row.cards)
                 }
             }
         }

@@ -181,9 +181,13 @@ fun PlayButton(
     }
 }
 
-/** From 0.08 to 1: how high a bar of [level] is, scaled to the loudest place heard so far; a place not heard is a stub. */
+/**
+ * From 0.08 to 1: how high a bar of [level] is, in proportion to the loudest place heard so far.
+ * The levels are effective values, so a quiet passage is clearly lower than a loud one; a place not
+ * heard is a stub.
+ */
 internal fun heightOf(level: Float, peak: Float): Float =
-    if (level < 0f) 0.06f else kotlin.math.sqrt(level / kotlin.math.max(peak, 0.25f)).coerceIn(0.08f, 1f)
+    if (level < 0f) 0.06f else (level / kotlin.math.max(peak, 0.02f)).coerceIn(0f, 1f).let { kotlin.math.sqrt(it) * 0.35f + it * 0.65f }.coerceIn(0.08f, 1f)
 
 /**
  * The progress of the song in one of four looks: a line with a knob, bars like the display of a
