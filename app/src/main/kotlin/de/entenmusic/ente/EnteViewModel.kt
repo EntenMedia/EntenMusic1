@@ -314,7 +314,9 @@ class EnteViewModel(
         viewModelScope.launch {
             val song = playable(first) ?: return@launch
             player.play(listOf(song), 0)
-            tracks.drop(index + 1).forEach { track -> playable(track)?.let(player::addToQueue) }
+            var queued = 0 // DEBUGLOG-TEMP
+            tracks.drop(index + 1).forEach { track -> playable(track)?.let { player.addToQueue(it); queued++ } }
+            de.entenmusic.debuglog.DebugLog.i("Ente", "playFrom: ${tracks.size - index - 1} follow-ups, $queued queued") // DEBUGLOG-TEMP
         }
     }
 
