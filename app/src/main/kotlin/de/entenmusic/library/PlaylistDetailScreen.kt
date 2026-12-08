@@ -126,8 +126,8 @@ fun PlaylistDetailScreen(
     // Songs marked to be skipped are left out when the playlist plays, a tap on one still plays it
     val skippedAll by flags.skipped.collectAsStateWithLifecycle()
     val skipped = skippedAll[playlistId].orEmpty()
-    // Saves the playlist as a CSV file where the user picks it
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Saves the playlist as a CSV file where the user picks it
     val csvDone = stringResource(R.string.playlist_export_done)
     val csvFailed = stringResource(R.string.playlist_export_failed)
     val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -150,7 +150,6 @@ fun PlaylistDetailScreen(
     }
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
     // The picked picture waits here until the user saves it
     var pendingCover by remember { mutableStateOf<android.net.Uri?>(null) }
     var coverFailed by remember { mutableStateOf(false) }
