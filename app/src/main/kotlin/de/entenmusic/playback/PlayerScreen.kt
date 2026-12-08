@@ -158,6 +158,16 @@ fun PlayerScreen(onBack: () -> Unit) {
     val downloadState by downloads.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val songStore = koinInject<de.entenmusic.library.SongStore>()
+    // The history links to stored songs: the songs of the list are stored first, then they play
+    val playSimilar: (List<Track>, Int) -> Unit = { songs, start ->
+        scope.launch {
+            songs.forEach { track ->
+                candidates.remoteSong(track.id)?.let { runCatching { songStore.store(it) } }
+            }
+            player.play(songs.map(Track::toPlayable), start)
+        }
+    }
 
     val id = state.mediaId
     val radio = RadioIds.isRadio(id)
@@ -652,7 +662,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            player.play(shown.songs.map(Track::toPlayable), index)
+                                            playSimilar(shown.songs, index)
                                             similar = null
                                         }
                                         .padding(vertical = 8.dp),
@@ -672,7 +682,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             confirmButton = {
                 if (shown is SimilarState.Found && shown.songs.isNotEmpty()) {
                     TextButton(onClick = {
-                        player.play(shown.songs.map(Track::toPlayable), 0)
+                        playSimilar(shown.songs, 0)
                         similar = null
                     }) { Text(stringResource(R.string.player_similar_play_all)) }
                 }
