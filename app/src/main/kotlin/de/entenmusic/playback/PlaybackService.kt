@@ -84,6 +84,7 @@ import de.entenmusic.audio.AudioSettings
 import de.entenmusic.smarthome.SmartHomeWebhook
 import de.entenmusic.audio.LoudnessLeveler
 import de.entenmusic.audio.ReplayGain
+import de.entenmusic.audio.SoftwareEqualizer
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
@@ -127,6 +128,8 @@ class PlaybackService : MediaLibraryService() {
 
     private val youTube: YouTubeProvider by inject()
     private val downloads: DownloadCache by inject()
+    // Takes over where the system equalizer refuses to start
+    private val softEqualizer = SoftwareEqualizer()
     private val analyzer by lazy { WaveformAnalyzer(downloads.cache, cacheDir) }
     private val recorder: PlayRecorder by inject()
     private val audioSettings: AudioSettings by inject()
@@ -401,7 +404,7 @@ class PlaybackService : MediaLibraryService() {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink? = DefaultAudioSink.Builder(context)
-                .setAudioProcessors(arrayOf(PeakProcessor()))
+                .setAudioProcessors(arrayOf(softEqualizer, PeakProcessor()))
                 .build()
         }
         return ExoPlayer.Builder(this, renderers)
@@ -524,10 +527,12 @@ class PlaybackService : MediaLibraryService() {
 
     /** Puts the sound settings and the loudness of the current song on the player. */
     private fun applySound() {
-        audioSettings.setEqualizerAvailable(effects.equalizerAvailable)
+        // The equalizer is always there: the system's, or when the device refuses it the one in the sound
+        audioSettings.setEqualizerAvailable(true)
         val player = session?.player ?: return
         val state = audioSettings.state.value
         effects.applyEqualizer(state.equalizerEnabled, state.preset)
+        softEqualizer.set(state.equalizerEnabled && !effects.equalizerAvailable, state.preset)
 
         val id = player.currentMediaItem?.mediaId
         val level = if (state.loudnessLeveling && id != null)
