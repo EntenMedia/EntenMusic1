@@ -37,7 +37,7 @@ class SoftwareEqualizerTest {
 
     private fun run(eq: SoftwareEqualizer, input: ShortArray): ShortArray {
         eq.configure(AudioProcessor.AudioFormat(RATE, 2, C.ENCODING_PCM_16BIT))
-        eq.flush()
+        eq.flush(AudioProcessor.StreamMetadata.DEFAULT)
         val buffer = ByteBuffer.allocate(input.size * 2).order(ByteOrder.nativeOrder())
         input.forEach { buffer.putShort(it) }
         buffer.flip()

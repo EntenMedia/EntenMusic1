@@ -94,7 +94,7 @@ class SoftwareEqualizer : BaseAudioProcessor() {
         out.flip()
     }
 
-    override fun onFlush() {
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         // A new place in the song: the memory of the filters would only click
         state.forEach { band -> band.forEach { it.fill(0.0) } }
     }
