@@ -39,6 +39,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -82,6 +83,7 @@ import de.entenmusic.audio.AudioEffectsController
 import de.entenmusic.audio.AudioSettings
 import de.entenmusic.smarthome.SmartHomeWebhook
 import de.entenmusic.audio.LoudnessLeveler
+import de.entenmusic.audio.ReplayGain
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
@@ -505,6 +507,17 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** The ReplayGain in the tags of the song that plays, `null` when it has none. */
+    private fun replayGainOf(player: Player): Double? {
+        for (group in player.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO) continue
+            for (index in 0 until group.length) {
+                ReplayGain.gainDb(group.getTrackFormat(index).metadata)?.let { return it }
+            }
+        }
+        return null
+    }
+
     /** Puts the sound settings and the loudness of the current song on the player. */
     private fun applySound() {
         audioSettings.setEqualizerAvailable(effects.equalizerAvailable)
@@ -514,7 +527,8 @@ class PlaybackService : MediaLibraryService() {
 
         val id = player.currentMediaItem?.mediaId
         val level = if (state.loudnessLeveling && id != null)
-            LoudnessLeveler.level(picker.loudnessOf(id))
+            // What YouTube says; for a file of the device its ReplayGain tags (the gain asked for is the loudness the other way round)
+            LoudnessLeveler.level(picker.loudnessOf(id) ?: replayGainOf(player)?.let { -it })
         else
             LoudnessLeveler.Level.NONE
         levelVolume = level.volume
@@ -574,6 +588,9 @@ class PlaybackService : MediaLibraryService() {
     private inner class SoundWatcher : Player.Listener {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = applySound()
+
+        // The tags of a file are known when its tracks are
+        override fun onTracksChanged(tracks: Tracks) = applySound()
 
         // The song's loudness is known once its stream has been asked for
         override fun onPlaybackStateChanged(playbackState: Int) {
