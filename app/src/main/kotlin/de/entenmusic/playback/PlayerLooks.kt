@@ -72,6 +72,8 @@ fun PlayerControl.icon(): ImageVector = when (this) {
     PlayerControl.SLEEP -> PlayerIcons.Alarm
     PlayerControl.SIMILAR -> PlayerIcons.Similar
     PlayerControl.MORE -> PlayerIcons.More
+    PlayerControl.ENDLESS -> PlayerIcons.Endless
+    PlayerControl.NORMALIZE -> PlayerIcons.Leveling
     PlayerControl.SHARE -> PlayerIcons.Share
     PlayerControl.EDIT_TITLE -> PlayerIcons.Edit
     PlayerControl.EDIT_ARTISTS -> PlayerIcons.Person
@@ -98,6 +100,8 @@ fun PlayerControl.label(): Int = when (this) {
     PlayerControl.SLEEP -> R.string.player_control_sleep
     PlayerControl.SIMILAR -> R.string.player_similar
     PlayerControl.MORE -> R.string.menu_more
+    PlayerControl.ENDLESS -> R.string.player_control_endless
+    PlayerControl.NORMALIZE -> R.string.sound_loudness
     PlayerControl.SHARE -> R.string.menu_share
     PlayerControl.EDIT_TITLE -> R.string.menu_update_title
     PlayerControl.EDIT_ARTISTS -> R.string.menu_update_artists
@@ -187,7 +191,9 @@ fun PlayButton(
  * heard is a stub.
  */
 internal fun heightOf(level: Float, peak: Float): Float =
-    if (level < 0f) 0.06f else (level / kotlin.math.max(peak, 0.02f)).coerceIn(0f, 1f).let { kotlin.math.sqrt(it) * 0.35f + it * 0.65f }.coerceIn(0.08f, 1f)
+    if (level < 0f) 0.06f
+    // Squared: half the level is a quarter of the height, so small differences in loudness are plain to see
+    else (level / kotlin.math.max(peak, 0.02f)).coerceIn(0f, 1f).let { it * it }.coerceIn(0.08f, 1f)
 
 /**
  * The progress of the song in one of four looks: a line with a knob, bars like the display of a

@@ -250,6 +250,10 @@ private fun PlayerLookBlock() {
 
     SwitchRow(R.string.player_look_skip, look.skipButtons) { on -> settings.update { it.copy(skipButtons = on) } }
     SwitchRow(R.string.player_look_next, look.upNext) { on -> settings.update { it.copy(upNext = on) } }
+    val audioSettings = koinInject<de.entenmusic.audio.AudioSettings>()
+    val audio by audioSettings.state.collectAsStateWithLifecycle()
+    SwitchRow(R.string.sound_endless, audio.endlessMix) { on -> audioSettings.setEndlessMix(on) }
+    SwitchRow(R.string.sound_loudness, audio.loudnessLeveling) { on -> audioSettings.setLoudnessLeveling(on) }
     SwitchRow(R.string.player_look_blur, look.blurredBackground) { on -> settings.update { it.copy(blurredBackground = on) } }
     OutlinedButton(onClick = { settings.update { PlayerStyle() } }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.player_look_reset))

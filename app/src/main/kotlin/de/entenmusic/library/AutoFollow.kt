@@ -42,6 +42,7 @@ class AutoFollow(
     private val player: PlayerConnection,
     private val youTube: YouTubeProvider,
     private val store: SongStore,
+    private val audio: de.entenmusic.audio.AudioSettings,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -54,10 +55,11 @@ class AutoFollow(
                 .map { Triple(it.mediaId, it.hasNext, it.repeat) }
                 .distinctUntilChanged()
                 .collectLatest { (mediaId, hasNext, repeat) ->
-                    if (mediaId == null || hasNext || repeat != Repeat.OFF || !YOUTUBE_ID.matches(mediaId)) return@collectLatest
+                    if (mediaId == null || hasNext || repeat != Repeat.OFF || !audio.state.value.endlessMix || !YOUTUBE_ID.matches(mediaId)) return@collectLatest
                     delay(SETTLE_MS)
                     if (handled == mediaId) return@collectLatest
                     // Only if nothing was queued meanwhile
+                    if (!audio.state.value.endlessMix) return@collectLatest
                     val now = player.state.value
                     if (now.mediaId != mediaId || now.hasNext) return@collectLatest
                     handled = mediaId

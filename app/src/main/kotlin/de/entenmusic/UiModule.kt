@@ -142,7 +142,7 @@ val uiModule = module {
     single { de.entenmusic.home.GenreCheck(get()) }
     single { SongRadio(get(), get(), get()) }
     // Created at the start, it has to watch the player from the first song on
-    single(createdAtStart = true) { AutoFollow(get(), get(), get()) }
+    single(createdAtStart = true) { AutoFollow(get(), get(), get(), get()) }
     viewModel { (playlistId: Long) ->
         PlaylistDetailViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }

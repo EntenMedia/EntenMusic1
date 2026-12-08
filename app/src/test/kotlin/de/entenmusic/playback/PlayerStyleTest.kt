@@ -43,8 +43,20 @@ class PlayerStyleTest {
     }
 
     @Test
+    fun `an old saved style gets the endless mix and leveling buttons once`() {
+        val old = PlayerStyle.decode("controls=SHUFFLE,MORE")
+        assertEquals(
+            listOf(PlayerControl.SHUFFLE, PlayerControl.MORE, PlayerControl.ENDLESS, PlayerControl.NORMALIZE),
+            old.controls,
+        )
+        // Once written again they stay as the user left them, also when taken away
+        val taken = PlayerStyle(controls = listOf(PlayerControl.SHUFFLE))
+        assertEquals(listOf(PlayerControl.SHUFFLE), PlayerStyle.decode(taken.encode()).controls)
+    }
+
+    @Test
     fun `the order of the buttons is kept and doubles are dropped`() {
-        val read = PlayerStyle.decode("controls=SHARE,MORE,SHARE,SHUFFLE")
+        val read = PlayerStyle.decode("controls=SHARE,MORE,SHARE,SHUFFLE;ctl2=1")
         assertEquals(listOf(PlayerControl.SHARE, PlayerControl.MORE, PlayerControl.SHUFFLE), read.controls)
     }
 

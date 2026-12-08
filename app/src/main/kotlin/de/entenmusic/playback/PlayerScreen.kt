@@ -146,6 +146,8 @@ fun PlayerScreen(onBack: () -> Unit) {
     val settings = koinInject<PlayerSettings>()
     val look by koinInject<PlayerStyleSettings>().style.collectAsStateWithLifecycle()
     val candidates = koinInject<YouTubeCandidateSource>()
+    val audioSettings = koinInject<de.entenmusic.audio.AudioSettings>()
+    val audio by audioSettings.state.collectAsStateWithLifecycle()
     var openOnPlay by remember { mutableStateOf(settings.openOnPlay) }
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val favorites = koinViewModel<de.entenmusic.library.FavoritesViewModel>()
@@ -427,6 +429,20 @@ fun PlayerScreen(onBack: () -> Unit) {
                             )
 
                             PlayerControl.SLEEP -> SleepControl(state.sleepEndsAt, player::setSleepTimer)
+
+                            PlayerControl.ENDLESS -> PlayerIcon(
+                                PlayerIcons.Endless,
+                                stringResource(R.string.sound_endless),
+                                { audioSettings.setEndlessMix(!audio.endlessMix) },
+                                tint = if (audio.endlessMix) active else null,
+                            )
+
+                            PlayerControl.NORMALIZE -> PlayerIcon(
+                                PlayerIcons.Leveling,
+                                stringResource(R.string.sound_loudness),
+                                { audioSettings.setLoudnessLeveling(!audio.loudnessLeveling) },
+                                tint = if (audio.loudnessLeveling) active else null,
+                            )
 
                             PlayerControl.MORE -> if (id != null && !radio) {
                                 PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })

@@ -626,6 +626,10 @@ private fun SoundControl() {
                     Text(stringResource(R.string.sound_loudness), modifier = Modifier.weight(1f))
                     Switch(checked = state.loudnessLeveling, onCheckedChange = settings::setLoudnessLeveling)
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.sound_endless), modifier = Modifier.weight(1f))
+                    Switch(checked = state.endlessMix, onCheckedChange = settings::setEndlessMix)
+                }
                 Text(stringResource(R.string.sound_data_saver), style = MaterialTheme.typography.bodyMedium)
                 Row {
                     DataSaver.entries.forEach { mode ->
