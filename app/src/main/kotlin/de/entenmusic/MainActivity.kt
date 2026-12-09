@@ -92,7 +92,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 /** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES, YTPLAYLISTS }
+private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES, YTPLAYLISTS, HISTORY }
 
 class MainActivity : ComponentActivity() {
 
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen == Screen.YTPLAYLISTS) { screen = Screen.PLAYLISTS }
                 BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
                 BackHandler(
-                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.FAVORITES),
+                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.FAVORITES, Screen.HISTORY),
                 ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.REMOTE) { screen = remoteReturn }
@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
                         onOpenRadio = { screen = Screen.RADIO },
                         onOpenCharts = { screen = Screen.CHARTS },
                         onOpenFavorites = { screen = Screen.FAVORITES },
+                        onOpenHistory = { screen = Screen.HISTORY },
                         onOpenEnte = { screen = Screen.ENTE },
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenRemote = { album, id, title, image ->
@@ -292,6 +293,7 @@ class MainActivity : ComponentActivity() {
                     Screen.IMPORT -> ImportScreen(onBack = { screen = importReturn })
 
                     Screen.FAVORITES -> FavoritesScreen(onBack = { screen = Screen.HOME })
+                    Screen.HISTORY -> de.entenmusic.library.HistoryScreen(onBack = { screen = Screen.HOME })
 
                     Screen.REMOTE -> RemoteListScreen(
                         kind = RemoteKind.valueOf(remoteKind),

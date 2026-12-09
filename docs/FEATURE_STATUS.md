@@ -409,3 +409,10 @@ Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit 
 
 ## 9.12.2026 (mittags), Suche wieder mit Warteschlange
 - Suche: Antippen eines Treffers spielt ihn und stellt alle Treffer der Liste in die Warteschlange (auch die davor), damit man im Player die anderen Treffer anhören und vor- und zurückschalten kann, ohne zur Liste zurückzugehen. Nach dem letzten Treffer hängt der Endlos-Mix ähnliche Songs an (wenn er an ist). Das ersetzt die Änderung vom Vormittag (nur der getippte Song). Nicht am Gerät getestet.
+
+## 9.12.2026 (mittags), Rückblick und Hörverlauf
+- Rückblick (Wochen-/Monats-/Jahres-Slideshow): **Fehler behoben**, bei dem die Folie auf halbem Weg stehen blieb (die nächste Folie schob nur ins halbe Bild). Ursache: der automatische Weiterlauf wurde mitten im Wischen abgebrochen, weil sich die „aktuelle Seite“ schon zur Hälfte änderte; jetzt zählt die fertig eingerastete Seite und das Weiterschieben läuft zu Ende.
+- Im Hintergrund spielt der meistgehörte Song des Zeitraums (aus dem Hörverlauf). Pause in der Slideshow pausiert die Musik, Schließen stoppt sie. Ob andere Musik schon lief, wird nicht beachtet, sie wird ersetzt.
+- Abspeichern: Download-Symbol oben in der Slideshow speichert **jede Folie als PNG-Bild** in der Galerie (Pictures/EntenMusic). Dabei läuft die Slideshow durch (ca. 2 Sekunden pro Folie, damit die Animationen fertig sind). **Grenzen:** nur Bilder, kein Video und keine Musik darin; erst ab Android 10 (davor Meldung „nicht möglich“). Teilen in sozialen Netzwerken ist wie gewünscht noch nicht gebaut; die Bilder lassen sich aus der Galerie teilen.
+- Neuer Punkt **Hörverlauf** auf der Startseite: alles Gespielte, neueste zuerst, mit Tagesüberschriften (bis zu 1000 Einträge), je Eintrag Cover, Titel, Interpreten, Uhrzeit und Länge, Antippen oder Play-Symbol spielt den Song, Plus-Symbol legt ihn in eine Playlist.
+- Nichts davon am Gerät getestet.

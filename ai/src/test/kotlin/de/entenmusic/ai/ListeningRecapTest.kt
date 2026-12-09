@@ -65,6 +65,7 @@ class ListeningRecapTest {
         assertEquals(2, result.songs)
         assertEquals(2, result.artists)
         assertEquals(2, result.topSong?.plays)
+        assertEquals("a", result.topTrack?.id)
     }
 
     @Test

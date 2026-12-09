@@ -199,6 +199,10 @@ class PlayerConnection(private val context: Context) {
         }
     }
 
+    fun pausePlayback() = run { it.pause() }
+
+    fun resumePlayback() = run { it.play() }
+
     fun togglePlayback() = run { if (it.playWhenReady) it.pause() else it.play() }
 
     /** Off, whole playlist, the song once more, the song endlessly, see [Repeat]. */

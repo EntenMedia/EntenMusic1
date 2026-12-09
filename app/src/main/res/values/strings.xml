@@ -481,6 +481,17 @@
     <string name="home_best_of_note">Nach deinem Hörverhalten der letzten Wochen und Monate</string>
     <string name="home_best_of_play_all">Alle abspielen</string>
     <string name="home_best_of_count">%1$d Songs</string>
+    <string name="history_title">Hörverlauf</string>
+    <string name="history_loading">Lade den Hörverlauf …</string>
+    <string name="history_failed">Der Hörverlauf konnte nicht gelesen werden: %1$s</string>
+    <string name="history_empty">Noch nichts gehört: der Hörverlauf füllt sich, sobald Songs gespielt wurden.</string>
+    <string name="history_today">Heute</string>
+    <string name="history_yesterday">Gestern</string>
+    <string name="history_play">Abspielen</string>
+    <string name="history_add">Zu Playlist hinzufügen</string>
+    <string name="recap_save">Folien speichern</string>
+    <string name="recap_saved">%1$d Bilder gespeichert (Galerie, Ordner EntenMusic)</string>
+    <string name="recap_save_failed">Nur %1$d von %2$d Bildern gespeichert (erst ab Android 10 möglich)</string>
     <string name="home_genres">Genres und Stimmungen</string>
     <string name="home_genre_charts">Top-Songs: %1$s</string>
     <string name="home_genre_charts_feed_note">Die Hitliste dieses Genres aus Apples Chart-Feed (Deutschland), die Songs sind bei YouTube Music gesucht; was dort nicht eindeutig gefunden wird, fehlt.</string>

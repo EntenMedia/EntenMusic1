@@ -147,6 +147,7 @@ fun StatusScreen(
     onOpenRadio: () -> Unit,
     onOpenCharts: () -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenEnte: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPlayer: () -> Unit,
@@ -181,6 +182,7 @@ fun StatusScreen(
     val nav = listOf(
         NavItem(R.string.ente_title, PlayerIcons.Similar, onOpenEnte, true),
         NavItem(R.string.favorites_title, PlayerIcons.Heart, onOpenFavorites, false),
+        NavItem(R.string.history_title, PlayerIcons.History, onOpenHistory, false),
         NavItem(R.string.playlists_open, PlayerIcons.Queue, onOpenPlaylists, false),
         NavItem(R.string.radio_title, PlayerIcons.Radio, onOpenRadio, false),
         NavItem(R.string.charts_title, PlayerIcons.Charts, onOpenCharts, false),

@@ -43,6 +43,7 @@ import de.entenmusic.ui.ThemeSettings
 import de.entenmusic.update.UpdateRepository
 import de.entenmusic.update.UpdateViewModel
 import de.entenmusic.library.FavoritesViewModel
+import de.entenmusic.library.HistoryViewModel
 import de.entenmusic.library.PlaylistFlags
 import de.entenmusic.library.YouTubePlaylistsViewModel
 import de.entenmusic.library.RemoteNavigator
@@ -135,6 +136,7 @@ val uiModule = module {
     viewModelOf(::PlaylistsViewModel)
     viewModelOf(::RemoteListViewModel)
     viewModelOf(::FavoritesViewModel)
+    viewModelOf(::HistoryViewModel)
     viewModelOf(::SongMenuViewModel)
     single { RemoteNavigator() }
     single { PlaylistFlags(androidContext()) }

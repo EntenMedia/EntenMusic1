@@ -51,6 +51,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.toImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +123,7 @@ private val PALETTES = listOf(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
+fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit, onMusic: (Boolean) -> Unit = {}) {
     val slides = remember(recap) { slidesOf(recap) }
     val scope = rememberCoroutineScope()
 
@@ -138,13 +142,53 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
 
     val pager = rememberPagerState(pageCount = { slides.size })
     var running by remember { mutableStateOf(true) }
-    // The segment of the page on show fills in a few seconds, then the next page comes. The last one stays
+    var saving by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // The song of the recap plays behind it, and stops with the slideshow
+    LaunchedEffect(running, saving) { onMusic(running || saving) }
+    // One layer per page, to draw the pages into pictures
+    val layers = slides.indices.map { androidx.compose.ui.graphics.rememberGraphicsLayer() }
+    // The segment of the page on show fills in a few seconds, then the next page comes. The last one stays.
+    // The settled page is the key: the current page changes halfway through a swipe, which would
+    // cancel the scroll that is under way and leave two pages half on show
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(pager.currentPage) { progress.snapTo(0f) }
-    LaunchedEffect(pager.currentPage, running) {
-        if (running && pager.currentPage < slides.lastIndex) {
+    LaunchedEffect(pager.settledPage) { progress.snapTo(0f) }
+    LaunchedEffect(pager.settledPage, running, saving) {
+        if (running && !saving && pager.settledPage < slides.lastIndex) {
             progress.animateTo(1f, tween(((1f - progress.value) * PAGE_MS).toInt().coerceAtLeast(1), easing = LinearEasing))
-            pager.animateScrollToPage(pager.currentPage + 1)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                pager.animateScrollToPage(pager.settledPage + 1)
+            }
+        }
+    }
+
+    // Saves every page as a picture in Pictures/EntenMusic, each one after its animations have run
+    fun saveAll() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            val stamp = System.currentTimeMillis()
+            var saved = 0
+            try {
+                for (page in slides.indices) {
+                    pager.scrollToPage(page)
+                    kotlinx.coroutines.delay(SAVE_SETTLE_MS)
+                    val bitmap = layers[page].toImageBitmap().asAndroidBitmap()
+                    if (saveRecapPicture(context, bitmap, "EntenMusic-${recap.period.name.lowercase()}-$stamp-${page + 1}.png")) saved++
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Counted below
+            } finally {
+                saving = false
+            }
+            android.widget.Toast.makeText(
+                context,
+                if (saved == slides.size) context.getString(R.string.recap_saved, saved)
+                else context.getString(R.string.recap_save_failed, saved, slides.size),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
         }
     }
 
@@ -154,6 +198,11 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .drawWithContent {
+                        // Drawn into the layer of the page as well, to save it as a picture
+                        layers[page].record { this@drawWithContent.drawContent() }
+                        drawLayer(layers[page])
+                    }
                     .background(Brush.linearGradient(listOf(from, to)))
                     .bubbles(seed = page * 31 + recap.period.ordinal),
                 contentAlignment = Alignment.Center,
@@ -169,8 +218,8 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
                     LinearProgressIndicator(
                         progress = {
                             when {
-                                index < pager.currentPage -> 1f
-                                index == pager.currentPage -> if (pager.currentPage == slides.lastIndex) 1f else progress.value
+                                index < pager.settledPage -> 1f
+                                index == pager.settledPage -> if (pager.settledPage == slides.lastIndex) 1f else progress.value
                                 else -> 0f
                             }
                         },
@@ -187,6 +236,9 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
             ) {
+                IconButton(enabled = !saving, onClick = ::saveAll) {
+                    Icon(PlayerIcons.Download, stringResource(R.string.recap_save), tint = Color.White)
+                }
                 IconButton(onClick = onClose) {
                     Icon(PlayerIcons.Close, stringResource(R.string.recap_close), tint = Color.White)
                 }
@@ -198,8 +250,8 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    enabled = pager.currentPage > 0,
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                    enabled = pager.settledPage > 0 && !saving,
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.settledPage - 1) } },
                 ) { Icon(PlayerIcons.Previous, stringResource(R.string.recap_back), tint = Color.White) }
                 IconButton(onClick = { running = !running }) {
                     Icon(
@@ -209,8 +261,8 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit) {
                     )
                 }
                 IconButton(
-                    enabled = pager.currentPage < slides.lastIndex,
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    enabled = pager.settledPage < slides.lastIndex && !saving,
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.settledPage + 1) } },
                 ) { Icon(PlayerIcons.Next, stringResource(R.string.recap_next), tint = Color.White) }
             }
         }
@@ -436,3 +488,31 @@ private fun Chip(text: String) =
     )
 
 private const val PAGE_MS = 5_000L
+
+/** Time a page gets to run its animations before it is saved. */
+private const val SAVE_SETTLE_MS = 2200L
+
+/** Puts the picture into the gallery (Pictures/EntenMusic); `false` when that failed. */
+private fun saveRecapPicture(context: android.content.Context, bitmap: android.graphics.Bitmap, name: String): Boolean {
+    // The gallery folders by name need Android 10; before that the pictures are not saved
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+    val resolver = context.contentResolver
+    val values = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EntenMusic")
+        put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+    return try {
+        val written = resolver.openOutputStream(uri)?.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        if (written != true) throw java.io.IOException("not written")
+        values.clear()
+        values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        true
+    } catch (_: Exception) {
+        runCatching { resolver.delete(uri, null, null) }
+        false
+    }
+}

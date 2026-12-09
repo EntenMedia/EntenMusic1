@@ -48,6 +48,7 @@ data class BusiestDay(val date: LocalDate, val minutes: Int)
  * @property busiestDay the day with the most minutes, `null` when nothing was played
  * @property dailyMinutes the minutes played on each day of the span, the oldest day first and today
  * last, empty when nothing was played
+ * @property topTrack the song behind [topSong], to play it behind the slideshow, `null` when nothing was played
  */
 data class ListeningRecap(
     val period: AutoPeriod,
@@ -64,6 +65,7 @@ data class ListeningRecap(
     val activeDays: Int,
     val busiestDay: BusiestDay?,
     val dailyMinutes: List<Int> = emptyList(),
+    val topTrack: Track? = null,
 ) {
 
     val isEmpty: Boolean get() = plays == 0
@@ -124,6 +126,10 @@ data class ListeningRecap(
                 activeDays = perDay.size,
                 busiestDay = busiest,
                 dailyMinutes = daily,
+                topTrack = span.groupBy { it.track.key }.values
+                    .map { listens -> listens.first().track to listens.size }
+                    .sortedWith(compareByDescending<Pair<Track, Int>> { it.second }.thenBy { it.first.id })
+                    .firstOrNull()?.first,
             )
         }
 

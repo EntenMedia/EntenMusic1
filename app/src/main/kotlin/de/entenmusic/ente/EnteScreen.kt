@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import de.entenmusic.ai.EntePrompts
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,7 +76,22 @@ fun EnteScreen(onBack: () -> Unit, viewModel: EnteViewModel = koinViewModel()) {
     // The slideshow takes the whole screen, back closes it
     state.recap?.let { recap ->
         BackHandler(onBack = viewModel::closeRecap)
-        RecapScreen(recap, onClose = viewModel::closeRecap)
+        // The most played song of the span plays behind the slideshow and stops when it is closed
+        var musicStarted by remember(recap) { mutableStateOf(false) }
+        androidx.compose.runtime.DisposableEffect(recap) {
+            onDispose { if (musicStarted) player.pausePlayback() }
+        }
+        RecapScreen(recap, onClose = viewModel::closeRecap, onMusic = { on ->
+            val track = recap.topTrack
+            if (track != null) {
+                if (on) {
+                    if (!musicStarted) {
+                        musicStarted = true
+                        player.play(listOf(de.entenmusic.playback.PlayableSong(track.id, track.title, track.artists)), 0)
+                    } else player.resumePlayback()
+                } else if (musicStarted) player.pausePlayback()
+            }
+        })
         return
     }
 
