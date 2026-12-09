@@ -417,5 +417,5 @@ Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit 
 - Neuer Punkt **Hörverlauf** auf der Startseite: alles Gespielte, neueste zuerst, mit Tagesüberschriften (bis zu 1000 Einträge), je Eintrag Cover, Titel, Interpreten, Uhrzeit und Länge, Antippen oder Play-Symbol spielt den Song, Plus-Symbol legt ihn in eine Playlist.
 - Nichts davon am Gerät getestet.
 
-## 9.12.2026 (nachmittags), Charts mit Flaggen und Symbolen
-- Länder-Charts zeigen vor dem Namen die Länderflagge (Deutschland, Österreich, Schweiz, USA; auch bei den Alben-Charts), die Genre-Charts ein passendes Symbol (Pop 🎤, Rock 🎸, Hip-Hop 🎧, Dance 💃, Elektronik 🎹, Metal 🤘, Indie 🎶, R&B 💜, Country 🤠, Jazz 🎷, Klassik 🎻, Reggae 🌴), jeweils vor dem Text. Es sind Emojis, also vom System gezeichnet; wie sie genau aussehen, hängt vom Gerät ab. Nicht am Gerät gesehen.
+## 9.12.2026 (nachmittags), Charts als Kacheln mit Farbbalken, Flaggen und Icons
+- Die Chart-Auswahl besteht aus Kacheln im Stil der Genres der Startseite: Farbbalken links, davor das Bild, dann der Name. Länder: selbst gezeichnete Flagge (Deutschland, Österreich, Schweiz; USA mit Streifen und blauem Feld, ohne Sterne), Balken in der Hauptfarbe der Flagge. Genres: einfarbiges Icon in der Farbe des Balkens (Pop Mikrofon, Rock Blitz, Hip-Hop Kopfhörer, Dance Stern, Elektronik Equalizer, Metal Flamme, Indie Schallplatte, R&B Herz, Country Berge, Jazz Note, Klassik Notenblatt, Reggae Palme). Keine Emojis mehr (die Emoji-Fassung vom selben Tag ist ersetzt). Vorher am Bild abgestimmt, am Gerät nicht gesehen.

@@ -51,34 +51,8 @@ enum class ChartList(
     COUNTRY("de", "Country", false, 50, 6),
     JAZZ("de", "Jazz", false, 50, 11),
     CLASSICAL("de", "Klassik", false, 50, 5),
-    REGGAE("de", "Reggae", false, 50, 24);
+    REGGAE("de", "Reggae", false, 50, 24),
 
-    /**
-     * The picture in front of the name: the flag of the country, for a genre a symbol that fits it
-     * (emojis, so the app needs no pictures for them).
-     */
-    val symbol: String
-        get() = when (this) {
-            POP -> "\uD83C\uDFA4"
-            ROCK -> "\uD83C\uDFB8"
-            HIPHOP -> "\uD83C\uDFA7"
-            DANCE -> "\uD83D\uDC83"
-            ELECTRONIC -> "\uD83C\uDFB9"
-            METAL -> "\uD83E\uDD18"
-            INDIE -> "\uD83C\uDFB6"
-            RNB -> "\uD83D\uDC9C"
-            COUNTRY -> "\uD83E\uDD20"
-            JAZZ -> "\uD83C\uDFB7"
-            CLASSICAL -> "\uD83C\uDFBB"
-            REGGAE -> "\uD83C\uDF34"
-            else -> flagOf(code)
-        }
-
-    companion object {
-        /** The flag emoji of a two-letter country code: two regional indicator letters. */
-        fun flagOf(code: String): String =
-            code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
-    }
 }
 
 /**

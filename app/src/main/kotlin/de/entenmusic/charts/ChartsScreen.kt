@@ -51,6 +51,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import de.entenmusic.playback.PlayerIcons
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
@@ -224,14 +235,7 @@ private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList
             val buttons: @Composable () -> Unit = {
                 lists.forEach { list ->
                     val modifier = if (vertical) Modifier.fillMaxWidth() else Modifier
-                    // The flag or symbol first, then the name
-                    val content: @Composable () -> Unit = {
-                        Text(list.symbol, fontSize = 22.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(list.label)
-                    }
-                    if (list == current) Button(onClick = {}, modifier = modifier, content = { content() })
-                    else OutlinedButton(onClick = { onPick(list) }, modifier = modifier, content = { content() })
+                    ChartTile(list, list == current, { onPick(list) }, modifier)
                 }
             }
             if (vertical) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }
@@ -240,6 +244,101 @@ private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) { buttons() }
         }
+    }
+}
+
+/** The flag of a country chart, drawn here, or the icon of a genre chart, in the colour of the text. */
+@Composable
+private fun ChartTile(list: ChartList, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val color = Color(list.barColor())
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The bar at the side, then the flag or icon, then the name
+        Box(Modifier.fillMaxHeight().width(6.dp).background(color))
+        Spacer(Modifier.width(12.dp))
+        ChartMark(list, color)
+        Spacer(Modifier.width(10.dp))
+        Text(list.label, modifier = Modifier.padding(end = 16.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** The colour of the bar: the main colour of the flag, for a genre its own. */
+private fun ChartList.barColor(): Long = when (this) {
+    ChartList.DE, ChartList.ALBUMS_DE -> 0xFFFFCE00
+    ChartList.AT -> 0xFFED2939
+    ChartList.CH -> 0xFFDA291C
+    ChartList.US -> 0xFF3C3B6E
+    ChartList.POP -> 0xFFE91E63
+    ChartList.ROCK -> 0xFFD32F2F
+    ChartList.HIPHOP -> 0xFFFF9800
+    ChartList.DANCE -> 0xFFAB47BC
+    ChartList.ELECTRONIC -> 0xFF00ACC1
+    ChartList.METAL -> 0xFF546E7A
+    ChartList.INDIE -> 0xFF26A69A
+    ChartList.RNB -> 0xFF7E57C2
+    ChartList.COUNTRY -> 0xFF8D6E63
+    ChartList.JAZZ -> 0xFF3F51B5
+    ChartList.CLASSICAL -> 0xFFB8860B
+    ChartList.REGGAE -> 0xFF43A047
+}
+
+@Composable
+private fun ChartMark(list: ChartList, tint: Color) {
+    val icon = when (list) {
+        ChartList.POP -> PlayerIcons.Mic
+        ChartList.ROCK -> PlayerIcons.Bolt
+        ChartList.HIPHOP -> PlayerIcons.Headphones
+        ChartList.DANCE -> PlayerIcons.Star
+        ChartList.ELECTRONIC -> PlayerIcons.Leveling
+        ChartList.METAL -> PlayerIcons.Flame
+        ChartList.INDIE -> PlayerIcons.Album
+        ChartList.RNB -> PlayerIcons.Heart
+        ChartList.COUNTRY -> PlayerIcons.Terrain
+        ChartList.JAZZ -> PlayerIcons.MusicNote
+        ChartList.CLASSICAL -> PlayerIcons.LibraryMusic
+        ChartList.REGGAE -> PlayerIcons.Palm
+        else -> null
+    }
+    if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = tint)
+    else Canvas(Modifier.size(width = 28.dp, height = 20.dp).clip(RoundedCornerShape(3.dp))) { drawFlag(list.code) }
+}
+
+/** A flag as simple shapes: stripes, the Swiss cross, the American stripes with their blue field. */
+private fun DrawScope.drawFlag(code: String) {
+    fun stripes(vararg colors: Long, horizontal: Boolean = true) = colors.forEachIndexed { i, c ->
+        val n = colors.size
+        if (horizontal) drawRect(Color(c), Offset(0f, size.height * i / n), Size(size.width, size.height / n + 1f))
+        else drawRect(Color(c), Offset(size.width * i / n, 0f), Size(size.width / n + 1f, size.height))
+    }
+    when (code) {
+        "de" -> stripes(0xFF000000, 0xFFDD0000, 0xFFFFCE00)
+        "at" -> stripes(0xFFED2939, 0xFFFFFFFF, 0xFFED2939)
+        "ch" -> {
+            drawRect(Color(0xFFDA291C))
+            val arm = size.height * 0.62f
+            val thick = size.height * 0.2f
+            drawRect(Color.White, Offset((size.width - arm) / 2, (size.height - thick) / 2), Size(arm, thick))
+            drawRect(Color.White, Offset((size.width - thick) / 2, (size.height - arm) / 2), Size(thick, arm))
+        }
+        "us" -> {
+            repeat(13) { i ->
+                drawRect(
+                    if (i % 2 == 0) Color(0xFFB22234) else Color.White,
+                    Offset(0f, size.height * i / 13), Size(size.width, size.height / 13 + 1f),
+                )
+            }
+            drawRect(Color(0xFF3C3B6E), Offset.Zero, Size(size.width * 0.42f, size.height * 7 / 13))
+        }
+        else -> drawRect(Color.Gray)
     }
 }
 
