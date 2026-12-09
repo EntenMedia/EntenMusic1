@@ -403,3 +403,6 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 
 ## 9.12.2026, Genre-Kacheln
 - Genres, eigene Genres und Stimmungen laufen jetzt in einer Liste mit vier Zeilen: jede Spalte wird ganz gefüllt, bevor die nächste beginnt; nur die allerletzte Spalte kann Lücken haben (wenn die Anzahl nicht durch 4 teilbar ist). Vorher waren Genres (oben) und Stimmungen (unten) getrennt, deshalb hatten die hinteren Spalten nur eine Hälfte. Genres und Stimmungen können dadurch in einer Spalte aneinanderstoßen. Nicht am Gerät gesehen.
+
+## 9.12.2026, am Gerät getestet (Redmi Pad Pro)
+Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit Folgesongs und Menü, Genre-Charts, Equalizer-Symbol im Player (Equalizer wirkt), Favoriten aus der Suche, Genre-Kacheln. Die Einträge oben, die „nicht am Gerät getestet“ sagen, gelten für diese Punkte damit als bestätigt.
