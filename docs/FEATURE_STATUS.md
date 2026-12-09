@@ -384,7 +384,7 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Neues Player-Symbol „Equalizer“ (`PlayerControl.EQUALIZER`, Regler-Symbol): öffnet einen Dialog mit Schalter und Presets (`EqualizerDialog`); das Symbol ist hervorgehoben, wenn der Equalizer an ist. Wie Endlos-Mix und Lautstärke in den Einstellungen (Player-Gestaltung) ein- und ausblendbar und verschiebbar. Bestehende Einstellungen bekommen es einmal automatisch dazu (`ctl3`). Der Equalizer selbst ist auf dem Redmi Pad Pro der Software-Equalizer (siehe oben), am Gerät nicht gehört. Nicht am Gerät getestet.
 
 ## 9.12.2026 (vormittags)
-- Suche: Antippen eines Treffers spielt nur diesen Song; danach hängt der Endlos-Mix (`AutoFollow`) ähnliche Songs aus YouTubes Radio an (nur wenn „Endlos-Mix“ an ist, sonst endet die Wiedergabe nach dem Song). Vorher kamen alle Treffer als Warteschlange, einzelne Songs waren so nicht zu bekommen.
+- (Überholt, siehe 9.12. mittags) Suche: Antippen eines Treffers spielte nur diesen Song; danach hängt der Endlos-Mix (`AutoFollow`) ähnliche Songs aus YouTubes Radio an (nur wenn „Endlos-Mix“ an ist, sonst endet die Wiedergabe nach dem Song). Vorher kamen alle Treffer als Warteschlange, einzelne Songs waren so nicht zu bekommen.
 - Favoriten: `toggle` prüft nach dem Markieren, ob die Markierung wirklich gespeichert ist, und speichert sonst den Song nach und wiederholt; konnte der Song nicht geladen werden, erscheint ein Fehler statt stillem Scheitern. Nicht am Gerät getestet; falls es in der Suche weiter nicht geht, bitte das Debug-Log schicken.
 
 ## 9.12.2026, Genre-Charts
@@ -406,3 +406,6 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 
 ## 9.12.2026, am Gerät getestet (Redmi Pad Pro)
 Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit Folgesongs und Menü, Genre-Charts, Equalizer-Symbol im Player (Equalizer wirkt), Favoriten aus der Suche, Genre-Kacheln. Die Einträge oben, die „nicht am Gerät getestet“ sagen, gelten für diese Punkte damit als bestätigt.
+
+## 9.12.2026 (mittags), Suche wieder mit Warteschlange
+- Suche: Antippen eines Treffers spielt ihn und stellt alle Treffer der Liste in die Warteschlange (auch die davor), damit man im Player die anderen Treffer anhören und vor- und zurückschalten kann, ohne zur Liste zurückzugehen. Nach dem letzten Treffer hängt der Endlos-Mix ähnliche Songs an (wenn er an ist). Das ersetzt die Änderung vom Vormittag (nur der getippte Song). Nicht am Gerät getestet.

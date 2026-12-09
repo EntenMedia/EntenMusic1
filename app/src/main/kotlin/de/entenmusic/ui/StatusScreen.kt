@@ -247,11 +247,14 @@ fun StatusScreen(
                                             menuSong = MenuSong(song.id, song.title, song.artists, hit.cover.toUri())
                                         },
                                     ) {
-                                        // Only the song that was tapped plays; the endless mix
-                                        // adds songs like it. The history links to stored songs,
-                                        // so it is stored before it plays
-                                        scope.launch { runCatching { songStore.store(hit.remote) } }
-                                        player.play(listOf(hit.playable), 0)
+                                        // All results go into the queue, so the next ones can be
+                                        // heard without going back to the list; the endless mix adds
+                                        // songs like them after the last. The history links to stored
+                                        // songs, so they are stored before they play
+                                        scope.launch {
+                                            state.songs.forEach { runCatching { songStore.store(it.remote) } }
+                                        }
+                                        player.play(state.songs.map { it.playable }, index)
                                     }
                                     .padding(vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
