@@ -669,22 +669,43 @@ fun PlayerScreen(onBack: () -> Unit) {
                         if (shown.songs.isEmpty()) Text(stringResource(R.string.player_similar_none))
                         else LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                             itemsIndexed(shown.songs, key = { _, track -> track.id }) { index, track ->
-                                Column(
+                                val remote = candidates.remoteSong(track.id)
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
                                             playSimilar(shown.songs, index)
                                             similar = null
                                         }
-                                        .padding(vertical = 8.dp),
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(track.title, maxLines = 1, style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        track.artists.joinToString(),
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    AsyncImage(
+                                        model = remote?.song?.thumbnail ?: remote?.album?.thumbnail,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .padding(end = 12.dp)
+                                            .size(48.dp)
+                                            .clip(RoundedCornerShape(6.dp)),
                                     )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(track.title, maxLines = 1, style = MaterialTheme.typography.bodyLarge)
+                                        Text(
+                                            track.artists.joinToString(),
+                                            maxLines = 1,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    track.durationSeconds?.takeIf { it > 0 }?.let {
+                                        Text(
+                                            "%d:%02d".format(it / 60, it % 60),
+                                            modifier = Modifier.padding(start = 8.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }

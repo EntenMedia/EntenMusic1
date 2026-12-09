@@ -391,3 +391,8 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Die Länderliste bleibt wie sie war (Deutschland, Österreich, Schweiz, USA; Alben Deutschland). Neu: eine Ebene „Genre-Charts Deutschland“ mit Pop, Rock, Hip-Hop/Rap, Dance, Elektronik, Metal, Indie, R&B/Soul, Country, Jazz, Klassik und Reggae (je 50 Songs). Gespielt wird wie bei den anderen Charts (Song wird bei YouTube Music gesucht).
 - Quelle: Apples älterer Genre-Feed (`itunes.apple.com/de/rss/topsongs/genre=…`), derselbe wie auf der Startseite. **Grenze:** Ob dieser Feed noch antwortet und aktuell ist, konnte ich von hier nicht prüfen (Abruf wird blockiert). Antwortet er nicht oder ist er älter als 14 Tage, zeigt die Seite eine Fehlermeldung statt einer falschen Liste.
 - **Nicht verfügbar:** Offizielle Deutsche Charts (GfK), Spotify- oder Billboard-Charts, Schlager als eigenes Genre (keine freie Schnittstelle bzw. keine gesicherte Genre-Nummer).
+
+## 9.12.2026, Charts: Folgesongs und Menü; „Ähnliche Songs“ mit Cover
+- Charts: Antippen eines Songs spielt ihn und stellt die folgenden Chart-Plätze (bis zu 20) nach und nach in die Warteschlange (jeweils bei YouTube Music gesucht), der Player läuft also die Liste weiter. Die Suche läuft im Hintergrund; wechselst du zu einem anderen Song, hört sie auf. Songs, die YouTube Music nicht findet, werden übersprungen. Langes Drücken auf einen Titel öffnet das Song-Menü (zu eigener Playlist hinzufügen, Künstler, Radio …); der Song wird dafür zuerst gesucht und gespeichert. Alben-Charts: unverändert (Antippen spielt das Album, kein Menü).
+- Player, „Ähnliche Songs“: jede Zeile zeigt jetzt Cover und Dauer. Das Cover kommt aus dem Zwischenspeicher der Vorschläge; fehlt es dort, bleibt der Platz leer.
+- Nicht am Gerät getestet.

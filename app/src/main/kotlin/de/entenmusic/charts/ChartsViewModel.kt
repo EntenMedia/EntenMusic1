@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import de.entenmusic.ai.WantedTrack
 import de.entenmusic.importing.TrackResolver
 import de.entenmusic.playback.PlayableSong
+import de.entenmusic.playback.PlayerConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +105,63 @@ class ChartsViewModel(
                 val song = resolver.resolve(entry.wanted())
                 if (song == null) _state.value = _state.value.copy(notice = Notice.NotFound(entry))
                 else onFound(song.toPlayable())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    private var followJob: Job? = null
+
+    /**
+     * Plays the song at [index] of the chart and then queues the songs after it (up to
+     * [FOLLOWING_MAX], looked up one by one), so the player goes on down the chart.
+     */
+    fun playFrom(index: Int, player: PlayerConnection) {
+        val entries = _state.value.entries
+        val entry = entries.getOrNull(index) ?: return
+        followJob?.cancel()
+        followJob = viewModelScope.launch {
+            try {
+                val first = resolver.resolve(entry.wanted())
+                if (first == null) {
+                    _state.value = _state.value.copy(notice = Notice.NotFound(entry))
+                    return@launch
+                }
+                runCatching { store.store(first) }
+                player.play(listOf(first.toPlayable()), 0)
+                val added = mutableSetOf(first.song.id)
+                for (next in entries.drop(index + 1).take(FOLLOWING_MAX)) {
+                    // Stop when the user went on to something else
+                    val now = player.state.value.mediaId
+                    if (now != null && now !in added) return@launch
+                    val song = runCatching { resolver.resolve(next.wanted()) }.getOrNull() ?: continue
+                    if (!added.add(song.song.id)) continue
+                    runCatching { store.store(song) }
+                    player.addToQueue(song.toPlayable())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(notice = Notice.Failed(e.message))
+            }
+        }
+    }
+
+    /** Looks the song of the entry up on YouTube Music and stores it, so the menu of a song can work with it. */
+    fun menuSong(entry: ChartEntry, onFound: (de.entenmusic.library.MenuSong) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val song = resolver.resolve(entry.wanted())
+                if (song == null) {
+                    _state.value = _state.value.copy(notice = Notice.NotFound(entry))
+                    return@launch
+                }
+                store.store(song)
+                val playable = song.toPlayable()
+                onFound(de.entenmusic.library.MenuSong(playable.id, playable.title, playable.artists, playable.artwork))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -212,9 +270,13 @@ class ChartsViewModel(
         id = song.id,
         title = song.name ?: song.id,
         artists = artists.mapNotNull { it.name },
+        artwork = song.thumbnail ?: album?.thumbnail,
     )
 
     internal companion object {
+        /** How many songs after the tapped one are queued. */
+        const val FOLLOWING_MAX = 20
+
         /** "A & B", "A, B" and "A feat. B" name several artists, a match needs one of them. */
         fun splitArtists(artist: String): List<String> =
             artist.split(Regex("""\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\bund\b)\s*""", RegexOption.IGNORE_CASE))

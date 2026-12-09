@@ -32,7 +32,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import de.entenmusic.library.MenuSong
+import de.entenmusic.library.SongMenuSheet
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -58,11 +64,13 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 /** The free charts of a country. A tap plays the song, if YouTube Music has it. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel()) {
     val player = koinInject<PlayerConnection>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val wide = rememberIsWide()
+    var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
     val header: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,13 +112,18 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
             )
 
             else -> LazyColumn(modifier = modifier.fillMaxWidth()) {
-                items(state.entries, key = { it.rank }) { entry ->
+                itemsIndexed(state.entries, key = { _, entry -> entry.rank }) { index, entry ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .combinedClickable(
+                                onLongClick = {
+                                    // The menu works on a song of YouTube Music, so it is looked up first
+                                    if (!state.list.albums) viewModel.menuSong(entry) { menuSong = it }
+                                },
+                            ) {
                                 if (state.list.albums) viewModel.playAlbum(entry) { player.play(it, 0) }
-                                else viewModel.play(entry) { player.play(listOf(it), 0) }
+                                else viewModel.playFrom(index, player)
                             }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -146,6 +159,8 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
             }
         }
     }
+
+    menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null }) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (wide) {
