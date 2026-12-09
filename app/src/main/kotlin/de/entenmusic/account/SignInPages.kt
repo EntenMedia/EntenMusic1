@@ -31,7 +31,7 @@ internal object SignInPages {
     )
 
     /** Google's own addresses in every country: google.com, google.de, google.co.uk ... */
-    private val GOOGLE = Regex("""(^|\.)google\.([a-z]{2,3}\.)?[a-z]{2,3}""")
+    private val GOOGLE = Regex("""(.+\.)?google\.([a-z]{2,3}\.)?[a-z]{2,3}""")
 
     /** `true` for https addresses of Google or YouTube and their subdomains. */
     fun allows(scheme: String?, host: String?): Boolean {
