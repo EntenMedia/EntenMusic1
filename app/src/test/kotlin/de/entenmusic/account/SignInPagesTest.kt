@@ -29,6 +29,9 @@ class SignInPagesTest {
         assertTrue(SignInPages.allows("https", "accounts.google.com"))
         assertTrue(SignInPages.allows("https", "music.youtube.com"))
         assertTrue(SignInPages.allows("https", "YouTube.com"))
+        assertTrue(SignInPages.allows("https", "accounts.google.de"))
+        assertTrue(SignInPages.allows("https", "www.google.co.uk"))
+        assertTrue(SignInPages.allows("https", "lh3.googleusercontent.com"))
     }
 
     @Test
@@ -36,6 +39,8 @@ class SignInPagesTest {
         assertFalse(SignInPages.allows("https", "example.com"))
         assertFalse(SignInPages.allows("https", "google.com.evil.example"))
         assertFalse(SignInPages.allows("https", "notgoogle.com"))
+        assertFalse(SignInPages.allows("https", "google.evil.example"))
+        assertFalse(SignInPages.allows("https", "evilgoogle.de"))
         assertFalse(SignInPages.allows("http", "accounts.google.com"))
         assertFalse(SignInPages.allows("intent", "accounts.google.com"))
         assertFalse(SignInPages.allows("https", null))

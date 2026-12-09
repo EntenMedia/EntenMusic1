@@ -432,3 +432,6 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 4. Abhängigkeiten (OkHttp, Ktor, Coil, Media3 u. a.) auf bekannte Schwachstellen prüfen (z. B. OSV/Dependabot) und regelmäßig aktualisieren.
 5. GitHub-Aktionen in der CI auf feste Prüfsummen statt Versionsnummern festlegen (Lieferkette).
 6. Sprachbefehl „Spiele … auf EntenMusic“: Eingabe ist unkritisch, aber jede App kann darüber Musik starten; beobachten, ggf. beschränken.
+
+## 9.12.2026 (nachts), Anmeldung wieder möglich
+- Nach der Beschränkung des Anmeldefensters lud die YouTube-Anmeldung nach Eingabe von E-Mail und Passwort endlos (Nutzer). Wahrscheinliche Ursache (nicht bestätigt): Googles Anmeldung wechselt zwischen mehreren Domains, und eine davon (z. B. eine Länder-Domain wie google.de) war nicht erlaubt. Erlaubt sind jetzt https-Seiten von google.<Land>, youtube.com, gstatic.com, googleusercontent.com, googleapis.com, ggpht.com und googlevideo.com. Abgelehnte Adressen schreibt das Debug-Log (nur Schema und Host) als `SignIn blocked …`, damit eine weitere Ursache sichtbar wird. Nicht am Gerät getestet.

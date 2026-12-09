@@ -176,7 +176,11 @@ internal fun YouTubeSignInContent(
                                 ): Boolean {
                                     // Only https pages of Google and YouTube open here, anything
                                     // else (an ad, a redirect elsewhere, another scheme) is not opened
-                                    if (!SignInPages.allows(request.url.scheme, request.url.host)) return true
+                                    if (!SignInPages.allows(request.url.scheme, request.url.host)) {
+                                        // Only scheme and host, never the rest of the address
+                                        DebugLog.i("SignIn", "blocked ${request.url.scheme}://${request.url.host}") // DEBUGLOG-TEMP
+                                        return true
+                                    }
                                     val path = request.url.path.orEmpty()
                                     return request.url.host == YOUTUBE_MUSIC.toUri().host &&
                                             (path.startsWith("/watch") || path.startsWith("/playlist"))

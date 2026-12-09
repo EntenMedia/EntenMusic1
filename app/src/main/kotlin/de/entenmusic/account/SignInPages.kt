@@ -19,18 +19,24 @@
 package de.entenmusic.account
 
 /**
- * Which addresses the sign-in window may open. It is a browser for signing in to Google and YouTube
+ * Which addresses the sign-in window may open (Google's sign in moves between several of its own
+ * domains, so the list is wide on purpose). It is a browser for signing in to Google and YouTube
  * only: every other address (a link of an ad, a redirect to somewhere else) is not opened in it,
  * and nothing but https is.
  */
 internal object SignInPages {
 
-    private val DOMAINS = listOf("google.com", "youtube.com", "gstatic.com")
+    private val DOMAINS = listOf(
+        "youtube.com", "gstatic.com", "googleusercontent.com", "googleapis.com", "ggpht.com", "googlevideo.com",
+    )
+
+    /** Google's own addresses in every country: google.com, google.de, google.co.uk ... */
+    private val GOOGLE = Regex("""(^|\.)google\.([a-z]{2,3}\.)?[a-z]{2,3}""")
 
     /** `true` for https addresses of Google or YouTube and their subdomains. */
     fun allows(scheme: String?, host: String?): Boolean {
         if (scheme != "https" || host == null) return false
         val clean = host.lowercase()
-        return DOMAINS.any { clean == it || clean.endsWith(".$it") }
+        return GOOGLE.matches(clean) || DOMAINS.any { clean == it || clean.endsWith(".$it") }
     }
 }
