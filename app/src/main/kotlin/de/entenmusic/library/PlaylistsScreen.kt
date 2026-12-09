@@ -26,7 +26,11 @@ import de.entenmusic.playback.PlayerIcons
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,6 +67,7 @@ import de.entenmusic.ui.rememberIsWide
 import org.koin.androidx.compose.koinViewModel
 
 /** The user's playlists: open, create, delete. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistsScreen(
     onBack: () -> Unit,
@@ -81,10 +86,18 @@ fun PlaylistsScreen(
     val favoriteIds by flags.favorites.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<UserPlaylist?>(null) }
     var onlyFavorites by remember { mutableStateOf(false) }
+    val categories by flags.categories.collectAsStateWithLifecycle()
+    // The category that is shown, `null` for all playlists
+    var category by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(categories) { if (category != null && category !in categories.names) category = null }
+    var addingCategory by remember { mutableStateOf(false) }
+    var editingCategory by remember { mutableStateOf<String?>(null) }
+    var sorting by remember { mutableStateOf<UserPlaylist?>(null) }
     // Pinned ones first, then the favorites, the rest in the order of the list
-    val shown = remember(playlists, favoriteIds, onlyFavorites) {
+    val shown = remember(playlists, favoriteIds, onlyFavorites, categories, category) {
         playlists
             .filter { !onlyFavorites || it.id in favoriteIds }
+            .filter { category == null || categories.categoryOf(it.id) == category }
             .sortedWith(compareByDescending<UserPlaylist> { it.isPinned }.thenByDescending { it.id in favoriteIds })
     }
     val wide = rememberIsWide()
@@ -149,12 +162,48 @@ fun PlaylistsScreen(
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
-            FilterChip(
-                selected = onlyFavorites,
-                onClick = { onlyFavorites = !onlyFavorites },
-                label = { Text(stringResource(R.string.playlists_only_favorites)) },
-                leadingIcon = { Icon(PlayerIcons.Heart, null, Modifier.size(18.dp)) },
-            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = !onlyFavorites && category == null,
+                    onClick = { onlyFavorites = false; category = null },
+                    label = { Text(stringResource(R.string.playlists_all)) },
+                )
+                FilterChip(
+                    selected = onlyFavorites,
+                    onClick = { onlyFavorites = !onlyFavorites },
+                    label = { Text(stringResource(R.string.playlists_only_favorites)) },
+                    leadingIcon = { Icon(PlayerIcons.Heart, null, Modifier.size(18.dp)) },
+                )
+                categories.names.forEach { name ->
+                    FilterChip(
+                        selected = category == name,
+                        onClick = { category = if (category == name) null else name },
+                        label = { Text(name) },
+                    )
+                }
+                AssistChip(
+                    onClick = { addingCategory = true },
+                    label = { Text(stringResource(R.string.playlists_category_new)) },
+                    leadingIcon = { Icon(PlayerIcons.PlaylistAdd, null, Modifier.size(18.dp)) },
+                )
+            }
+            category?.let { name ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { editingCategory = name }) {
+                        Text(stringResource(R.string.playlists_category_edit, name))
+                    }
+                }
+            }
+            if (categories.names.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.playlists_category_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (playlists.isEmpty()) {
                 Text(stringResource(R.string.playlists_empty))
             } else {
@@ -169,7 +218,7 @@ fun PlaylistsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .combinedClickable(onLongClick = { if (!selecting) sorting = playlist }) {
                                         if (selecting) {
                                             selected = if (playlist.id in selected) selected - playlist.id else selected + playlist.id
                                         } else onOpen(playlist.id)
@@ -190,6 +239,9 @@ fun PlaylistsScreen(
                                         .padding(horizontal = 12.dp),
                                 ) {
                                     Text(playlist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+                                    categories.categoryOf(playlist.id)?.let {
+                                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                    }
                                     stats[playlist.id]?.let {
                                         Text(
                                             stringResource(R.string.playlist_stats, it.count, formatTotal(it.duration)),
@@ -265,6 +317,83 @@ fun PlaylistsScreen(
         )
     }
 
+    if (addingCategory) CategoryNameDialog(
+        title = R.string.playlists_category_new,
+        initial = "",
+        onDismiss = { addingCategory = false },
+        onConfirm = { name ->
+            flags.editCategories { it.added(name) }
+            addingCategory = false
+        },
+    )
+
+    editingCategory?.let { name ->
+        var renamingCategory by remember(name) { mutableStateOf(false) }
+        if (renamingCategory) CategoryNameDialog(
+            title = R.string.playlist_rename,
+            initial = name,
+            onDismiss = { editingCategory = null },
+            onConfirm = { newName ->
+                flags.editCategories { it.renamed(name, newName) }
+                if (category == name) category = categories.names.firstOrNull { it.equals(newName.trim(), true) } ?: newName.trim()
+                editingCategory = null
+            },
+        ) else AlertDialog(
+            onDismissRequest = { editingCategory = null },
+            title = { Text(name) },
+            text = { Text(stringResource(R.string.playlists_category_delete_info)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    flags.editCategories { it.removed(name) }
+                    editingCategory = null
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { renamingCategory = true }) { Text(stringResource(R.string.playlist_rename)) }
+                    TextButton(onClick = { editingCategory = null }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            },
+        )
+    }
+
+    sorting?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { sorting = null },
+            title = { Text(stringResource(R.string.playlists_category_pick, playlist.name)) },
+            text = {
+                Column {
+                    if (categories.names.isEmpty()) Text(stringResource(R.string.playlists_category_none_yet))
+                    val current = categories.categoryOf(playlist.id)
+                    (listOf<String?>(null) + categories.names).forEach { name ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    flags.editCategories { it.assign(playlist.id, name) }
+                                    sorting = null
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = current == name, onClick = null)
+                            Text(
+                                name ?: stringResource(R.string.playlists_category_no),
+                                modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    sorting = null
+                    addingCategory = true
+                }) { Text(stringResource(R.string.playlists_category_new)) }
+            },
+            dismissButton = { TextButton(onClick = { sorting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
     if (creating) NamePlaylistDialog(
         onDismiss = { creating = false },
         onCreate = {
@@ -302,6 +431,28 @@ fun PlaylistsScreen(
             },
         )
     }
+}
+
+/** Asks for the name of a category of playlists. */
+@Composable
+private fun CategoryNameDialog(title: Int, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(PlaylistCategories.MAX_NAME) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.playlist_name)) },
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onConfirm(name) }) { Text(stringResource(R.string.action_ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** Asks for the name of a new playlist. */

@@ -40,6 +40,24 @@ class PlaylistFlags(context: Context) {
         _favorites.value = next
     }
 
+    private val _categories = MutableStateFlow(
+        PlaylistCategories.decode(store.getString(CATEGORIES, null), store.getStringSet(ASSIGNED, null)),
+    )
+    /** The user's own categories of the playlist overview. */
+    val categories: StateFlow<PlaylistCategories> = _categories.asStateFlow()
+
+    /** Changes the categories and keeps them. */
+    @Synchronized
+    fun editCategories(change: (PlaylistCategories) -> PlaylistCategories) {
+        val next = change(_categories.value)
+        val (names, assigned) = next.encode()
+        store.edit {
+            putString(CATEGORIES, names)
+            putStringSet(ASSIGNED, assigned)
+        }
+        _categories.value = next
+    }
+
     // Songs of a playlist that are left out when it plays: "<playlist id>:<song id>"
     private val _skipped = MutableStateFlow(readSkipped())
     val skipped: StateFlow<Map<Long, Set<String>>> = _skipped.asStateFlow()
@@ -65,6 +83,8 @@ class PlaylistFlags(context: Context) {
 
     private companion object {
         const val SKIPPED = "skipped"
+        const val CATEGORIES = "categories"
+        const val ASSIGNED = "categories_assigned"
         const val KEY = "favorites"
     }
 }

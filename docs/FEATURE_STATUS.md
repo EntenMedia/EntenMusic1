@@ -396,3 +396,7 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Charts: Antippen eines Songs spielt ihn und stellt die folgenden Chart-Plätze (bis zu 20) nach und nach in die Warteschlange (jeweils bei YouTube Music gesucht), der Player läuft also die Liste weiter. Die Suche läuft im Hintergrund; wechselst du zu einem anderen Song, hört sie auf. Songs, die YouTube Music nicht findet, werden übersprungen. Langes Drücken auf einen Titel öffnet das Song-Menü (zu eigener Playlist hinzufügen, Künstler, Radio …); der Song wird dafür zuerst gesucht und gespeichert. Alben-Charts: unverändert (Antippen spielt das Album, kein Menü).
 - Player, „Ähnliche Songs“: jede Zeile zeigt jetzt Cover und Dauer. Das Cover kommt aus dem Zwischenspeicher der Vorschläge; fehlt es dort, bleibt der Platz leer.
 - Nicht am Gerät getestet.
+
+## 9.12.2026, Playlist-Kategorien
+- Playlist-Übersicht: oben eine Chip-Leiste „Alle“ (Standard, zeigt alles), „Nur Favoriten“ und deine eigenen Kategorien; „Neue Kategorie“ legt eine an. Eine Playlist lange drücken öffnet die Auswahl, in welche Kategorie sie kommt (oder keine); die Kategorie steht dann unter dem Namen. Kategorie auswählen und „bearbeiten“ → umbenennen oder löschen (die Playlists bleiben, sie sind dann in keiner Kategorie). Eine Playlist ist in höchstens einer Kategorie.
+- Gespeichert wie die Favoriten-Markierung nur auf dem Gerät (`PlaylistFlags`), nicht im Konto/Backup. Logik getestet (`PlaylistCategoriesTest`), Oberfläche nicht am Gerät.

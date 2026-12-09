@@ -459,6 +459,14 @@
     <string name="menu_detail_id">ID: %1$s</string>
     <string name="menu_more">Mehr</string>
     <string name="playlists_only_favorites">Nur Favoriten</string>
+    <string name="playlists_all">Alle</string>
+    <string name="playlists_category_new">Neue Kategorie</string>
+    <string name="playlists_category_edit">Kategorie „%1$s“ bearbeiten</string>
+    <string name="playlists_category_hint">Playlist lange drücken, um sie in eine Kategorie zu legen.</string>
+    <string name="playlists_category_pick">„%1$s“ einsortieren</string>
+    <string name="playlists_category_no">Keine Kategorie</string>
+    <string name="playlists_category_none_yet">Noch keine Kategorie: lege unten eine neue an.</string>
+    <string name="playlists_category_delete_info">Löschen entfernt nur die Kategorie, die Playlists bleiben erhalten.</string>
     <string name="playlist_stats">%1$d Titel · %2$s</string>
     <string name="playlist_pin">Anpinnen</string>
     <string name="playlist_favorite">Als Favorit markieren</string>
