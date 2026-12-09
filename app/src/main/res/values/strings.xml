@@ -204,6 +204,7 @@
     </plurals>
     <string name="charts_layer_songs">Top 100 Songs nach Land</string>
     <string name="charts_layer_more">Weitere Charts</string>
+    <string name="charts_layer_genres">Genre-Charts Deutschland</string>
     <string name="ente_settings_moved">Die Einstellungen der KI-Ente (Ähnlichkeit, Online-KI) stehen unter Profil und Einstellungen.</string>
     <string name="charts_title">Charts</string>
     <string name="charts_source">Top 100 der meistgespielten Songs laut einem freien, öffentlichen Chart-Feed (nur die Liste, ohne Konto). Abgespielt wird von YouTube Music.</string>

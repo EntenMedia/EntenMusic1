@@ -47,6 +47,11 @@ class GenreChartFeed(private val http: OkHttpClient, private val now: () -> Inst
     /** The chart of [genre] (the label of the home screen) in Germany, `null` for any reason it can't be used. */
     suspend fun top(genre: String, limit: Int = 20): GenreChart? {
         val id = genreId(genre) ?: return null
+        return topOf(id, limit)
+    }
+
+    /** The chart of the genre with Apple's number [id] in Germany, `null` for any reason it can't be used. */
+    suspend fun topOf(id: Int, limit: Int): GenreChart? {
         return try {
             val text = withContext(Dispatchers.IO) {
                 val request = Request.Builder().url(urlOf(id, limit)).build()

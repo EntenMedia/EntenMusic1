@@ -26,10 +26,11 @@ class ChartsRepositoryTest {
     private val repository = ChartsRepository(OkHttpClient())
 
     @Test
-    fun songChartsAreTheTop100OfTheCountries() {
-        val codes = ChartList.entries.filter { !it.albums }.map { it.code }
-        assertEquals(listOf("de", "at", "ch"), codes.take(3))
-        assertEquals(codes.size, codes.distinct().size)
+    fun songChartsAreTheTop100OfTheFourCountries() {
+        assertEquals(
+            listOf("de", "at", "ch", "us"),
+            ChartList.entries.filter { !it.albums && it.genre == null }.map { it.code },
+        )
         assertEquals(
             "https://rss.marketingtools.apple.com/api/v2/at/music/most-played/100/songs.json",
             repository.urlOf(ChartList.AT),

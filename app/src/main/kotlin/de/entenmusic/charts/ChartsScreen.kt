@@ -192,8 +192,9 @@ fun ChartsScreen(onBack: () -> Unit, viewModel: ChartsViewModel = koinViewModel(
 @Composable
 private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList) -> Unit) {
     val layers = listOf(
-        R.string.charts_layer_songs to ChartList.entries.filter { !it.albums },
+        R.string.charts_layer_songs to ChartList.entries.filter { !it.albums && it.genre == null },
         R.string.charts_layer_more to ChartList.entries.filter { it.albums },
+        R.string.charts_layer_genres to ChartList.entries.filter { it.genre != null },
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         layers.forEach { (title, lists) ->

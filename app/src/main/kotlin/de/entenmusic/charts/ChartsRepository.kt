@@ -24,36 +24,34 @@ import okhttp3.Request
 import java.io.IOException
 
 /**
- * The charts on offer: the top 100 songs of Germany, Austria, Switzerland and more countries, and the
- * top 50 albums of Germany, Austria, Switzerland, the USA and Great Britain. [count] and [albums] make up the feed's address.
+ * The charts on offer: the top 100 songs of Germany, Austria, Switzerland and the USA, the top 50
+ * albums of Germany and the top songs of some genres in Germany ([genre] is Apple's genre number).
+ * [count] and [albums] make up the feed's address.
  */
-enum class ChartList(val code: String, val label: String, val albums: Boolean, val count: Int) {
+enum class ChartList(
+    val code: String,
+    val label: String,
+    val albums: Boolean,
+    val count: Int,
+    val genre: Int? = null,
+) {
     DE("de", "Deutschland", false, 100),
     AT("at", "Österreich", false, 100),
     CH("ch", "Schweiz", false, 100),
     US("us", "USA", false, 100),
-    GB("gb", "Großbritannien", false, 100),
-    FR("fr", "Frankreich", false, 100),
-    IT("it", "Italien", false, 100),
-    ES("es", "Spanien", false, 100),
-    NL("nl", "Niederlande", false, 100),
-    BE("be", "Belgien", false, 100),
-    PL("pl", "Polen", false, 100),
-    SE("se", "Schweden", false, 100),
-    NO("no", "Norwegen", false, 100),
-    DK("dk", "Dänemark", false, 100),
-    FI("fi", "Finnland", false, 100),
-    IE("ie", "Irland", false, 100),
-    CA("ca", "Kanada", false, 100),
-    AU("au", "Australien", false, 100),
-    BR("br", "Brasilien", false, 100),
-    MX("mx", "Mexiko", false, 100),
-    JP("jp", "Japan", false, 100),
     ALBUMS_DE("de", "Alben Deutschland", true, 50),
-    ALBUMS_AT("at", "Alben Österreich", true, 50),
-    ALBUMS_CH("ch", "Alben Schweiz", true, 50),
-    ALBUMS_US("us", "Alben USA", true, 50),
-    ALBUMS_GB("gb", "Alben Großbritannien", true, 50),
+    POP("de", "Pop", false, 50, 14),
+    ROCK("de", "Rock", false, 50, 21),
+    HIPHOP("de", "Hip-Hop/Rap", false, 50, 18),
+    DANCE("de", "Dance", false, 50, 17),
+    ELECTRONIC("de", "Elektronik", false, 50, 7),
+    METAL("de", "Metal", false, 50, 1153),
+    INDIE("de", "Indie", false, 50, 20),
+    RNB("de", "R&B/Soul", false, 50, 15),
+    COUNTRY("de", "Country", false, 50, 6),
+    JAZZ("de", "Jazz", false, 50, 11),
+    CLASSICAL("de", "Klassik", false, 50, 5),
+    REGGAE("de", "Reggae", false, 50, 24),
 }
 
 /**
@@ -61,10 +59,23 @@ enum class ChartList(val code: String, val label: String, val albums: Boolean, v
  * most played of that store, not of YouTube Music: songs are looked up on YouTube Music when they
  * are played. Albums are only listed, there is no way yet to play an album from the list.
  */
-class ChartsRepository(private val http: OkHttpClient) {
+class ChartsRepository(
+    private val http: OkHttpClient,
+    private val genres: GenreChartFeed = GenreChartFeed(http),
+) {
 
     /** @throws IOException when the feed can't be reached or does not answer with a chart */
-    suspend fun top(list: ChartList): List<ChartEntry> = withContext(Dispatchers.IO) {
+    suspend fun top(list: ChartList): List<ChartEntry> {
+        val genre = list.genre
+        if (genre != null) {
+            // The genre feed is older and may not answer: then say so, there is no other source
+            return genres.topOf(genre, list.count)?.entries
+                ?: throw IOException("Dieses Genre-Chart ist gerade nicht abrufbar (Apples Genre-Feed antwortet nicht oder ist veraltet).")
+        }
+        return songsOrAlbums(list)
+    }
+
+    private suspend fun songsOrAlbums(list: ChartList): List<ChartEntry> = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(urlOf(list)).build()
         val text = http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
