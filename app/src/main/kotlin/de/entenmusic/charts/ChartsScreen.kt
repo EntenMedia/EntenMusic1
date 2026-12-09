@@ -51,6 +51,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -221,8 +224,14 @@ private fun ChartLists(current: ChartList, vertical: Boolean, onPick: (ChartList
             val buttons: @Composable () -> Unit = {
                 lists.forEach { list ->
                     val modifier = if (vertical) Modifier.fillMaxWidth() else Modifier
-                    if (list == current) Button(onClick = {}, modifier = modifier) { Text(list.label) }
-                    else OutlinedButton(onClick = { onPick(list) }, modifier = modifier) { Text(list.label) }
+                    // The flag or symbol first, then the name
+                    val content: @Composable () -> Unit = {
+                        Text(list.symbol, fontSize = 22.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(list.label)
+                    }
+                    if (list == current) Button(onClick = {}, modifier = modifier, content = { content() })
+                    else OutlinedButton(onClick = { onPick(list) }, modifier = modifier, content = { content() })
                 }
             }
             if (vertical) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons() }

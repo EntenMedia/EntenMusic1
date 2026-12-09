@@ -416,3 +416,6 @@ Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit 
 - Abspeichern: Download-Symbol oben in der Slideshow speichert **jede Folie als PNG-Bild** in der Galerie (Pictures/EntenMusic). Dabei läuft die Slideshow durch (ca. 2 Sekunden pro Folie, damit die Animationen fertig sind). **Grenzen:** nur Bilder, kein Video und keine Musik darin; erst ab Android 10 (davor Meldung „nicht möglich“). Teilen in sozialen Netzwerken ist wie gewünscht noch nicht gebaut; die Bilder lassen sich aus der Galerie teilen.
 - Neuer Punkt **Hörverlauf** auf der Startseite: alles Gespielte, neueste zuerst, mit Tagesüberschriften (bis zu 1000 Einträge), je Eintrag Cover, Titel, Interpreten, Uhrzeit und Länge, Antippen oder Play-Symbol spielt den Song, Plus-Symbol legt ihn in eine Playlist.
 - Nichts davon am Gerät getestet.
+
+## 9.12.2026 (nachmittags), Charts mit Flaggen und Symbolen
+- Länder-Charts zeigen vor dem Namen die Länderflagge (Deutschland, Österreich, Schweiz, USA; auch bei den Alben-Charts), die Genre-Charts ein passendes Symbol (Pop 🎤, Rock 🎸, Hip-Hop 🎧, Dance 💃, Elektronik 🎹, Metal 🤘, Indie 🎶, R&B 💜, Country 🤠, Jazz 🎷, Klassik 🎻, Reggae 🌴), jeweils vor dem Text. Es sind Emojis, also vom System gezeichnet; wie sie genau aussehen, hängt vom Gerät ab. Nicht am Gerät gesehen.

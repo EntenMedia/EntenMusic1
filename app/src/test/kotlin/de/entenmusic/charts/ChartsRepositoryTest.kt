@@ -44,4 +44,12 @@ class ChartsRepositoryTest {
             repository.urlOf(ChartList.ALBUMS_DE),
         )
     }
+
+    @Test
+    fun `countries get their flag and every genre its own symbol`() {
+        assertEquals("\uD83C\uDDE9\uD83C\uDDEA", ChartList.DE.symbol)
+        val genres = ChartList.entries.filter { it.genre != null }.map { it.symbol }
+        assertEquals(genres.size, genres.distinct().size)
+        assertEquals(ChartList.DE.symbol, ChartList.ALBUMS_DE.symbol)
+    }
 }
