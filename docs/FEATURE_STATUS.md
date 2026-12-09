@@ -419,3 +419,16 @@ Vom Nutzer geprüft und für gut befunden: Playlist-Kategorien, Chart-Songs mit 
 
 ## 9.12.2026 (nachmittags), Charts als Kacheln mit Farbbalken, Flaggen und Icons
 - Die Chart-Auswahl besteht aus Kacheln im Stil der Genres der Startseite: Farbbalken links, davor das Bild, dann der Name. Länder: selbst gezeichnete Flagge (Deutschland, Österreich, Schweiz; USA mit Streifen und blauem Feld, ohne Sterne), Balken in der Hauptfarbe der Flagge. Genres: einfarbiges Icon in der Farbe des Balkens (Pop Mikrofon, Rock Blitz, Hip-Hop Kopfhörer, Dance Stern, Elektronik Equalizer, Metal Flamme, Indie Schallplatte, R&B Herz, Country Berge, Jazz Note, Klassik Notenblatt, Reggae Palme). Keine Emojis mehr (die Emoji-Fassung vom selben Tag ist ersetzt). Vorher am Bild abgestimmt, am Gerät nicht gesehen.
+
+## 9.12.2026 (abends), Sicherheitsprüfung
+Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Schwachstellen, kein Gerätetest). Kein kritischer Fund.
+**Behoben:**
+- Wiedergabe-Dienst: Verbindungen nimmt er nur noch von der App selbst, vom System als vertrauenswürdig eingestuften Apps und von bekannten Medien-Clients an (System-UI, Android Auto, Assistant, Bluetooth, Wear OS, Auto-Vorlagen); jede andere App wird abgewiesen (`TrustedControllers`). **Risiko:** Ein Medien-Client, der nicht auf der Liste steht und vom System nicht als vertrauenswürdig gilt, würde ebenfalls abgewiesen; falls Android Auto, Lautsprecher oder Auto-Radio nicht mehr verbinden, bitte melden.
+- YouTube-Anmeldefenster: öffnet nur noch https-Seiten von google.com, youtube.com und gstatic.com; alles andere wird nicht geladen. Zugriff auf Dateien und Inhalte des Geräts ist abgeschaltet. **Risiko:** Leitet Google die Anmeldung auf eine andere Domain weiter (z. B. in manchen Ländern), bricht sie ab; dann bitte melden.
+**Offen, im Projektplan (vor dem Release):**
+1. Release-Schlüssel einrichten und APK fest signieren: erst die feste Signatur schützt Updates davor, dass jemand mit Zugriff auf das GitHub-Konto APK und Prüfsumme austauscht (die Prüfsumme liegt im selben Release). Die Debug-APK der CI ist mit einem bei jedem Lauf neuen Schlüssel signiert und kann nicht aktualisiert werden.
+2. YouTube-Sitzung (Cookies), Passwörter, Proxy-Zugänge und Discord-Tokens verschlüsselt ablegen (Android-Schlüsselspeicher): sie liegen jetzt unverschlüsselt im geschützten App-Ordner ohne Backup. Berührt bestehende Anmeldungen (Umzug der Werte nötig).
+3. Debug-Log, Download-Knopf und alle `DEBUGLOG-TEMP`-Stellen entfernen, siehe `docs/DEBUGLOG_ENTFERNEN.md`; Release-Build ohne debugbar.
+4. Abhängigkeiten (OkHttp, Ktor, Coil, Media3 u. a.) auf bekannte Schwachstellen prüfen (z. B. OSV/Dependabot) und regelmäßig aktualisieren.
+5. GitHub-Aktionen in der CI auf feste Prüfsummen statt Versionsnummern festlegen (Lieferkette).
+6. Sprachbefehl „Spiele … auf EntenMusic“: Eingabe ist unkritisch, aber jede App kann darüber Musik starten; beobachten, ggf. beschränken.

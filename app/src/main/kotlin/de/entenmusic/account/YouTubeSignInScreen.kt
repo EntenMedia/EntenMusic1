@@ -164,6 +164,9 @@ internal fun YouTubeSignInContent(
                         WebView(context).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            // The window needs no files of the device
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
                             webViewClient = object : WebViewClient() {
                                 // This page is for signing in only: a song or playlist of YouTube
                                 // Music must never play in its web player, the app plays it
@@ -171,6 +174,9 @@ internal fun YouTubeSignInContent(
                                     view: WebView,
                                     request: WebResourceRequest,
                                 ): Boolean {
+                                    // Only https pages of Google and YouTube open here, anything
+                                    // else (an ad, a redirect elsewhere, another scheme) is not opened
+                                    if (!SignInPages.allows(request.url.scheme, request.url.host)) return true
                                     val path = request.url.path.orEmpty()
                                     return request.url.host == YOUTUBE_MUSIC.toUri().host &&
                                             (path.startsWith("/watch") || path.startsWith("/playlist"))

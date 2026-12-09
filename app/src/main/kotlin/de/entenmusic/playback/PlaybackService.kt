@@ -678,6 +678,10 @@ class PlaybackService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
+            // Not every app on the device may control the player and read the library
+            if (!TrustedControllers.allows(controller.packageName, controller.isTrusted, packageName)) {
+                return MediaSession.ConnectionResult.reject()
+            }
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
                 .add(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY))
