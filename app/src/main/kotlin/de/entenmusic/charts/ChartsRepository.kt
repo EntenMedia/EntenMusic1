@@ -24,15 +24,36 @@ import okhttp3.Request
 import java.io.IOException
 
 /**
- * The charts on offer: the top 100 songs of Germany, Austria, Switzerland and the USA, and the top
- * 50 albums of Germany. [count] and [albums] make up the feed's address.
+ * The charts on offer: the top 100 songs of Germany, Austria, Switzerland and more countries, and the
+ * top 50 albums of Germany, Austria, Switzerland, the USA and Great Britain. [count] and [albums] make up the feed's address.
  */
 enum class ChartList(val code: String, val label: String, val albums: Boolean, val count: Int) {
     DE("de", "Deutschland", false, 100),
     AT("at", "Österreich", false, 100),
     CH("ch", "Schweiz", false, 100),
     US("us", "USA", false, 100),
+    GB("gb", "Großbritannien", false, 100),
+    FR("fr", "Frankreich", false, 100),
+    IT("it", "Italien", false, 100),
+    ES("es", "Spanien", false, 100),
+    NL("nl", "Niederlande", false, 100),
+    BE("be", "Belgien", false, 100),
+    PL("pl", "Polen", false, 100),
+    SE("se", "Schweden", false, 100),
+    NO("no", "Norwegen", false, 100),
+    DK("dk", "Dänemark", false, 100),
+    FI("fi", "Finnland", false, 100),
+    IE("ie", "Irland", false, 100),
+    CA("ca", "Kanada", false, 100),
+    AU("au", "Australien", false, 100),
+    BR("br", "Brasilien", false, 100),
+    MX("mx", "Mexiko", false, 100),
+    JP("jp", "Japan", false, 100),
     ALBUMS_DE("de", "Alben Deutschland", true, 50),
+    ALBUMS_AT("at", "Alben Österreich", true, 50),
+    ALBUMS_CH("ch", "Alben Schweiz", true, 50),
+    ALBUMS_US("us", "Alben USA", true, 50),
+    ALBUMS_GB("gb", "Alben Großbritannien", true, 50),
 }
 
 /**

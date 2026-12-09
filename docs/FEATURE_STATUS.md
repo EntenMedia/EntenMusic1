@@ -386,3 +386,8 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 ## 9.12.2026 (vormittags)
 - Suche: Antippen eines Treffers spielt nur diesen Song; danach hängt der Endlos-Mix (`AutoFollow`) ähnliche Songs aus YouTubes Radio an (nur wenn „Endlos-Mix“ an ist, sonst endet die Wiedergabe nach dem Song). Vorher kamen alle Treffer als Warteschlange, einzelne Songs waren so nicht zu bekommen.
 - Favoriten: `toggle` prüft nach dem Markieren, ob die Markierung wirklich gespeichert ist, und speichert sonst den Song nach und wiederholt; konnte der Song nicht geladen werden, erscheint ein Fehler statt stillem Scheitern. Nicht am Gerät getestet; falls es in der Suche weiter nicht geht, bitte das Debug-Log schicken.
+
+## 9.12.2026, mehr Charts
+- Song-Charts (Top 100, Apples Chart-Feed `most-played`, ohne Konto): Deutschland, Österreich, Schweiz, USA, Großbritannien, Frankreich, Italien, Spanien, Niederlande, Belgien, Polen, Schweden, Norwegen, Dänemark, Finnland, Irland, Kanada, Australien, Brasilien, Mexiko, Japan. Alben (Top 50): Deutschland, Österreich, Schweiz, USA, Großbritannien.
+- Geprüft per Abruf: Feed für gb (Songs), pl und at (Alben) liefert Charts; die übrigen Länder nach demselben Adressmuster, nicht einzeln abgerufen. Das sind Apple-Music-Charts (meistgespielt im jeweiligen Land), keine YouTube-Charts; Songs werden beim Abspielen bei YouTube Music gesucht.
+- **Nicht verfügbar:** Genre-Charts und offizielle deutsche Charts (GfK/Offizielle Deutsche Charts, Spotify, Billboard): keine freie Schnittstelle ohne Konto/Schlüssel bekannt. Apples Playlist-Charts („Top-Playlists“) gibt es, die Einträge sind aber Playlisten, keine Songs.
