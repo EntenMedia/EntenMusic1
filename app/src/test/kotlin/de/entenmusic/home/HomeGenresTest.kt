@@ -42,10 +42,12 @@ class HomeGenresTest {
     }
 
     @Test
-    fun `the genres fill whole columns of two rows`() {
-        assertEquals(0, HomeGenres.GENRES.size % 2)
-        assertEquals(HomeGenres.GENRES.size / 2, columnsOf(HomeGenres.GENRES))
-        assertEquals(listOf("Pop", "Rock"), columnOf(HomeGenres.GENRES, 0).map { it?.label })
-        assertEquals(null, columnOf(HomeGenres.GENRES, columnsOf(HomeGenres.GENRES)).first())
+    fun `genres and moods fill whole columns of four rows, only the last may have gaps`() {
+        val all = HomeGenres.GENRES + HomeGenres.MOODS_AND_THEMES
+        val columns = columnsOf(all)
+        assertEquals((all.size + 3) / 4, columns)
+        assertEquals(all.take(4).map { it.label }, columnOf(all, 0).map { it?.label })
+        (0 until columns - 1).forEach { assertTrue(columnOf(all, it).none { genre -> genre == null }) }
+        assertEquals(null, columnOf(all, columns).first())
     }
 }

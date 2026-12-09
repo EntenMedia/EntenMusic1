@@ -46,35 +46,34 @@ import androidx.compose.ui.unit.dp
 
 private val TILE_WIDTH = 160.dp
 
-/** The rows of the grid: two of genres on top, two of moods and themes below. */
-private const val ROWS_PER_GROUP = 2
+/** The rows of the grid: genres and moods run on in one list, four rows high. */
+private const val ROWS = 4
 
-/** [list] spread over [ROWS_PER_GROUP] rows, one column after the other: the column [column] of it. */
+/** [list] spread over [ROWS] rows, one column after the other: the column [column] of it. */
 internal fun columnOf(list: List<HomeGenre>, column: Int): List<HomeGenre?> =
-    List(ROWS_PER_GROUP) { row -> list.getOrNull(column * ROWS_PER_GROUP + row) }
+    List(ROWS) { row -> list.getOrNull(column * ROWS + row) }
 
 /** How many columns [list] takes. */
-internal fun columnsOf(list: List<HomeGenre>): Int = (list.size + ROWS_PER_GROUP - 1) / ROWS_PER_GROUP
+internal fun columnsOf(list: List<HomeGenre>): Int = (list.size + ROWS - 1) / ROWS
 
 /**
- * Genres and moods as tiles with a coloured bar at the side, like in Kreate: four rows, the genres
- * in the top two and the moods and themes in the bottom two, scrolling to the right shows all of
- * them, nothing has to be opened.
+ * Genres and moods as tiles with a coloured bar at the side, like in Kreate: one list (the genres,
+ * then the ones the user added, then the moods and themes) in four rows. A column is filled
+ * completely before the next one starts, so only the very last column can have gaps; scrolling to
+ * the right shows all of them, nothing has to be opened.
  */
 @Composable
 internal fun GenreGrid(selected: HomeGenre?, onSelect: (HomeGenre) -> Unit) {
     // The genres the user added in the settings follow the genres of the app
     val custom by koinInject<CustomGenres>().genres.collectAsStateWithLifecycle()
-    val genres = HomeGenres.GENRES + custom
-    val moods = HomeGenres.MOODS_AND_THEMES
-    val columns = maxOf(columnsOf(genres), columnsOf(moods))
+    val all = HomeGenres.GENRES + custom + HomeGenres.MOODS_AND_THEMES
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(columns) { column ->
+        repeat(columnsOf(all)) { column ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (columnOf(genres, column) + columnOf(moods, column)).forEach { genre ->
+                columnOf(all, column).forEach { genre ->
                     if (genre == null) Spacer(Modifier.width(TILE_WIDTH).height(TILE_HEIGHT))
                     else Tile(genre, genre == selected, { onSelect(genre) }, Modifier.width(TILE_WIDTH))
                 }

@@ -400,3 +400,6 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 ## 9.12.2026, Playlist-Kategorien
 - Playlist-Übersicht: oben eine Chip-Leiste „Alle“ (Standard, zeigt alles), „Nur Favoriten“ und deine eigenen Kategorien; „Neue Kategorie“ legt eine an. Eine Playlist lange drücken öffnet die Auswahl, in welche Kategorie sie kommt (oder keine); die Kategorie steht dann unter dem Namen. Kategorie auswählen und „bearbeiten“ → umbenennen oder löschen (die Playlists bleiben, sie sind dann in keiner Kategorie). Eine Playlist ist in höchstens einer Kategorie.
 - Gespeichert wie die Favoriten-Markierung nur auf dem Gerät (`PlaylistFlags`), nicht im Konto/Backup. Logik getestet (`PlaylistCategoriesTest`), Oberfläche nicht am Gerät.
+
+## 9.12.2026, Genre-Kacheln
+- Genres, eigene Genres und Stimmungen laufen jetzt in einer Liste mit vier Zeilen: jede Spalte wird ganz gefüllt, bevor die nächste beginnt; nur die allerletzte Spalte kann Lücken haben (wenn die Anzahl nicht durch 4 teilbar ist). Vorher waren Genres (oben) und Stimmungen (unten) getrennt, deshalb hatten die hinteren Spalten nur eine Hälfte. Genres und Stimmungen können dadurch in einer Spalte aneinanderstoßen. Nicht am Gerät gesehen.
