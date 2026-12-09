@@ -24,8 +24,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import me.knighthat.kreate3.database.model.UserSong
 import me.knighthat.kreate3.database.model.UserSongView
 import me.knighthat.kreate3.database.repository.UserSongRepository
 import kotlin.time.Clock
@@ -80,14 +82,22 @@ class FavoritesViewModel(
     fun toggle(songId: String, currentlyFavorite: Boolean) {
         viewModelScope.launch {
             try {
-                try {
-                    songs.update(songId) { it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                val mark = { it: UserSong -> it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                val done = try {
+                    songs.update(songId, mark)
+                    // An update of a song that is not stored may change nothing and not fail
+                    songs.find(songId).first().isFavorite() != currentlyFavorite
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
+                    false
+                }
+                if (!done) {
                     // A song from a search or a chart is not stored yet, the entry of the library links to a stored song
-                    (candidates.remoteSong(songId) ?: youTube.songDetails(songId))?.let { store.store(it) }
-                    songs.update(songId) { it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                    val remote = candidates.remoteSong(songId) ?: youTube.songDetails(songId)
+                    if (remote == null) error("Song $songId konnte nicht geladen werden")
+                    store.store(remote)
+                    songs.update(songId, mark)
                 }
                 refresh()
             } catch (e: CancellationException) {
