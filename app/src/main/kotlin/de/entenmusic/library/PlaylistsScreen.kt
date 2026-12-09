@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,8 @@ fun PlaylistsScreen(
     onOpenYouTube: () -> Unit,
     viewModel: PlaylistsViewModel = koinViewModel(),
 ) {
+    // Reload on every visit so playlists imported via CSV show up immediately.
+    LaunchedEffect(Unit) { viewModel.refresh() }
     val playlists by viewModel.list.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val covers by viewModel.covers.collectAsStateWithLifecycle()

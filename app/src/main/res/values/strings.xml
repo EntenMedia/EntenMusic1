@@ -470,6 +470,7 @@
     <string name="playlist_sort_artist">Interpret A–Z</string>
     <string name="home_best_of">Dein Best-of</string>
     <string name="home_best_of_note">Nach deinem Hörverhalten der letzten Wochen und Monate</string>
+    <string name="home_best_of_play_all">Alle abspielen</string>
     <string name="home_best_of_count">%1$d Songs</string>
     <string name="home_genres">Genres und Stimmungen</string>
     <string name="home_genre_charts">Top-Songs: %1$s</string>

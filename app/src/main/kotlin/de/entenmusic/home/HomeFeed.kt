@@ -37,6 +37,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +81,7 @@ fun HomeFeed(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val enteState by ente.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    var openBestOfDays by remember { mutableStateOf<Int?>(null) }
     // A song plays at once, a playlist or album opens its list first
     // [row] are the cards of the row the card is in: after a song the songs that follow it in the row go into the queue
     val onCard: (HomeCard, List<HomeCard>) -> Unit = { card, row ->
@@ -94,6 +98,44 @@ fun HomeFeed(
     val layout by koinInject<HomeLayoutSettings>().layout.collectAsStateWithLifecycle()
     val radioStations by koinInject<RadioStore>().stations.collectAsStateWithLifecycle()
     val radioFavorites = remember(radioStations) { radioStations.filter { it.favorite } }
+
+    enteState.bestOf.firstOrNull { it.days == openBestOfDays }?.let { list ->
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { openBestOfDays = null }) {
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item {
+                    Text(list.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                    TextButton(onClick = {
+                        ente.playFrom(list.tracks, 0, player)
+                        openBestOfDays = null
+                    }) { Text(stringResource(R.string.home_best_of_play_all)) }
+                }
+                itemsIndexed(list.tracks, key = { _, track -> track.id }) { index, track ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                ente.playFrom(list.tracks, index, player)
+                                openBestOfDays = null
+                            }
+                            .padding(vertical = 6.dp),
+                    ) {
+                        Text(track.title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(
+                            track.artists.joinToString(),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         state.notice?.let { text ->
@@ -128,10 +170,8 @@ fun HomeFeed(
                                 null,
                                 art,
                             ) {
-                                scope.launch {
-                                    val songs = ente.playAll(list.tracks)
-                                    if (songs.isNotEmpty()) player.play(songs, 0)
-                                }
+                                // The list is shown first, a song of it or "play all" starts the music
+                                openBestOfDays = list.days
                             }
                         }
                     }

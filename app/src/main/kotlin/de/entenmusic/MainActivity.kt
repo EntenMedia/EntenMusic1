@@ -166,6 +166,8 @@ class MainActivity : ComponentActivity() {
               ProfileScope(profileId) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }
+                // Back from a playlist leads where it was opened: the home screen or the list of playlists
+                var playlistReturn by rememberSaveable { mutableStateOf(Screen.PLAYLISTS) }
                 // Where the back button of the player leads: the screen a song was started on
                 // The playlist or album of YouTube Music on show: what it is, shown before it plays
                 var remoteKind by rememberSaveable { mutableStateOf(RemoteKind.PLAYLIST.name) }
@@ -213,7 +215,7 @@ class MainActivity : ComponentActivity() {
                 ) { screen = Screen.HOME }
                 BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
                 BackHandler(enabled = screen == Screen.REMOTE) { screen = remoteReturn }
-                BackHandler(enabled = screen == Screen.PLAYLIST) { screen = Screen.PLAYLISTS }
+                BackHandler(enabled = screen == Screen.PLAYLIST) { screen = playlistReturn }
 
                 val playerState by player.state.collectAsStateWithLifecycle()
                 val showBar = playerState.hasMedia && screen != Screen.HOME && screen != Screen.PLAYER &&
@@ -246,6 +248,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpenPlaylist = {
                             playlistId = it
+                            playlistReturn = Screen.HOME
                             screen = Screen.PLAYLIST
                         },
                     )
@@ -313,13 +316,14 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpen = {
                             playlistId = it
+                            playlistReturn = Screen.PLAYLISTS
                             screen = Screen.PLAYLIST
                         },
                     )
 
                     Screen.PLAYLIST -> PlaylistDetailScreen(
                         playlistId = playlistId,
-                        onBack = { screen = Screen.PLAYLISTS },
+                        onBack = { screen = playlistReturn },
                     )
 
                     Screen.ACCOUNT -> AccountScreen(

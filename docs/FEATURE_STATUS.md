@@ -373,3 +373,9 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Unverändert: Equalizer auf dem Gerät nicht verfügbar (bekannt), einzelne ruckelnde Bilder (150–900 ms) beim Seitenwechsel, 2,3 s beim ersten Bild nach dem Start.
 - Favoriten aus der Suche: Das Herz scheiterte still am selben Fremdschlüssel (Song noch nicht gespeichert). `FavoritesViewModel.toggle` speichert den Song jetzt bei einem Fehler selbst (aus dem Zwischenspeicher der Vorschläge oder per YouTube-Song-Details) und wiederholt das Markieren. Nicht am Gerät getestet.
 - Equalizer: Das Log zeigt, dass der System-Equalizer auf dem Redmi Pad Pro in allen Starts abgelehnt wird (`Cannot initialize effect engine … Error: -3`, auch während der Wiedergabe). Warum er am Anfang ging, ist aus der Ferne nicht zu klären (der Code dafür ist seit dem ersten Stand gleich geblieben; wahrscheinlich ein Effekt-Dienst des Geräts). Neu: `SoftwareEqualizer`, ein Equalizer direkt im Klang (fünf Filter bei 60/230/910/3600/14000 Hz mit den Kurven der Presets); er springt ein, wenn der System-Equalizer nicht startet, sonst bleibt der System-Equalizer. Der Schalter ist dadurch immer bedienbar. Tests: `SoftwareEqualizerTest`. Nicht am Gerät gehört. Der Lautstärke-Verstärker (`LoudnessEnhancer`) ist davon nicht betroffen, er wurde im Log nicht abgelehnt.
+
+## 9.12.2026, drei Fehler behoben
+- Startseite „Best of“: Antippen des Covers öffnet jetzt ein Blatt mit der Titelliste (mit „Alle abspielen“ und Antippen einzelner Titel) statt sofort den ersten Song zu starten.
+- Per CSV importierte Playlisten erscheinen sofort in der Playlist-Übersicht: die Übersicht lädt bei jedem Öffnen neu (vorher nur einmal beim Anlegen).
+- Zurück-Pfeil in einer Playlist führt dorthin zurück, wo sie geöffnet wurde: Startseite oder Playlist-Übersicht (`playlistReturn` in `MainActivity`; gilt für Pfeil und Zurück-Geste).
+- Alle drei nicht am Gerät getestet.
