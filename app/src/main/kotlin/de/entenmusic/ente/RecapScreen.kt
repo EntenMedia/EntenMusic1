@@ -143,6 +143,7 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit, onMusic: (Boolean) -
     var running by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     // The song of the recap plays behind it, and stops with the slideshow
     LaunchedEffect(running, saving) { onMusic(running || saving) }
     // One layer per page, to draw the pages into pictures
@@ -184,8 +185,8 @@ fun RecapScreen(recap: ListeningRecap, onClose: () -> Unit, onMusic: (Boolean) -
             }
             android.widget.Toast.makeText(
                 context,
-                if (saved == slides.size) context.getString(R.string.recap_saved, saved)
-                else context.getString(R.string.recap_save_failed, saved, slides.size),
+                if (saved == slides.size) resources.getString(R.string.recap_saved, saved)
+                else resources.getString(R.string.recap_save_failed, saved, slides.size),
                 android.widget.Toast.LENGTH_LONG,
             ).show()
         }
