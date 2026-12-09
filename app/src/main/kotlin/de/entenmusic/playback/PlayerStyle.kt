@@ -35,7 +35,7 @@ enum class ProgressStyle { LINE, BARS, WAVE, SEGMENTS }
  * menu of a song, which can be put on the player as buttons of their own.
  */
 enum class PlayerControl(val inMenu: Boolean = false) {
-    SHUFFLE, REPEAT, FAVORITE, PLAYLIST_ADD, DOWNLOAD, LYRICS, SLEEP, SIMILAR, MORE, ENDLESS, NORMALIZE,
+    SHUFFLE, REPEAT, FAVORITE, PLAYLIST_ADD, DOWNLOAD, LYRICS, SLEEP, SIMILAR, MORE, ENDLESS, NORMALIZE, EQUALIZER,
     SHARE(true), EDIT_TITLE(true), EDIT_ARTISTS(true), CHANGE_COVER(true), SONG_RADIO(true),
     PLAY_NEXT(true), ADD_TO_QUEUE(true), SHOW_ALBUM(true), GO_TO_ARTIST(true), DETAILS(true),
     EXPORT(true), RESET(true), DELETE(true),
@@ -57,6 +57,7 @@ data class PlayerStyle(
         "progress=${progress.name}",
         "controls=${controls.joinToString(",") { it.name }}",
         "ctl2=1",
+        "ctl3=1",
         "skip=${if (skipButtons) 1 else 0}",
         "next=${if (upNext) 1 else 0}",
         "blur=${if (blurredBackground) 1 else 0}",
@@ -79,6 +80,7 @@ data class PlayerStyle(
             PlayerControl.SHUFFLE, PlayerControl.REPEAT, PlayerControl.FAVORITE, PlayerControl.PLAYLIST_ADD,
             PlayerControl.DOWNLOAD, PlayerControl.LYRICS, PlayerControl.SLEEP, PlayerControl.MORE,
             PlayerControl.SIMILAR, PlayerControl.ENDLESS, PlayerControl.NORMALIZE,
+            PlayerControl.EQUALIZER,
         )
 
         /** What [encode] wrote; anything unreadable or unknown gives the default for that part. */
@@ -95,6 +97,8 @@ data class PlayerStyle(
                     saved.split(",").mapNotNull { name -> PlayerControl.entries.firstOrNull { it.name == name } }.distinct()
                         // Saved before the endless mix and the leveling had buttons: they are added once, the user can take them away
                         .let { list -> if (parts["ctl2"] == "1") list else list + listOf(PlayerControl.ENDLESS, PlayerControl.NORMALIZE) }
+                        // Saved before the equalizer had a button: added once as well
+                        .let { list -> if (parts["ctl3"] == "1") list else list + PlayerControl.EQUALIZER }
                 } ?: default.controls,
                 skipButtons = parts["skip"]?.let { it == "1" } ?: default.skipButtons,
                 upNext = parts["next"]?.let { it == "1" } ?: default.upNext,

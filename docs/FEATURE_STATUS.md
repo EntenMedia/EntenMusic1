@@ -379,3 +379,6 @@ Grenzen: „Als Nächstes“ verschieben ist für den normalen Modus gebaut, mit
 - Per CSV importierte Playlisten erscheinen sofort in der Playlist-Übersicht: die Übersicht lädt bei jedem Öffnen neu (vorher nur einmal beim Anlegen).
 - Zurück-Pfeil in einer Playlist führt dorthin zurück, wo sie geöffnet wurde: Startseite oder Playlist-Übersicht (`playlistReturn` in `MainActivity`; gilt für Pfeil und Zurück-Geste).
 - Alle drei nicht am Gerät getestet.
+
+## 9.12.2026, Equalizer-Symbol im Player
+- Neues Player-Symbol „Equalizer“ (`PlayerControl.EQUALIZER`, Regler-Symbol): öffnet einen Dialog mit Schalter und Presets (`EqualizerDialog`); das Symbol ist hervorgehoben, wenn der Equalizer an ist. Wie Endlos-Mix und Lautstärke in den Einstellungen (Player-Gestaltung) ein- und ausblendbar und verschiebbar. Bestehende Einstellungen bekommen es einmal automatisch dazu (`ctl3`). Der Equalizer selbst ist auf dem Redmi Pad Pro der Software-Equalizer (siehe oben), am Gerät nicht gehört. Nicht am Gerät getestet.

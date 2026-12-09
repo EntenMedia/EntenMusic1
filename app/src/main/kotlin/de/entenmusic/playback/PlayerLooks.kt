@@ -74,6 +74,7 @@ fun PlayerControl.icon(): ImageVector = when (this) {
     PlayerControl.MORE -> PlayerIcons.More
     PlayerControl.ENDLESS -> PlayerIcons.Endless
     PlayerControl.NORMALIZE -> PlayerIcons.Leveling
+    PlayerControl.EQUALIZER -> PlayerIcons.Tune
     PlayerControl.SHARE -> PlayerIcons.Share
     PlayerControl.EDIT_TITLE -> PlayerIcons.Edit
     PlayerControl.EDIT_ARTISTS -> PlayerIcons.Person
@@ -102,6 +103,7 @@ fun PlayerControl.label(): Int = when (this) {
     PlayerControl.MORE -> R.string.menu_more
     PlayerControl.ENDLESS -> R.string.player_control_endless
     PlayerControl.NORMALIZE -> R.string.sound_loudness
+    PlayerControl.EQUALIZER -> R.string.sound_equalizer
     PlayerControl.SHARE -> R.string.menu_share
     PlayerControl.EDIT_TITLE -> R.string.menu_update_title
     PlayerControl.EDIT_ARTISTS -> R.string.menu_update_artists

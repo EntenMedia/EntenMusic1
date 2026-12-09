@@ -152,6 +152,7 @@ fun PlayerScreen(onBack: () -> Unit) {
     val playlistsModel = koinViewModel<PlaylistsViewModel>()
     val favorites = koinViewModel<de.entenmusic.library.FavoritesViewModel>()
     var menuOpen by remember { mutableStateOf(false) }
+    var equalizerOpen by remember { mutableStateOf(false) }
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     val state by player.state.collectAsStateWithLifecycle()
     val downloads = koinInject<SongDownloads>()
@@ -453,6 +454,16 @@ fun PlayerScreen(onBack: () -> Unit) {
                                 { audioSettings.setLoudnessLeveling(!audio.loudnessLeveling) },
                                 tint = if (audio.loudnessLeveling) active else null,
                             )
+
+                            PlayerControl.EQUALIZER -> {
+                                PlayerIcon(
+                                    PlayerIcons.Tune,
+                                    stringResource(R.string.sound_equalizer),
+                                    { equalizerOpen = true },
+                                    tint = if (audio.equalizerEnabled && audio.equalizerAvailable) active else null,
+                                )
+                                if (equalizerOpen) de.entenmusic.audio.EqualizerDialog(audioSettings) { equalizerOpen = false }
+                            }
 
                             PlayerControl.MORE -> if (id != null && !radio) {
                                 PlayerIcon(PlayerIcons.More, stringResource(R.string.menu_more), { menuOpen = true })
