@@ -42,6 +42,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -419,7 +420,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun buildPlayer(): ExoPlayer {
-        val dataSources = playbackDataSources(downloads.cache, streamDataSources(youTube, picker, subsonic, ::serverQuality))
+        val dataSources = playbackDataSources(
+            downloads.cache,
+            // Files that other apps open with EntenMusic (content addresses) are read by the default source
+            DefaultDataSource.Factory(this, streamDataSources(youTube, picker, subsonic, ::serverQuality)),
+        )
         // The sound passes a processor that only looks at its loudness, for the progress display
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(

@@ -47,6 +47,7 @@ import de.entenmusic.library.HistoryViewModel
 import de.entenmusic.library.PlaylistFlags
 import de.entenmusic.library.YouTubePlaylistsViewModel
 import de.entenmusic.library.RemoteNavigator
+import de.entenmusic.playback.OpenWith
 import de.entenmusic.library.AutoFollow
 import de.entenmusic.library.SongRadio
 import de.entenmusic.library.SongMenuViewModel
@@ -115,6 +116,7 @@ val uiModule = module {
     viewModelOf(::ChartsViewModel)
     viewModelOf(::HomeViewModel)
     single { VoiceSearch(get(), get()) }
+    single { OpenWith(androidContext(), get(), get(), get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get(), get()) }
     single { AlarmSettings(androidContext()) }

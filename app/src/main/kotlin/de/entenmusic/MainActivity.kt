@@ -18,6 +18,7 @@
 package de.entenmusic
 
 import de.entenmusic.library.RemoteNavigator
+import de.entenmusic.playback.OpenWith
 import de.entenmusic.library.RemoteKind
 import de.entenmusic.library.YouTubePlaylistsScreen
 import de.entenmusic.debuglog.DebugLogScreen // DEBUGLOG-TEMP
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     private val player: PlayerConnection by inject()
     private val voice: VoiceSearch by inject()
+    private val openWith: OpenWith by inject()
     private val playerSettings: PlayerSettings by inject()
 
     /** Without the permission the player still plays, only its notification is not shown. */
@@ -123,9 +125,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** A file or a link of YouTube Music that another app opens with EntenMusic. */
+    private fun openFromOutside(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        lifecycleScope.launch {
+            try {
+                openWith.handle(intent)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // What can't be opened is left, the app stays as it was
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         playFromSearch(intent)
+        openFromOutside(intent)
     }
 
     override fun onStart() {
@@ -141,7 +158,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) playFromSearch(intent)
+        if (savedInstanceState == null) {
+            playFromSearch(intent)
+            openFromOutside(intent)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
