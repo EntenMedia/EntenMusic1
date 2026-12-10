@@ -69,12 +69,13 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
      * covers need. Pictures are cut to the size they are shown at, so a smaller cache just
      * loads a cover again now and then.
      */
-    override fun newImageLoader(context: Context): ImageLoader =
-        ImageLoader.Builder(context)
+    override fun newImageLoader(context: Context): ImageLoader {
+        val subsonic = get<me.knighthat.kreate3.provider.opensubsonic.OpenSubsonicProvider>()
+        return ImageLoader.Builder(context)
             .memoryCache {
                 MemoryCache.Builder().maxSizePercent(context, IMAGE_MEMORY_SHARE).build()
             }
-            .components { add(de.entenmusic.account.ServerCoverFetcher.Factory(get())) }
+            .components { add(de.entenmusic.account.ServerCoverFetcher.Factory(subsonic)) }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
