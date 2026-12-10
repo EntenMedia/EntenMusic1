@@ -45,7 +45,7 @@ eingehängt**; es fehlte die Oberfläche der App.
 | Persistente Warteschlange | `PERSISTENT_QUEUE_ENABLED`, `_SAVE_INTERVAL` | **gebaut** (CI grün; Schalter unter Einstellungen → Wiedergabe) |
 | Warteschlangen-Seite, Auffüllen der Queue | `QUEUE_FETCH_AHEAD_SONGS` | offen (bei uns nur teilweise) |
 | Verhalten bei Wiedergabefehlern, Buffer, Stall, „gespielte behalten“ | `PLAYBACK_FAILURE_ACTION`, `PLAYBACK_STALL_SECONDS`, `PLAYBACK_BUFFER_*`, `PLAYBACK_KEEP_PLAYED` | offen |
-| Dislike (nicht gefallen) und Song-Reaktion | – | offen |
+| Dislike (nicht gefallen) und Song-Reaktion | – | **gebaut** (lokal): Menüeintrag, Liste mit Zurücknehmen in den Favoriten, Endlos-Mix überspringt abgelehnte Songs. Senden der Reaktion an das YouTube-Konto folgt mit dem Konto-Abgleich (Block G) |
 | Erneut abspielbare Fortsetzung | – | offen |
 | Sleep-Timer-Schrittweiten | `SLEEP_TIMER_ADD_STEP`, `_REMOVE_STEP` | offen |
 | Loudness-Ziel in LUFS | `LOUDNESS_TARGET_LUFS` | offen (Angleichung selbst vorhanden) |
@@ -53,10 +53,10 @@ eingehängt**; es fehlte die Oberfläche der App.
 ### C. Lyrics
 | Punkt | Kreate-Einstellung | Status |
 |---|---|---|
-| Mehrere Quellen (BetterLyrics, LyricsPlus, LRCLIB, TTML) mit Auswahl | `LYRICS_SOURCE` | in Arbeit: Modul `:lyrics` übernommen, Auswahl und Reihenfolge in den Einstellungen |
-| Songtext-Schriftgröße, eigene Lyrics-Schriftart | `LYRICS_TEXT_SIZE`, `LYRICS_FONT` | Größe in Arbeit; Schriftart folgt mit Block G |
-| Lyrics immer live, Synchronisation, Import synchronisierter Lyrics | `LYRICS_ALWAYS_LIVE`, `LYRICS_SYNC` | in Arbeit (live, Import, Wort-Hervorhebung) |
-| Lyrics beim Download mitspeichern, **nur optional (Schalter in den Einstellungen)** | `DOWNLOAD_LYRICS` | offen |
+| Mehrere Quellen (BetterLyrics, LyricsPlus, LRCLIB, TTML) mit Auswahl | `LYRICS_SOURCE` | **gebaut** (CI grün): Modul `:lyrics` übernommen, Auswahl und Reihenfolge unter Einstellungen → Songtext; YouTube Music bleibt als letzter Notnagel |
+| Songtext-Schriftgröße, eigene Lyrics-Schriftart | `LYRICS_TEXT_SIZE`, `LYRICS_FONT` | Größe **gebaut**; Schriftart offen (folgt mit Block G) |
+| Lyrics immer live, Synchronisation, Import synchronisierter Lyrics | `LYRICS_ALWAYS_LIVE`, `LYRICS_SYNC` | **gebaut**: Schalter „immer live“, Import einer Datei im Player (Text, LRC, TTML), Wort-Hervorhebung bei Wort-genauen Texten |
+| Lyrics beim Download mitspeichern, **nur optional (Schalter in den Einstellungen)** | `DOWNLOAD_LYRICS` | **gebaut** (Schalter standardmäßig aus; Texte werden beim Löschen des Downloads noch nicht mitgelöscht) |
 
 ### D. Cache und Downloads
 | Punkt | Kreate-Einstellung | Status |

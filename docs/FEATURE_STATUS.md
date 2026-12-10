@@ -441,3 +441,9 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - Der Vergleich mit Kreate steht in `docs/KREATE_VERGLEICH.md` (mit Status je Punkt und Fundorten in Kreate). Alles daraus wird übernommen, außer dem Setup-Assistenten.
 - **Gebaut (CI grün, nicht am Gerät getestet):** Einstellungen → Quellen → „OpenSubsonic-Server“: Schalter, Adresse, Anmeldung (Passwort oder API-Schlüssel), selbstsignierte Zertifikate, Verbindungstest mit Meldung.
 - **Noch nicht vorhanden:** Suche, Bibliothek und Wiedergabe über den Server. Die Wiedergabe löst bisher nur YouTube-Adressen auf (`StreamDataSources.kt`). Ohne diese Schritte bringt die Anmeldung allein noch keine Musik aus dem Server.
+
+## 10.12.2026, Übernahme aus Kreate: Wiedergabe und Songtext (CI grün, nicht am Gerät getestet)
+- **Persistente Warteschlange:** Die Warteschlange (bis 500 Songs um den aktuellen), die Stelle im Song und Zufall werden kurz nach jeder Änderung und alle 10 Sekunden beim Spielen gespeichert (`noBackupFilesDir/queue.json`) und beim Start des Dienstes zurückgeladen, ohne abzuspielen. Schalter: Einstellungen → Wiedergabe. Nicht gespeichert werden Wiederholen-Modus und Klänge fremder Apps (Klingelton). Tests: `SavedQueueTest`.
+- **Songtext:** Modul `:lyrics` aus Kreate unverändert übernommen. Quellen Better Lyrics, LyricsPlus, LRCLIB mit Auswahl und Reihenfolge, YouTube Music zuletzt. Schriftgröße, „immer live“, eigene Datei laden (Text, LRC, TTML, bis 1 MB), Wort-Hervorhebung. Optional beim Download mitspeichern (aus). **Nicht geprüft:** ob Better Lyrics und LyricsPlus (Dienste Dritter) im Moment antworten; der Alt-Code `LrcLibClient` bleibt ungenutzt im Repo.
+- **Gefällt mir nicht:** Menüeintrag, Liste mit Zurücknehmen, Endlos-Mix lässt abgelehnte Songs aus, ein laufender Song wird übersprungen. Radio und Charts filtern sie noch nicht.
+- Offen aus diesem Auftrag: siehe `docs/KREATE_VERGLEICH.md`.
