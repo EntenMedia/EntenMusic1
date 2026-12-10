@@ -137,6 +137,7 @@ fun SettingsScreen(
             Group(R.string.settings_section_playback, PlayerIcons.Play) {
                 Entry(R.string.alarm_title, PlayerIcons.Alarm, onOpenAlarm)
                 KeepQueueRow()
+                PictureInPictureRow()
             }
 
             Group(R.string.appearance_title, PlayerIcons.Tune) {
@@ -542,6 +543,17 @@ private fun KeepQueueRow() {
     SwitchRow(R.string.queue_keep, keep) { on ->
         keep = on
         settings.keepQueue = on
+    }
+}
+
+/** The switch for the small window when the app is left while the player plays. */
+@Composable
+private fun PictureInPictureRow() {
+    val settings = org.koin.compose.koinInject<de.entenmusic.playback.PlayerSettings>()
+    var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(settings.pictureInPicture) }
+    SwitchRow(R.string.pip_enable, on) { value ->
+        on = value
+        settings.pictureInPicture = value
     }
 }
 

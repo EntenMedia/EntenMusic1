@@ -251,6 +251,12 @@ fun PlayerScreen(onBack: () -> Unit) {
     // front: a paused player or one in the background doesn't wake the processor for it
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val playing = state.isPlaying
+    // Leaving the app while the player is in front and plays shrinks it to a window (if enabled)
+    val pip = koinInject<PictureInPicture>()
+    androidx.compose.runtime.DisposableEffect(playing) {
+        pip.setReady(playing && settings.pictureInPicture)
+        onDispose { pip.setReady(false) }
+    }
     val progress by produceState(0L to 0L, id, playing) {
         value = player.progress()
         if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

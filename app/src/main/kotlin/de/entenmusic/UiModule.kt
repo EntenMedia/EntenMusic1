@@ -116,6 +116,7 @@ val uiModule = module {
     viewModelOf(::ChartsViewModel)
     viewModelOf(::HomeViewModel)
     single { VoiceSearch(get(), get()) }
+    single { de.entenmusic.playback.PictureInPicture() }
     single { OpenWith(androidContext(), get(), get(), get(), get()) }
     single { YouTubeCandidateSource(get()) }
     single { ListeningSource(get(), get()) }

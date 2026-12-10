@@ -19,6 +19,8 @@ package de.entenmusic
 
 import de.entenmusic.library.RemoteNavigator
 import de.entenmusic.playback.OpenWith
+import de.entenmusic.playback.PictureInPicture
+import de.entenmusic.playback.PipPlayer
 import de.entenmusic.library.RemoteKind
 import de.entenmusic.library.YouTubePlaylistsScreen
 import de.entenmusic.debuglog.DebugLogScreen // DEBUGLOG-TEMP
@@ -26,7 +28,11 @@ import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.Manifest
 import android.os.Build
 import android.app.SearchManager
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.util.Rational
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.result.contract.ActivityResultContracts
@@ -103,6 +109,30 @@ class MainActivity : ComponentActivity() {
     private val player: PlayerConnection by inject()
     private val voice: VoiceSearch by inject()
     private val openWith: OpenWith by inject()
+    private val pip: PictureInPicture by inject()
+
+    private fun pipParams(autoEnter: Boolean): PictureInPictureParams =
+        PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(autoEnter) }
+            .build()
+
+    // Before Android 12 the window is opened by hand when the user leaves
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && pip.ready.value && !isInPictureInPictureMode) {
+            try {
+                enterPictureInPictureMode(pipParams(false))
+            } catch (_: IllegalStateException) {
+                // The device doesn't allow it, the app just goes to the background
+            }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pip.setActive(isInPictureInPictureMode)
+    }
     private val playerSettings: PlayerSettings by inject()
 
     /** Without the permission the player still plays, only its notification is not shown. */
@@ -158,6 +188,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            pip.ready.collect { ready ->
+                if (packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) setPictureInPictureParams(pipParams(ready))
+            }
+        }
         if (savedInstanceState == null) {
             playFromSearch(intent)
             openFromOutside(intent)
@@ -248,6 +283,7 @@ class MainActivity : ComponentActivity() {
                 val playerState by player.state.collectAsStateWithLifecycle()
                 val showBar = playerState.hasMedia && screen != Screen.HOME && screen != Screen.PLAYER &&
                     screen != Screen.SIGN_IN
+                Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
@@ -374,6 +410,10 @@ class MainActivity : ComponentActivity() {
                     playerReturn = screen
                     screen = Screen.PLAYER
                 }
+                }
+                // The small window shows only the cover and the line that is sung
+                val inPip by pip.active.collectAsStateWithLifecycle()
+                if (inPip) PipPlayer()
                 }
               }
             }

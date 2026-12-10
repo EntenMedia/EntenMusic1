@@ -33,4 +33,9 @@ class PlayerSettings(context: Context) {
     var keepQueue: Boolean
         get() = store.getBoolean("keep_queue", true)
         set(value) = store.edit { putBoolean("keep_queue", value) }
+
+    /** Whether leaving the app while the player is in front and playing shrinks it to a small window. */
+    var pictureInPicture: Boolean
+        get() = store.getBoolean("picture_in_picture", true)
+        set(value) = store.edit { putBoolean("picture_in_picture", value) }
 }
