@@ -175,6 +175,8 @@ fun StatusScreen(
     val searchModel = koinViewModel<SearchViewModel>()
     val query by searchModel.query.collectAsStateWithLifecycle()
     val search by searchModel.state.collectAsStateWithLifecycle()
+    val searchSource by searchModel.source.collectAsStateWithLifecycle()
+    val serverOn by me.knighthat.kreate3.preferences.Preferences.OPEN_SUBSONIC_ENABLED.state.collectAsStateWithLifecycle()
 
     val tv = remember { isTelevision(context) }
     val wide = rememberIsWide()
@@ -220,6 +222,28 @@ fun StatusScreen(
             }
         }
 
+        if (serverOn) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchSource.entries.forEach { option ->
+                    androidx.compose.material3.FilterChip(
+                        selected = searchSource == option,
+                        onClick = { searchModel.setSource(option) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (option) {
+                                        SearchSource.ALL -> R.string.search_source_all
+                                        SearchSource.YOUTUBE -> R.string.search_source_youtube
+                                        SearchSource.SERVER -> R.string.search_source_server
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
         when (val state = search) {
             SearchState.Idle -> HomeFeed(
                 playlists = playlists,
@@ -234,7 +258,8 @@ fun StatusScreen(
                 color = MaterialTheme.colorScheme.error,
             )
 
-            is SearchState.Done ->
+            is SearchState.Done -> {
+                state.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (state.songs.isEmpty())
                     Text(stringResource(R.string.search_empty))
                 else
@@ -286,6 +311,7 @@ fun StatusScreen(
                             HorizontalDivider()
                         }
                     }
+            }
         }
 
         menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null }) }

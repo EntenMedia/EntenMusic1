@@ -21,6 +21,7 @@ import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
+import org.koin.android.ext.android.get
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
@@ -73,6 +74,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
             .memoryCache {
                 MemoryCache.Builder().maxSizePercent(context, IMAGE_MEMORY_SHARE).build()
             }
+            .components { add(de.entenmusic.account.ServerCoverFetcher.Factory(get())) }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
@@ -80,6 +82,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
                     .build()
             }
             .build()
+    }
 
     private companion object {
         const val IMAGE_MEMORY_SHARE = 0.15

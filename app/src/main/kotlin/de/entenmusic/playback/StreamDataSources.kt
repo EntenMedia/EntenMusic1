@@ -33,6 +33,8 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import kotlinx.coroutines.runBlocking
+import me.knighthat.kreate3.constant.StreamQuality
+import me.knighthat.kreate3.provider.opensubsonic.OpenSubsonicProvider
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import okhttp3.Call
 import okhttp3.Request
@@ -43,15 +45,50 @@ import okhttp3.Request
  * it), and an `entenmusic://youtube/<id>` address is turned into the stream [picker] chooses.
  */
 @OptIn(UnstableApi::class)
-internal fun streamDataSources(youTube: YouTubeProvider, picker: StreamPicker): DataSource.Factory {
+internal fun streamDataSources(
+    youTube: YouTubeProvider,
+    picker: StreamPicker,
+    server: OpenSubsonicProvider? = null,
+    serverQuality: () -> StreamQuality = { StreamQuality.ORIGINAL },
+): DataSource.Factory {
     val callFactory = object : Call.Factory {
         override fun newCall(request: Request): Call =
-            runBlocking { youTube.streamClient() }.newCall(request)
+            // A request marked as the server's goes through the client that trusts what the person
+            // trusted for that server, the mark itself is not sent
+            if (server != null && request.header(SERVER_MARK) != null)
+                runBlocking { server.streamClient() }.newCall(request.newBuilder().removeHeader(SERVER_MARK).build())
+            else
+                runBlocking { youTube.streamClient() }.newCall(request)
     }
     return ResolvingDataSource.Factory(
         OkHttpDataSource.Factory(callFactory),
-        ResolvingDataSource.Resolver { spec -> resolveSpec(picker, spec) },
+        ResolvingDataSource.Resolver { spec ->
+            if (server != null && spec.uri.scheme == SCHEME && spec.uri.host == HOST_SUBSONIC)
+                resolveServerSpec(server, serverQuality, spec)
+            else
+                resolveSpec(picker, spec)
+        },
     )
+}
+
+/** Request header that says a request is for the OpenSubsonic server, it is removed before sending. */
+private const val SERVER_MARK = "X-Entenmusic-Server"
+
+/** Turns the address of a song of the server into what the server streams of it. */
+@OptIn(UnstableApi::class)
+private fun resolveServerSpec(server: OpenSubsonicProvider, quality: () -> StreamQuality, spec: DataSpec): DataSpec {
+    val songId = spec.uri.lastPathSegment ?: throw SongUnavailableException(spec.uri.toString())
+    val stream = try {
+        runBlocking { server.stream(songId, quality()) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        throw SongUnavailableException(songId)
+    } ?: throw SongUnavailableException(songId)
+    return spec.buildUpon()
+        .setUri(stream.uri)
+        .setHttpRequestHeaders(spec.httpRequestHeaders + (SERVER_MARK to "1"))
+        .build()
 }
 
 /** Turns the address of a queued song into its stream, any other address stays as it is. */

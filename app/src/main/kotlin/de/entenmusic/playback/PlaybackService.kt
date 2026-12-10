@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import me.knighthat.kreate3.constant.StreamQuality
+import me.knighthat.kreate3.preferences.Preferences
 import de.entenmusic.audio.streamQualityFor
 import android.net.ConnectivityManager
 import de.entenmusic.widget.PlayerWidget
@@ -92,6 +93,7 @@ import org.koin.android.ext.android.inject
 
 internal const val SCHEME = "entenmusic"
 internal const val HOST_YOUTUBE = "youtube"
+internal const val HOST_SUBSONIC = "opensubsonic"
 
 /** The command of the controllers to set the repeat, [ARG_REPEAT] is the ordinal of a [Repeat]. */
 internal const val COMMAND_SET_REPEAT = "de.entenmusic.SET_REPEAT"
@@ -117,6 +119,10 @@ private const val CHECK_INTERVAL_BYTES = 128 * 1024
 internal fun songUri(songId: String): Uri =
     Uri.Builder().scheme(SCHEME).authority(HOST_YOUTUBE).appendPath(songId).build()
 
+/** The address a song of the OpenSubsonic server carries, the server is asked for its stream when it plays. */
+internal fun serverSongUri(songId: String): Uri =
+    Uri.Builder().scheme(SCHEME).authority(HOST_SUBSONIC).appendPath(songId).build()
+
 /**
  * Plays the queue: the player, its session (which the notification, the lock screen, headsets and
  * later Android Auto talk to) and nothing else. The service runs while the app shows or plays, and
@@ -127,6 +133,7 @@ internal fun songUri(songId: String): Uri =
 class PlaybackService : MediaLibraryService() {
 
     private val youTube: YouTubeProvider by inject()
+    private val subsonic: me.knighthat.kreate3.provider.opensubsonic.OpenSubsonicProvider by inject()
     private val downloads: DownloadCache by inject()
     // Takes over where the system equalizer refuses to start
     private val softEqualizer = SoftwareEqualizer()
@@ -323,6 +330,12 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** The quality the person chose for the server, one for networks that are metered and one for the others. */
+    private fun serverQuality(): StreamQuality {
+        val metered = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+        return if (metered) Preferences.OPEN_SUBSONIC_QUALITY_MOBILE.value else Preferences.OPEN_SUBSONIC_QUALITY_WIFI.value
+    }
+
     /** The quality to ask for: lower when the data saver says so for the network in use. */
     private fun streamQuality(): StreamQuality {
         val metered = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
@@ -406,7 +419,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun buildPlayer(): ExoPlayer {
-        val dataSources = playbackDataSources(downloads.cache, streamDataSources(youTube, picker))
+        val dataSources = playbackDataSources(downloads.cache, streamDataSources(youTube, picker, subsonic, ::serverQuality))
         // The sound passes a processor that only looks at its loudness, for the progress display
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(

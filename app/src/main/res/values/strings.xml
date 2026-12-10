@@ -591,4 +591,7 @@
     <string name="menu_undislike">Doch wieder erlauben</string>
     <string name="disliked_title">Gefällt mir nicht (%1$d)</string>
     <string name="disliked_hint">Diese Songs fügt der Endlos-Mix nicht hinzu. Ein Song, der gerade läuft, wird übersprungen.</string>
+    <string name="search_source_all">Alle</string>
+    <string name="search_source_youtube">YouTube Music</string>
+    <string name="search_source_server">Eigener Server</string>
 </resources>
