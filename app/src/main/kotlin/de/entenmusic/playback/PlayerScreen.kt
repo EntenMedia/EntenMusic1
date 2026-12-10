@@ -143,7 +143,7 @@ private sealed interface SimilarState {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PlayerScreen(onBack: () -> Unit) {
+fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit = {}) {
     val player = koinInject<PlayerConnection>()
     val provider = koinInject<YouTubeProvider>()
     val lyricsRepo = koinInject<LyricsRepository>()
@@ -679,6 +679,10 @@ fun PlayerScreen(onBack: () -> Unit) {
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(PlayerIcons.Collapse, stringResource(R.string.action_back)) }
+                Spacer(Modifier.weight(1f))
+                if (state.hasMedia) IconButton(onClick = onOpenQueue) {
+                    Icon(PlayerIcons.Queue, stringResource(R.string.queue_open))
+                }
             }
 
             if (!state.hasMedia) {

@@ -174,6 +174,36 @@ class PlayerConnection(private val context: Context) {
     /** Plays the song at [index] of the queue. */
     fun skipTo(index: Int) = run { it.seekToDefaultPosition(index) }
 
+    /** The whole queue, at most [QUEUE_PAGE_MAX] songs, empty while the player isn't connected. */
+    fun fullQueue(): List<QueueEntry> {
+        val connected = controller ?: return emptyList()
+        return (0 until minOf(connected.mediaItemCount, QUEUE_PAGE_MAX)).map { position ->
+            val item = connected.getMediaItemAt(position)
+            QueueEntry(
+                position,
+                item.mediaId,
+                item.mediaMetadata.title?.toString().orEmpty(),
+                item.mediaMetadata.artist?.toString().orEmpty(),
+            )
+        }
+    }
+
+    /** Takes the song at [index] out of the queue, the one that plays stays. */
+    fun removeFromQueue(index: Int) = run {
+        if (index in 0 until it.mediaItemCount && index != it.currentMediaItemIndex) it.removeMediaItem(index)
+    }
+
+    /** Moves the song at [from] to the place [to]. */
+    fun moveInQueue(from: Int, to: Int) = run {
+        if (from in 0 until it.mediaItemCount && to in 0 until it.mediaItemCount && from != to) it.moveMediaItem(from, to)
+    }
+
+    /** Removes every song after the one that plays. */
+    fun clearUpcoming() = run {
+        val first = it.currentMediaItemIndex + 1
+        if (first < it.mediaItemCount) it.removeMediaItems(first, it.mediaItemCount)
+    }
+
     /** Moves the song at [index] of the queue right behind the one that plays, so it comes next. */
     fun moveToNext(index: Int) = run {
         val target = it.currentMediaItemIndex + 1
@@ -309,6 +339,9 @@ internal fun PlayableSong.toMediaItem(): MediaItem =
                 .build()
         )
         .build()
+
+/** How many songs the queue page lists at most. */
+private const val QUEUE_PAGE_MAX = 1000
 
 /** How many songs after the current one the queue in [PlayerState] holds. */
 private const val QUEUE_SHOWN = 30

@@ -270,7 +270,8 @@ class MainActivity : ComponentActivity() {
                         onOpenPlaylist = { stack.push(Route(Screen.PLAYLIST, it.toString())) },
                     )
 
-                    Screen.PLAYER -> PlayerScreen(onBack = back)
+                    Screen.PLAYER -> PlayerScreen(onBack = back, onOpenQueue = { stack.push(Screen.QUEUE) })
+                    Screen.QUEUE -> de.entenmusic.library.QueueScreen(onBack = back)
                     Screen.SMARTHOME -> SmartHomeScreen(onBack = back)
                     Screen.SUBSONIC -> OpenSubsonicScreen(onBack = back)
                     Screen.ALARM -> AlarmScreen(onBack = back)
