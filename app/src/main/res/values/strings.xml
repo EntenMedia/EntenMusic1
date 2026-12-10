@@ -126,6 +126,7 @@
     <string name="cloudai_test_failed">Fehlgeschlagen: %1$s</string>
     <string name="ente_model_online">Läuft online über Google Gemini und verbraucht Datenvolumen.</string>
     <string name="ente_cloud_setup">Online-KI einrichten</string>
+    <string name="settings_entry_sources">Quellen</string>
     <string name="smarthome_title">Smart Home</string>
     <string name="smarthome_explain">Die App sendet bei Play, Pause und Songwechsel eine Nachricht (JSON) an eine Webhook-Adresse, die du einträgst, zum Beispiel von Home Assistant (/api/webhook/…), Node-RED oder IFTTT. Was dann passiert, etwa das Licht dimmen, bestimmt deine Automatisierung. Die App ist kein Gerät, das Google Home, Alexa oder Matter finden könnten, und sie steuert keine Geräte selbst. Nur https-Adressen sind erlaubt, die Nachricht enthält Titel und Interpret.</string>
     <string name="smarthome_url">Webhook-Adresse (https://…)</string>
@@ -552,4 +553,28 @@
     <string name="player_control_repeat">Wiederholen</string>
     <string name="player_control_favorite">Favorit</string>
     <string name="player_control_sleep">Schlaf-Timer</string>
+    <string name="subsonic_title">OpenSubsonic-Server</string>
+    <string name="subsonic_explain">Eigene Musik von einem Server wie Navidrome. Solange der Schalter aus ist, wird nichts an den Server gesendet.</string>
+    <string name="subsonic_enabled">Server verwenden</string>
+    <string name="subsonic_url">Adresse des Servers</string>
+    <string name="subsonic_url_hint">Zum Beispiel https://musik.example.org, ohne /rest am Ende</string>
+    <string name="subsonic_auth_password">Benutzername und Passwort</string>
+    <string name="subsonic_auth_key">API-Schlüssel</string>
+    <string name="subsonic_username">Benutzername</string>
+    <string name="subsonic_password">Passwort</string>
+    <string name="subsonic_api_key">API-Schlüssel</string>
+    <string name="subsonic_self_signed">Selbstsignierte Zertifikate erlauben</string>
+    <string name="subsonic_test">Verbindung testen</string>
+    <string name="subsonic_ok">Verbunden mit %1$s %2$s</string>
+    <string name="subsonic_unknown_server">Server</string>
+    <string name="subsonic_cert_untrusted">Das Zertifikat des Servers wird nicht als vertrauenswürdig anerkannt.</string>
+    <string name="subsonic_cert_changed">Der Server zeigt ein anderes selbstsigniertes Zertifikat als das bisher vertraute.</string>
+    <string name="subsonic_cert_fingerprint">%1$s, SHA-256: %2$s</string>
+    <string name="subsonic_cert_trust">Diesem Zertifikat vertrauen</string>
+    <string name="subsonic_cert_forget">Vertrautes Zertifikat vergessen</string>
+    <string name="subsonic_err_disabled">Der Schalter ist aus, es wurde nichts gesendet.</string>
+    <string name="subsonic_err_not_configured">Adresse oder Zugangsdaten fehlen.</string>
+    <string name="subsonic_err_not_subsonic">Unter der Adresse antwortet kein Subsonic-Server.</string>
+    <string name="subsonic_err_rejected">Der Server hat die Anmeldung abgelehnt (Benutzername, Passwort oder Schlüssel falsch).</string>
+    <string name="subsonic_err_unreachable">Der Server ist nicht erreichbar (Adresse, Netzwerk oder Server prüfen).</string>
 </resources>

@@ -101,6 +101,7 @@ fun SettingsScreen(
     onOpenCloudAi: () -> Unit,
     onOpenHomeOrder: () -> Unit,
     onOpenSmartHome: () -> Unit,
+    onOpenSubsonic: () -> Unit,
     onOpenUpdate: () -> Unit,
     onOpenDebugLog: () -> Unit, // DEBUGLOG-TEMP
 ) {
@@ -152,6 +153,10 @@ fun SettingsScreen(
                 Entry(R.string.backup_title, PlayerIcons.Cloud, onOpenBackup)
                 Entry(R.string.import_title, PlayerIcons.PlaylistAdd, onOpenImport)
                 de.entenmusic.debuglog.DebugLogDownloadButton() // DEBUGLOG-TEMP
+            }
+
+            Group(R.string.settings_entry_sources, PlayerIcons.Cloud) {
+                Entry(R.string.subsonic_title, PlayerIcons.Cloud, onOpenSubsonic)
             }
 
             Group(R.string.settings_section_connected, PlayerIcons.Home) {
