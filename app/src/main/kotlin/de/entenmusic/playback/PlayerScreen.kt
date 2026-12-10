@@ -129,17 +129,6 @@ import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-private sealed interface LyricsState {
-    data object Hidden : LyricsState
-    data object Loading : LyricsState
-    data object None : LyricsState
-    data class Found(val text: String, val credit: String?, val provider: LyricsProvider? = null) : LyricsState
-
-    /** Lyrics with a time for every line (and word), the one sung now is highlighted. */
-    data class Timed(val lyrics: SyncedLyrics, val credit: String?, val provider: LyricsProvider?) : LyricsState
-    data class Failed(val reason: String?) : LyricsState
-}
-
 /** What the button for similar songs shows. */
 private sealed interface SimilarState {
     data object Loading : SimilarState
@@ -856,107 +845,6 @@ private fun PlayerIcon(
             icon, description, Modifier.size(iconSize),
             tint = if (enabled) tint ?: LocalContentColor.current else LocalContentColor.current,
         )
-    }
-}
-
-/**
- * The songs that come next, one tap plays one of them, a long press marks one to be heard next:
- * it moves to the front of the strip. The strip under the controls, as in Kreate.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun UpNext(
-    entries: List<QueueEntry>,
-    currentIndex: Int,
-    onPick: (Int) -> Unit,
-    onMarkNext: (Int) -> Unit,
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val marked = stringResource(R.string.player_marked_next)
-    val next = entries.filter { it.index > currentIndex }
-    if (next.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            stringResource(R.string.player_up_next),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.7f),
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(next, key = { it.index }) { entry ->
-                Row(
-                    modifier = Modifier
-                        .width(240.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .combinedClickable(
-                            onClick = { onPick(entry.index) },
-                            onLongClick = {
-                                if (entry.index > currentIndex + 1) {
-                                    onMarkNext(entry.index)
-                                    android.widget.Toast.makeText(context, marked, android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                        )
-                        .padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // A station has no cover, a song has the frame of its video
-                    if (!RadioIds.isRadio(entry.id)) {
-                        AsyncImage(
-                            model = "https://i.ytimg.com/vi/${entry.id}/default.jpg",
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(6.dp)),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Column {
-                        Text(entry.title, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            entry.artist, maxLines = 1, style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The lyrics a repository found, as the player shows them. */
-private fun ShownLyrics.toState(): LyricsState = when (val shown = content) {
-    is SyncedLyrics -> LyricsState.Timed(shown, credit, provider)
-    is PlainLyrics -> LyricsState.Found(shown.text, credit, provider)
-}
-
-/** Largest lyrics file taken, in bytes: a book is not a song. */
-private const val LYRICS_FILE_LIMIT = 1_000_000
-
-/** Who the lyrics are from, and the way to load a file of the person's own or drop the one loaded. */
-@Composable
-private fun LyricsFooter(
-    credit: String?,
-    provider: LyricsProvider?,
-    importLyrics: androidx.activity.result.ActivityResultLauncher<Array<String>>,
-    songId: String?,
-    onRemove: (String) -> Unit,
-) {
-    credit?.let {
-        Text(
-            it,
-            modifier = Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { importLyrics.launch(arrayOf("text/*", "application/xml", "application/octet-stream")) }) {
-            Text(stringResource(R.string.player_lyrics_import))
-        }
-        if (provider == LyricsProvider.FILE && songId != null) {
-            TextButton(onClick = { onRemove(songId) }) { Text(stringResource(R.string.player_lyrics_remove)) }
-        }
     }
 }
 
