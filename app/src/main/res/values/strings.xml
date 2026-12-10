@@ -594,4 +594,20 @@
     <string name="search_source_all">Alle</string>
     <string name="search_source_youtube">YouTube Music</string>
     <string name="search_source_server">Eigener Server</string>
+    <string name="appearance_title">Darstellung</string>
+    <string name="appearance_font">Schriftart der App</string>
+    <string name="appearance_font_note">Es stehen die Schriften zur Wahl, die jedes Android-Gerät hat. Eigene Schriftdateien liegen nicht bei.</string>
+    <string name="appearance_contrast">Kontrast</string>
+    <string name="appearance_contrast_standard">Standard</string>
+    <string name="appearance_contrast_medium">Erhöht</string>
+    <string name="appearance_contrast_high">Hoch</string>
+    <string name="appearance_icon_only">Nur Icons bei den Bereichsknöpfen der Startseite</string>
+    <string name="font_system">Systemschrift</string>
+    <string name="font_sans">Serifenlos</string>
+    <string name="font_serif">Mit Serifen</string>
+    <string name="font_mono">Festbreite</string>
+    <string name="font_cursive">Schreibschrift</string>
+    <string name="font_like_app">Wie die App</string>
+    <string name="font_sample">Ente spielt Musik, 0123456789</string>
+    <string name="lyrics_settings_font">Schriftart des Songtexts</string>
 </resources>

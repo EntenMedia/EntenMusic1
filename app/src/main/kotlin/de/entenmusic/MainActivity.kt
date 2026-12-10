@@ -74,6 +74,8 @@ import androidx.compose.foundation.LocalIndication
 import org.koin.compose.koinInject
 import me.knighthat.kreate3.database.ActiveUser
 import de.entenmusic.ui.ThemeSettings
+import de.entenmusic.ui.AppearanceSettings
+import de.entenmusic.ui.LocalIconOnly
 import de.entenmusic.ui.ThemeChoice
 import de.entenmusic.ui.ProfileScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -146,6 +148,10 @@ class MainActivity : ComponentActivity() {
             val themes = koinInject<ThemeSettings>()
             val activeUser = koinInject<ActiveUser>()
             val choice by themes.choice.collectAsStateWithLifecycle(ThemeChoice.DEFAULT)
+            val appearance = koinInject<AppearanceSettings>()
+            val font by appearance.font.collectAsStateWithLifecycle()
+            val contrast by appearance.contrast.collectAsStateWithLifecycle()
+            val iconOnly by appearance.iconOnly.collectAsStateWithLifecycle()
             val profileId by activeUser.id.collectAsStateWithLifecycle()
 
             // The bar icons follow the app's theme, not the system's
@@ -162,8 +168,9 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalDensity provides if (tv) Density(density.density * TV_SCALE, density.fontScale) else density,
                 LocalIndication provides if (tv) TvFocusIndication else LocalIndication.current,
+                LocalIconOnly provides iconOnly,
             ) {
-            EntenTheme(choice) {
+            EntenTheme(choice, font, contrast) {
               ProfileScope(profileId) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var playlistId by rememberSaveable { mutableStateOf(0L) }

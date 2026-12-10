@@ -58,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -136,6 +137,10 @@ fun SettingsScreen(
             Group(R.string.settings_section_playback, PlayerIcons.Play) {
                 Entry(R.string.alarm_title, PlayerIcons.Alarm, onOpenAlarm)
                 KeepQueueRow()
+            }
+
+            Group(R.string.appearance_title, PlayerIcons.Tune) {
+                AppearanceBlock()
             }
 
             Group(R.string.lyrics_settings_title, PlayerIcons.Lyrics) {
@@ -548,6 +553,7 @@ private fun LyricsSettingsBlock() {
     var live by remember { mutableStateOf(settings.alwaysLive) }
     var save by remember { mutableStateOf(settings.saveWithDownload) }
     var sources by remember { mutableStateOf(settings.sources) }
+    var font by remember { mutableStateOf(settings.font) }
     val all = de.entenmusic.lyrics.LyricsSettings.CHOOSABLE
     // The chosen ones in their order, then the ones left out
     val rows = sources + all.filter { it !in sources }
@@ -594,6 +600,11 @@ private fun LyricsSettingsBlock() {
             }
         }
     }
+    Text(stringResource(R.string.lyrics_settings_font), style = MaterialTheme.typography.bodyMedium)
+    FontChoices(selected = font, includeApp = true) { chosen ->
+        font = chosen
+        settings.font = chosen
+    }
     SwitchRow(R.string.lyrics_settings_live, live) { on ->
         live = on
         settings.alwaysLive = on
@@ -603,4 +614,85 @@ private fun LyricsSettingsBlock() {
         settings.saveWithDownload = on
     }
     Text(stringResource(R.string.lyrics_settings_hint), style = MaterialTheme.typography.bodySmall)
+}
+
+/** The typeface, the contrast and whether the section buttons show names, each with a preview. */
+@Composable
+private fun AppearanceBlock() {
+    val settings = org.koin.compose.koinInject<de.entenmusic.ui.AppearanceSettings>()
+    val font by settings.font.collectAsState()
+    val contrast by settings.contrast.collectAsState()
+    val iconOnly by settings.iconOnly.collectAsState()
+
+    Text(stringResource(R.string.appearance_font), style = MaterialTheme.typography.bodyMedium)
+    FontChoices(selected = font.name, includeApp = false) { settings.setFont(de.entenmusic.ui.AppFont.fromName(it)) }
+    Text(stringResource(R.string.appearance_font_note), style = MaterialTheme.typography.bodySmall)
+
+    Text(stringResource(R.string.appearance_contrast), style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        de.entenmusic.ui.ContrastLevel.entries.forEach { level ->
+            androidx.compose.material3.FilterChip(
+                selected = contrast == level,
+                onClick = { settings.setContrast(level) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (level) {
+                                de.entenmusic.ui.ContrastLevel.STANDARD -> R.string.appearance_contrast_standard
+                                de.entenmusic.ui.ContrastLevel.MEDIUM -> R.string.appearance_contrast_medium
+                                de.entenmusic.ui.ContrastLevel.HIGH -> R.string.appearance_contrast_high
+                            },
+                        ),
+                    )
+                },
+            )
+        }
+    }
+    SwitchRow(R.string.appearance_icon_only, iconOnly) { settings.setIconOnly(it) }
+}
+
+/**
+ * The typefaces to pick from, each written in its own face so the choice can be seen. With
+ * [includeApp] there is one more, "like the app", which is [selected] `null`.
+ */
+@Composable
+private fun FontChoices(selected: String?, includeApp: Boolean, onChoose: (String?) -> Unit) {
+    val names = mapOf(
+        de.entenmusic.ui.AppFont.SYSTEM to R.string.font_system,
+        de.entenmusic.ui.AppFont.SANS to R.string.font_sans,
+        de.entenmusic.ui.AppFont.SERIF to R.string.font_serif,
+        de.entenmusic.ui.AppFont.MONO to R.string.font_mono,
+        de.entenmusic.ui.AppFont.CURSIVE to R.string.font_cursive,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (includeApp) {
+            FontRow(stringResource(R.string.font_like_app), null, selected == null) { onChoose(null) }
+        }
+        names.forEach { (font, name) ->
+            FontRow(stringResource(name), font.family, selected == font.name) { onChoose(font.name) }
+        }
+    }
+}
+
+@Composable
+private fun FontRow(name: String, family: androidx.compose.ui.text.font.FontFamily?, chosen: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        androidx.compose.material3.RadioButton(selected = chosen, onClick = onClick)
+        Column {
+            Text(name, style = MaterialTheme.typography.labelMedium)
+            Text(
+                stringResource(R.string.font_sample),
+                fontFamily = family,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (chosen) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }

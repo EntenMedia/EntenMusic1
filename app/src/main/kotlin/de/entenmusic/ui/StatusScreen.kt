@@ -126,10 +126,14 @@ private class NavItem(
 /** A section button: the icon first, the name beside it. */
 @Composable
 private fun NavButton(item: NavItem, modifier: Modifier = Modifier) {
+    val iconOnly = LocalIconOnly.current
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Icon(item.icon, null, Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(item.label))
+        // Without the name the icon has to say it to a screen reader
+        Icon(item.icon, if (iconOnly) stringResource(item.label) else null, Modifier.size(20.dp))
+        if (!iconOnly) {
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(item.label))
+        }
     }
     if (item.primary) Button(onClick = item.onClick, modifier = modifier, content = content)
     else OutlinedButton(onClick = item.onClick, modifier = modifier, content = content)

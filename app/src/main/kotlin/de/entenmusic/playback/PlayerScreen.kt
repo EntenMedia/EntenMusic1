@@ -615,6 +615,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                                 modifier = Modifier.padding(vertical = 2.dp),
                                 textAlign = TextAlign.Center,
                                 fontSize = (if (current) size + 4 else if (line.background) size - 3 else size).sp,
+                                fontFamily = lyricsSettings.font?.let { de.entenmusic.ui.AppFont.fromName(it).family },
                                 fontStyle = if (line.background) FontStyle.Italic else null,
                                 color = if (current) lit else dim,
                             )
@@ -632,6 +633,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                             shown.text,
                             textAlign = TextAlign.Center,
                             fontSize = lyricsSettings.sizeSp.sp,
+                            fontFamily = lyricsSettings.font?.let { de.entenmusic.ui.AppFont.fromName(it).family },
                         )
                         LyricsFooter(shown.credit, shown.provider, importLyrics, id) {
                             scope.launch {

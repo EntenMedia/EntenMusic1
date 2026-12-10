@@ -109,6 +109,7 @@ val uiModule = module {
     single { de.entenmusic.charts.GenreChartFeed(get()) }
     single { LrcLibClient(get()) }
     single { de.entenmusic.lyrics.LyricsSettings(androidContext()) }
+    single { de.entenmusic.ui.AppearanceSettings(androidContext()) }
     single { de.entenmusic.lyrics.LyricsStore(java.io.File(androidContext().noBackupFilesDir, "lyrics")) }
     single { de.entenmusic.lyrics.LyricsRepository(get(), get(), get()) }
     viewModelOf(::ChartsViewModel)

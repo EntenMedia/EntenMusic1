@@ -42,6 +42,11 @@ class LyricsSettings(context: Context) {
         get() = store.getBoolean("save_with_download", false)
         set(value) = store.edit { putBoolean("save_with_download", value) }
 
+    /** The typeface of the lyrics, by the name of a `de.entenmusic.ui.AppFont`, `null` for the one of the app. */
+    var font: String?
+        get() = store.getString("font", null)
+        set(value) = store.edit { if (value == null) remove("font") else putString("font", value) }
+
     /** The sources that are asked, in the order they are asked in. The others are never asked. */
     var sources: List<LyricsProvider>
         get() = decodeSources(store.getString("sources", null))

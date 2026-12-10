@@ -18,6 +18,7 @@
 package de.entenmusic.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -76,11 +77,17 @@ private val EntenLightColors = lightColorScheme(
 
 /** The look of the app, dark with the duck's colours unless another [choice] is made. */
 @Composable
-fun EntenTheme(choice: ThemeChoice = ThemeChoice.DEFAULT, content: @Composable () -> Unit) {
+fun EntenTheme(
+    choice: ThemeChoice = ThemeChoice.DEFAULT,
+    font: AppFont = AppFont.SYSTEM,
+    contrast: ContrastLevel = ContrastLevel.STANDARD,
+    content: @Composable () -> Unit,
+) {
     val colors = when (choice) {
         ThemeChoice.DARK -> EntenDarkColors
         ThemeChoice.OLED -> EntenOledColors
         ThemeChoice.LIGHT -> EntenLightColors
-    }
-    MaterialTheme(colorScheme = colors, content = content)
+    }.withContrast(contrast, choice.isLight)
+    val typography = if (font == AppFont.SYSTEM) Typography() else Typography().withFont(font.family)
+    MaterialTheme(colorScheme = colors, typography = typography, content = content)
 }
