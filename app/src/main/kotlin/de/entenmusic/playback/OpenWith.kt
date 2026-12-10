@@ -106,14 +106,15 @@ class OpenWith(
     private fun describe(uri: Uri): PlayableSong {
         var title: String? = null
         var artist: String? = null
+        val retriever = MediaMetadataRetriever()
         try {
-            MediaMetadataRetriever().use { retriever ->
-                retriever.setDataSource(context, uri)
-                title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-            }
+            retriever.setDataSource(context, uri)
+            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
         } catch (_: Exception) {
             // Without tags the name is shown
+        } finally {
+            retriever.release()
         }
         val name = try {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
