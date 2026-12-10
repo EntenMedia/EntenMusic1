@@ -84,7 +84,7 @@ val uiModule = module {
     single { PlayerConnection(androidContext()) }
     single { DownloadCache(androidContext()) }
     single { DownloadSettings(androidContext()) }
-    single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get()) }
+    single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get(), get(), get(), get()) }
 
     single { AudioSettings(androidContext()) }
     single { PlayRecorder(get(), get(), get()) }

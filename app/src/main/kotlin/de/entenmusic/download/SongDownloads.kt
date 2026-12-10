@@ -37,6 +37,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -82,6 +83,9 @@ class SongDownloads(
     private val cache: Cache,
     youTube: YouTubeProvider,
     private val settings: DownloadSettings,
+    private val lyrics: de.entenmusic.lyrics.LyricsRepository,
+    private val lyricsSettings: de.entenmusic.lyrics.LyricsSettings,
+    private val songs: me.knighthat.kreate3.database.repository.SongRepository,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -193,6 +197,7 @@ class SongDownloads(
                 Logger.w(e, TAG) { "Download of a song failed" }
                 false
             }
+            if (ok && lyricsSettings.saveWithDownload) keepLyrics(id)
             DebugLog.i("Download", "$id ok=$ok took=${(System.nanoTime() - started) / 1_000_000} ms cache=${cache.cacheSpace} bytes") // DEBUGLOG-TEMP
             synchronized(batch) {
                 // After a cancel the batch has dropped the song already
@@ -202,6 +207,26 @@ class SongDownloads(
             refresh()
         }
         refresh()
+    }
+
+    /**
+     * The lyrics of a song that was just downloaded are kept with it, when the person asked for
+     * that. A song without lyrics, one not stored in the library, or a source that fails leaves the
+     * download as it is.
+     */
+    private fun keepLyrics(songId: String) {
+        try {
+            kotlinx.coroutines.runBlocking {
+                val song = songs.find(songId).first() ?: return@runBlocking
+                val title = song.name ?: return@runBlocking
+                val artists = songs.artistsOf(songId).first().mapNotNull { it.name }
+                lyrics.keep(songId, song.origin, title, artists, song.duration?.inWholeMilliseconds ?: 0L)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(e, TAG) { "The lyrics of a download could not be kept" }
+        }
     }
 
     private fun fetch(songId: String) {
