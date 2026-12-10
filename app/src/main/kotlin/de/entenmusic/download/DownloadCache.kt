@@ -45,7 +45,18 @@ class DownloadCache(context: Context) {
 }
 
 /** The key a song is kept under, the address the player opens it with. */
-fun downloadKey(songId: String): String = de.entenmusic.playback.uriForId(songId).toString()
+fun downloadKey(songId: String): String =
+    de.entenmusic.playback.SongIds.serverIdOf(songId)?.let { "$SCHEME://$HOST_SUBSONIC/${encodeSegment(it)}" }
+        ?: "$SCHEME://$HOST_YOUTUBE/$songId"
+
+/** Percent-encodes what a path segment must not hold, the way the address of the song is written. */
+private fun encodeSegment(text: String): String = buildString {
+    for (byte in text.toByteArray(Charsets.UTF_8)) {
+        val c = byte.toInt() and 0xff
+        if (c.toChar() in 'A'..'Z' || c.toChar() in 'a'..'z' || c.toChar() in '0'..'9' || c.toChar() in "-._~") append(c.toChar())
+        else append('%').append("%02X".format(c))
+    }
+}
 
 /** The song a key belongs to, `null` for a key of anything else. */
 fun songIdOfKey(key: String): String? =
