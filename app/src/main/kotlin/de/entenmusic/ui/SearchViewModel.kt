@@ -20,6 +20,8 @@ package de.entenmusic.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.entenmusic.playback.PlayableSong
+import de.entenmusic.playback.KnownSongs
+import de.entenmusic.playback.SongIds
 import de.entenmusic.playback.serverSongUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -149,15 +151,18 @@ class SearchViewModel(
         Result.success(
             server.searchLibrary(text, songs = SERVER_SONGS, albums = 0, artists = 0)?.songs.orEmpty().map { remote ->
                 val song = remote.song
+                // Its id carries the source, so it is never taken for a YouTube song
+                val own = remote.copy(song = song.copy(id = SongIds.forServer(song.id)))
+                KnownSongs.put(own)
                 SearchHit(
                     PlayableSong(
-                        id = song.id,
+                        id = own.song.id,
                         title = song.name ?: song.id,
                         artists = remote.artists.mapNotNull { it.name },
                         artwork = song.thumbnail,
                         uri = serverSongUri(song.id),
                     ),
-                    remote,
+                    own,
                     song.thumbnail?.toString().orEmpty(),
                 )
             },

@@ -140,6 +140,6 @@ class OpenWith(
 
     companion object {
         /** Ids of local files start with this, they are no YouTube ids. */
-        const val FILE_PREFIX = "file:"
+        const val FILE_PREFIX = SongIds.FILE_PREFIX
     }
 }

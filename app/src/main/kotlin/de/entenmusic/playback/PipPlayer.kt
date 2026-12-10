@@ -67,7 +67,7 @@ fun PipPlayer() {
         if (id == null || title.isNullOrBlank() || RadioIds.isRadio(id)) return@produceState
         val artists = artist.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         value = try {
-            lyricsRepo.find(id, Origin.YOUTUBE, title, artists, player.progress().second)?.content as? SyncedLyrics
+            lyricsRepo.find(id, SongIds.originOf(id), title, artists, player.progress().second)?.content as? SyncedLyrics
         } catch (_: LyricsException) {
             null
         } catch (e: kotlinx.coroutines.CancellationException) {

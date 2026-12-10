@@ -17,6 +17,8 @@
  */
 package de.entenmusic.library
 
+import de.entenmusic.playback.KnownSongs
+import de.entenmusic.playback.SongIds
 import de.entenmusic.download.holdsWhole
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -57,6 +59,8 @@ class SongMenuViewModel(
 
     fun load(songId: String) {
         _details.value = null
+        // Album and artists are YouTube Music's pages, other sources have none of them yet
+        if (!SongIds.isYouTube(songId)) return
         viewModelScope.launch {
             _details.value = guarded { youTube.songDetails(songId) }
         }
@@ -74,7 +78,8 @@ class SongMenuViewModel(
         viewModelScope.launch {
             val added = guarded {
                 // A song from a search or a chart is not stored yet
-                youTube.songDetails(songId)?.let { runCatching { store.store(it) } }
+                (if (SongIds.isYouTube(songId)) youTube.songDetails(songId) else KnownSongs.get(songId))
+                    ?.let { runCatching { store.store(it) } }
                 playlists.addSong(playlistId, songId)
             }
             _message.tryEmit(

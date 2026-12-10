@@ -44,13 +44,16 @@ class DownloadCache(context: Context) {
 }
 
 /** The key a song is kept under, the address the player opens it with. */
-fun downloadKey(songId: String): String = "$SCHEME://$HOST_YOUTUBE/$songId"
+fun downloadKey(songId: String): String = de.entenmusic.playback.uriForId(songId).toString()
 
 /** The song a key belongs to, `null` for a key of anything else. */
 fun songIdOfKey(key: String): String? =
     key.removePrefix(KEY_PREFIX).takeIf { key.startsWith(KEY_PREFIX) && it.isNotEmpty() }
+        ?: key.removePrefix(SERVER_KEY_PREFIX).takeIf { key.startsWith(SERVER_KEY_PREFIX) && it.isNotEmpty() }
+            ?.let(de.entenmusic.playback.SongIds::forServer)
 
 private const val KEY_PREFIX = "$SCHEME://$HOST_YOUTUBE/"
+private const val SERVER_KEY_PREFIX = "$SCHEME://$HOST_SUBSONIC/"
 
 /** Whether the whole song under [key] is in the cache, a song that is half there does not count. */
 @OptIn(UnstableApi::class)

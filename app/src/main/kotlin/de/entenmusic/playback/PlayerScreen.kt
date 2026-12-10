@@ -195,12 +195,12 @@ fun PlayerScreen(onBack: () -> Unit) {
             val artists = state.artist.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
             val title = state.title
             val found = if (title.isNullOrBlank()) null else try {
-                lyricsRepo.find(id, Origin.YOUTUBE, title, artists, player.progress().second)
+                lyricsRepo.find(id, SongIds.originOf(id), title, artists, player.progress().second)
             } catch (_: LyricsException) {
                 null
             }
             found?.toState()
-                ?: provider.lyrics(id)?.let { LyricsState.Found(it.text, it.credit) }
+                ?: (if (SongIds.isYouTube(id)) provider.lyrics(id) else null)?.let { LyricsState.Found(it.text, it.credit) }
                 ?: LyricsState.None
         } catch (e: CancellationException) {
             throw e
@@ -796,7 +796,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                         val songId = id ?: return@TextButton
                         scope.launch {
                             val song = try {
-                                provider.songDetails(songId)
+                                if (SongIds.isYouTube(songId)) provider.songDetails(songId) else KnownSongs.get(songId)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {

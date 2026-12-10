@@ -120,6 +120,9 @@ private const val CHECK_INTERVAL_BYTES = 128 * 1024
 internal fun songUri(songId: String): Uri =
     Uri.Builder().scheme(SCHEME).authority(HOST_YOUTUBE).appendPath(songId).build()
 
+/** The address a song of any source carries until the player opens it. */
+internal fun uriForId(id: String): Uri = SongIds.serverIdOf(id)?.let(::serverSongUri) ?: songUri(id)
+
 /** The address a song of the OpenSubsonic server carries, the server is asked for its stream when it plays. */
 internal fun serverSongUri(songId: String): Uri =
     Uri.Builder().scheme(SCHEME).authority(HOST_SUBSONIC).appendPath(songId).build()
@@ -818,7 +821,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
             mediaItems.map {
                 if (it.localConfiguration != null) it
-                else it.buildUpon().setUri(songUri(it.mediaId)).build()
+                else it.buildUpon().setUri(uriForId(it.mediaId)).build()
             }.toMutableList()
         )
     }

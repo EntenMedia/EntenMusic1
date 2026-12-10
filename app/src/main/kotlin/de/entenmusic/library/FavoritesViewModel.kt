@@ -17,6 +17,8 @@
  */
 package de.entenmusic.library
 
+import de.entenmusic.playback.KnownSongs
+import de.entenmusic.playback.SongIds
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -118,7 +120,8 @@ class FavoritesViewModel(
                 }
                 if (!done) {
                     // A song from a search or a chart is not stored yet, the entry of the library links to a stored song
-                    val remote = candidates.remoteSong(songId) ?: youTube.songDetails(songId)
+                    val remote = candidates.remoteSong(songId)
+                        ?: if (SongIds.isYouTube(songId)) youTube.songDetails(songId) else KnownSongs.get(songId)
                     if (remote == null) error("Song $songId konnte nicht geladen werden")
                     store.store(remote)
                     songs.update(songId, mark)

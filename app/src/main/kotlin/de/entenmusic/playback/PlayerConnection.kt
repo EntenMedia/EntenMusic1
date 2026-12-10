@@ -298,7 +298,7 @@ class PlayerConnection(private val context: Context) {
 internal fun PlayableSong.toMediaItem(): MediaItem =
     MediaItem.Builder()
         .setMediaId(id)
-        .setUri(uri ?: songUri(id))
+        .setUri(uri ?: uriForId(id))
         // A station that is an HLS playlist is read by the HLS source, see RoutingMediaSourceFactory
         .setMimeType(if (uri != null && StationListParser.isHlsAddress(uri.toString())) MimeTypes.APPLICATION_M3U8 else null)
         .setMediaMetadata(
