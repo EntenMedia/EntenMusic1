@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -163,7 +164,7 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
                     )
                     Text(stringResource(R.string.disliked_hint), style = MaterialTheme.typography.bodySmall)
                 }
-                androidx.compose.foundation.lazy.items(disliked, key = { "disliked-" + it.songId }) { song ->
+                items(disliked, key = { "disliked-" + it.songId }) { song ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
