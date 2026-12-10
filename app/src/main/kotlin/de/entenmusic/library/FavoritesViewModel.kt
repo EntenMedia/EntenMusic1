@@ -51,6 +51,11 @@ class FavoritesViewModel(
     private val _list = MutableStateFlow<List<UserSongView>>(emptyList())
     val list: StateFlow<List<UserSongView>> = _list.asStateFlow()
 
+    private val _disliked = MutableStateFlow<List<UserSongView>>(emptyList())
+
+    /** The songs marked as not liked. */
+    val disliked: StateFlow<List<UserSongView>> = _disliked.asStateFlow()
+
     private val _sort = MutableStateFlow(FavoriteSort.NEWEST)
     val sort: StateFlow<FavoriteSort> = _sort.asStateFlow()
 
@@ -64,6 +69,7 @@ class FavoritesViewModel(
         viewModelScope.launch {
             try {
                 _list.value = sorted(songs.listLiked(emptySet()), _sort.value)
+                _disliked.value = songs.listDisliked(emptySet())
                 _error.value = null
             } catch (e: CancellationException) {
                 throw e
@@ -79,14 +85,32 @@ class FavoritesViewModel(
     }
 
     /** Marks the song, or takes the mark away when it is one already. */
-    fun toggle(songId: String, currentlyFavorite: Boolean) {
+    fun toggle(songId: String, currentlyFavorite: Boolean) = react(
+        songId,
+        if (currentlyFavorite) null else Clock.System.now(),
+    ) { it.isFavorite() != currentlyFavorite }
+
+    /**
+     * Whether the song is disliked, again whenever it changes. A disliked song is skipped by the
+     * endless mix and can be taken back from the list in the favorites.
+     */
+    fun isDisliked(songId: String): Flow<Boolean> = songs.find(songId).map { it.isDisliked() }
+
+    /** Marks the song as not liked, or takes that back. A disliked song is no favorite any more. */
+    fun dislike(songId: String, currentlyDisliked: Boolean) = react(
+        songId,
+        if (currentlyDisliked) null else Instant.fromEpochMilliseconds(-Clock.System.now().toEpochMilliseconds()),
+    ) { it.isDisliked() != currentlyDisliked }
+
+    /** Sets the reaction of the song (the time of a like, minus the time of a dislike, or none). */
+    private fun react(songId: String, likedAt: Instant?, changed: (UserSongView?) -> Boolean) {
         viewModelScope.launch {
             try {
-                val mark = { it: UserSong -> it.copy(likedAt = if (currentlyFavorite) null else Clock.System.now()) }
+                val mark = { it: UserSong -> it.copy(likedAt = likedAt) }
                 val done = try {
                     songs.update(songId, mark)
                     // An update of a song that is not stored may change nothing and not fail
-                    songs.find(songId).first().isFavorite() != currentlyFavorite
+                    changed(songs.find(songId).first())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -110,6 +134,8 @@ class FavoritesViewModel(
 
     internal companion object {
         fun UserSongView?.isFavorite(): Boolean = this?.likedAt?.isLiked() == true
+
+        fun UserSongView?.isDisliked(): Boolean = this?.likedAt?.let { !it.isLiked() } == true
 
         private fun Instant.isLiked() = toEpochMilliseconds() >= 0
 

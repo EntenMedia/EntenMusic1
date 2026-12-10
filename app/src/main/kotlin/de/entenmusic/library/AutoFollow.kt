@@ -44,6 +44,7 @@ class AutoFollow(
     private val youTube: YouTubeProvider,
     private val store: SongStore,
     private val audio: de.entenmusic.audio.AudioSettings,
+    private val userSongs: me.knighthat.kreate3.database.repository.UserSongRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -65,8 +66,10 @@ class AutoFollow(
                     if (now.mediaId != mediaId || now.hasNext) return@collectLatest
                     handled = mediaId
                     try {
+                        // Songs the person marked as not liked are not queued
+                        val disliked = userSongs.listDislikedIds()
                         val songs = youTube.radio(mediaId).items.map { it.song }
-                            .filter { it.song.id != mediaId }
+                            .filter { it.song.id != mediaId && it.song.id !in disliked }
                             .take(MAX_ADDED)
                         songs.forEach { runCatching { store.store(it) } }
                         DebugLog.i("AutoFollow", "$mediaId: ${songs.size} songs queued") // DEBUGLOG-TEMP

@@ -587,4 +587,8 @@
     <string name="lyrics_settings_live">Immer live abfragen (gespeicherte Kopie nicht verwenden)</string>
     <string name="lyrics_settings_save">Songtext beim Herunterladen mit speichern</string>
     <string name="lyrics_settings_hint">Wenn keine Quelle etwas findet, fragt die App zuletzt YouTube Music. Eigene Dateien lädst du im Player unter dem Songtext.</string>
+    <string name="menu_dislike">Gefällt mir nicht</string>
+    <string name="menu_undislike">Doch wieder erlauben</string>
+    <string name="disliked_title">Gefällt mir nicht (%1$d)</string>
+    <string name="disliked_hint">Diese Songs fügt der Endlos-Mix nicht hinzu. Ein Song, der gerade läuft, wird übersprungen.</string>
 </resources>

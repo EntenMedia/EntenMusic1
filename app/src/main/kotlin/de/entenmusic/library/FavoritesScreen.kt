@@ -68,6 +68,7 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
     val list by viewModel.list.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val disliked by viewModel.disliked.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     var menuSong by remember { mutableStateOf<MenuSong?>(null) }
 
@@ -151,6 +152,38 @@ fun FavoritesScreen(onBack: () -> Unit, viewModel: FavoritesViewModel = koinView
                     }
                 }
                 HorizontalDivider()
+            }
+            if (disliked.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.disliked_title, disliked.size),
+                        modifier = Modifier.padding(top = 16.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    Text(stringResource(R.string.disliked_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                androidx.compose.foundation.lazy.items(disliked, key = { "disliked-" + it.songId }) { song ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+                            Text(song.name ?: song.songId, maxLines = 1)
+                            Text(
+                                song.artists.joinToString(", "),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.TextButton(onClick = { viewModel.dislike(song.songId, true) }) {
+                            Text(stringResource(R.string.menu_undislike))
+                        }
+                    }
+                }
             }
         }
     }

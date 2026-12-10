@@ -88,6 +88,7 @@ fun PlayerControl.icon(): ImageVector = when (this) {
     PlayerControl.EXPORT -> PlayerIcons.Export
     PlayerControl.RESET -> PlayerIcons.Reset
     PlayerControl.DELETE -> PlayerIcons.Delete
+    PlayerControl.DISLIKE -> PlayerIcons.Block
 }
 
 /** The text (string resource) that names the button of [this] control. */
@@ -117,6 +118,7 @@ fun PlayerControl.label(): Int = when (this) {
     PlayerControl.EXPORT -> R.string.menu_export
     PlayerControl.RESET -> R.string.menu_reset
     PlayerControl.DELETE -> R.string.menu_delete
+    PlayerControl.DISLIKE -> R.string.menu_dislike
 }
 
 /** The shape of the cover in [this] layout. */

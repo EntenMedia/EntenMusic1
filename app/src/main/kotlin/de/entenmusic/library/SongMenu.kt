@@ -94,6 +94,7 @@ fun SongMenuSheet(
     val player = koinInject<PlayerConnection>()
     val details by viewModel.details.collectAsStateWithLifecycle()
     val favorite by remember(song.id) { favorites.isFavorite(song.id) }.collectAsStateWithLifecycle(false)
+    val disliked by remember(song.id) { favorites.isDisliked(song.id) }.collectAsStateWithLifecycle(false)
     val playlists by playlistsModel.list.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<MenuDialog?>(null) }
 
@@ -171,6 +172,11 @@ fun SongMenuSheet(
             PlayerControl.EXPORT -> exporter.launch(song.title.take(60))
             PlayerControl.RESET -> dialog = MenuDialog.RESET
             PlayerControl.DELETE -> dialog = MenuDialog.DELETE
+            PlayerControl.DISLIKE -> {
+                if (!disliked && player.state.value.mediaId == song.id) player.next()
+                favorites.dislike(song.id, disliked)
+                onDismiss()
+            }
             else -> onDismiss()
         }
         handled = true
@@ -267,6 +273,12 @@ fun SongMenuSheet(
             MenuRow(PlayerIcons.Info, R.string.menu_details) { dialog = MenuDialog.DETAILS }
             if (song.id in downloadState.downloaded) {
                 MenuRow(PlayerIcons.Export, R.string.menu_export) { exporter.launch(song.title.take(60)) }
+            }
+            MenuRow(PlayerIcons.Block, if (disliked) R.string.menu_undislike else R.string.menu_dislike) {
+                // The song that plays is skipped, a song the person does not like should not go on
+                if (!disliked && player.state.value.mediaId == song.id) player.next()
+                favorites.dislike(song.id, disliked)
+                onDismiss()
             }
             MenuRow(PlayerIcons.Reset, R.string.menu_reset) { dialog = MenuDialog.RESET }
             MenuRow(PlayerIcons.Delete, R.string.menu_delete) { dialog = MenuDialog.DELETE }
