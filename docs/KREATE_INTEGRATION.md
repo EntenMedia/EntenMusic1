@@ -18,7 +18,7 @@ Mit den Modulen kamen auch ihre Unit-Tests (u. a. `YouTubeSignInTest`, `YouTubeL
 
 ## Was bewusst nicht übernommen wurde
 
-- `:lyrics`, `:discord`, `:shazam`, `:api` (Patreon): nicht Teil des Auftrags.
+- `:discord`, `:shazam`, `:api` (Patreon): nicht Teil des Auftrags (Stand 5.12.2026). `:lyrics` ist seit 10.12.2026 übernommen, unverändert.
 - Die Kreate-`app`: Oberfläche, Player, Download, Backup, Updater. EntenMusic bekommt eine eigene
   App-Schicht, wie im Auftrag verlangt (keine umbenannte Kreate-App).
 

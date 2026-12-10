@@ -23,6 +23,17 @@ import androidx.core.net.toUri
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
@@ -100,16 +111,20 @@ import de.entenmusic.ui.SleepControl
 import de.entenmusic.library.AddResult
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.download.SongDownloads
-import de.entenmusic.lyrics.LrcLibClient
-import de.entenmusic.lyrics.LrcLine
-import de.entenmusic.lyrics.LrcParser
+import de.entenmusic.lyrics.LyricsRepository
+import de.entenmusic.lyrics.LyricsSettings
+import de.entenmusic.lyrics.ShownLyrics
+import me.knighthat.kreate3.lyrics.LyricsException
+import me.knighthat.kreate3.lyrics.PlainLyrics
+import me.knighthat.kreate3.lyrics.SyncedLyrics
+import me.knighthat.kreate3.model.LyricsProvider
+import me.knighthat.kreate3.model.Origin
 import de.entenmusic.radio.RadioIds
 import de.entenmusic.ui.isTelevision
 import de.entenmusic.ui.rememberIsWide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.IOException
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -118,10 +133,10 @@ private sealed interface LyricsState {
     data object Hidden : LyricsState
     data object Loading : LyricsState
     data object None : LyricsState
-    data class Found(val text: String, val credit: String?) : LyricsState
+    data class Found(val text: String, val credit: String?, val provider: LyricsProvider? = null) : LyricsState
 
-    /** Lyrics with a time for every line, the one sung now is highlighted. */
-    data class Synced(val lines: List<LrcLine>, val credit: String?) : LyricsState
+    /** Lyrics with a time for every line (and word), the one sung now is highlighted. */
+    data class Timed(val lyrics: SyncedLyrics, val credit: String?, val provider: LyricsProvider?) : LyricsState
     data class Failed(val reason: String?) : LyricsState
 }
 
@@ -142,7 +157,8 @@ private sealed interface SimilarState {
 fun PlayerScreen(onBack: () -> Unit) {
     val player = koinInject<PlayerConnection>()
     val provider = koinInject<YouTubeProvider>()
-    val lrclib = koinInject<LrcLibClient>()
+    val lyricsRepo = koinInject<LyricsRepository>()
+    val lyricsSettings = koinInject<LyricsSettings>()
     val settings = koinInject<PlayerSettings>()
     val look by koinInject<PlayerStyleSettings>().style.collectAsStateWithLifecycle()
     val candidates = koinInject<YouTubeCandidateSource>()
@@ -178,20 +194,56 @@ fun PlayerScreen(onBack: () -> Unit) {
     var notice by remember { mutableStateOf<String?>(null) }
     var similar by remember(id) { mutableStateOf<SimilarState?>(null) }
 
-    LaunchedEffect(id, showLyrics) {
+    // Counts up when lyrics were imported or removed, so they are looked for again
+    var lyricsVersion by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, showLyrics, lyricsVersion) {
         if (!showLyrics || id == null || radio) {
             lyrics = LyricsState.Hidden
             return@LaunchedEffect
         }
         lyrics = LyricsState.Loading
         lyrics = try {
-            fromLrclib(lrclib, state.title, state.artist, player.progress().second)
+            val artists = state.artist.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val title = state.title
+            val found = if (title.isNullOrBlank()) null else try {
+                lyricsRepo.find(id, Origin.YOUTUBE, title, artists, player.progress().second)
+            } catch (_: LyricsException) {
+                null
+            }
+            found?.toState()
                 ?: provider.lyrics(id)?.let { LyricsState.Found(it.text, it.credit) }
                 ?: LyricsState.None
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LyricsState.Failed(e.message)
+        }
+    }
+
+    val importContext = LocalContext.current
+    val importLyrics = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val song = id
+        if (uri == null || song == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    importContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        val buffer = ByteArray(LYRICS_FILE_LIMIT + 1)
+                        var filled = 0
+                        while (filled < buffer.size) {
+                            val read = stream.read(buffer, filled, buffer.size - filled)
+                            if (read < 0) break
+                            filled += read
+                        }
+                        if (filled > LYRICS_FILE_LIMIT) null else String(buffer, 0, filled, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            if (text.isNullOrBlank() || lyricsRepo.import(song, text) == null) {
+                notice = resources.getString(R.string.player_lyrics_import_failed)
+            } else {
+                lyricsVersion++
+            }
         }
     }
 
@@ -540,41 +592,52 @@ fun PlayerScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.error,
                     )
 
-                    is LyricsState.Synced -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val active = LrcParser.activeIndex(shown.lines, (dragging ?: position.toFloat()).toLong())
-                        // The line before, the one sung now and the next ones
+                    is LyricsState.Timed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val now = (dragging ?: position.toFloat()).toLong()
+                        val lines = shown.lyrics.lines.sortedBy { it.start }
+                        // The line sung now is the last main line that has started
+                        val active = lines.indexOfLast { !it.background && it.start.inWholeMilliseconds <= now }
                         val from = (active - 1).coerceAtLeast(0)
-                        shown.lines.subList(from, (active + 4).coerceAtMost(shown.lines.size)).forEachIndexed { offset, line ->
+                        val size = lyricsSettings.sizeSp
+                        lines.subList(from, (active + 5).coerceIn(from, lines.size)).forEachIndexed { offset, line ->
                             val current = from + offset == active
+                            val dim = MaterialTheme.colorScheme.onSurfaceVariant
+                            val lit = MaterialTheme.colorScheme.secondary
+                            val sung = line.words.isNotEmpty() && current
                             Text(
-                                line.text.ifBlank { "♪" },
+                                if (sung) buildAnnotatedString {
+                                    line.words.forEach { word ->
+                                        withStyle(SpanStyle(color = if (word.start.inWholeMilliseconds <= now) lit else dim)) {
+                                            append(word.text)
+                                        }
+                                    }
+                                } else AnnotatedString(line.text.ifBlank { "♪" }),
                                 modifier = Modifier.padding(vertical = 2.dp),
                                 textAlign = TextAlign.Center,
-                                style = if (current) MaterialTheme.typography.titleLarge
-                                else MaterialTheme.typography.bodyLarge,
-                                color = if (current) MaterialTheme.colorScheme.secondary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = (if (current) size + 4 else if (line.background) size - 3 else size).sp,
+                                fontStyle = if (line.background) FontStyle.Italic else null,
+                                color = if (current) lit else dim,
                             )
                         }
-                        shown.credit?.let {
-                            Text(
-                                it,
-                                modifier = Modifier.padding(top = 8.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        LyricsFooter(shown.credit, shown.provider, importLyrics, id) {
+                            scope.launch {
+                                lyricsRepo.remove(it)
+                                lyricsVersion++
+                            }
                         }
                     }
 
                     is LyricsState.Found -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(shown.text, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
-                        shown.credit?.let {
-                            Text(
-                                it,
-                                modifier = Modifier.padding(top = 8.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Text(
+                            shown.text,
+                            textAlign = TextAlign.Center,
+                            fontSize = lyricsSettings.sizeSp.sp,
+                        )
+                        LyricsFooter(shown.credit, shown.provider, importLyrics, id) {
+                            scope.launch {
+                                lyricsRepo.remove(it)
+                                lyricsVersion++
+                            }
                         }
                     }
                 }
@@ -853,26 +916,41 @@ private fun UpNext(
     }
 }
 
-/** LRCLIB's lyrics for the song, `null` when it has none or can't be reached (YouTube's are used then). */
-private suspend fun fromLrclib(client: LrcLibClient, title: String?, artist: String?, lengthMs: Long): LyricsState? {
-    if (title.isNullOrBlank() || artist.isNullOrBlank()) return null
-    val found = try {
-        client.find(title, artist.substringBefore(",").trim(), (lengthMs / 1000).toInt().takeIf { it > 0 })
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: IOException) {
-        null
-    } ?: return null
-
-    val lines = found.synced?.let(LrcParser::parse).orEmpty()
-    return when {
-        lines.isNotEmpty() -> LyricsState.Synced(lines, CREDIT)
-        found.plain != null -> LyricsState.Found(found.plain, CREDIT)
-        else -> null
-    }
+/** The lyrics a repository found, as the player shows them. */
+private fun ShownLyrics.toState(): LyricsState = when (val shown = content) {
+    is SyncedLyrics -> LyricsState.Timed(shown, credit, provider)
+    is PlainLyrics -> LyricsState.Found(shown.text, credit, provider)
 }
 
-private const val CREDIT = "Quelle: LRCLIB"
+/** Largest lyrics file taken, in bytes: a book is not a song. */
+private const val LYRICS_FILE_LIMIT = 1_000_000
+
+/** Who the lyrics are from, and the way to load a file of the person's own or drop the one loaded. */
+@Composable
+private fun LyricsFooter(
+    credit: String?,
+    provider: LyricsProvider?,
+    importLyrics: androidx.activity.result.ActivityResultLauncher<Array<String>>,
+    songId: String?,
+    onRemove: (String) -> Unit,
+) {
+    credit?.let {
+        Text(
+            it,
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { importLyrics.launch(arrayOf("text/*", "application/xml", "application/octet-stream")) }) {
+            Text(stringResource(R.string.player_lyrics_import))
+        }
+        if (provider == LyricsProvider.FILE && songId != null) {
+            TextButton(onClick = { onRemove(songId) }) { Text(stringResource(R.string.player_lyrics_remove)) }
+        }
+    }
+}
 
 private fun clock(ms: Long): String {
     val seconds = ms / 1000

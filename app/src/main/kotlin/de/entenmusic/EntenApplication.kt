@@ -30,6 +30,7 @@ import de.entenmusic.backup.PendingRestore
 import co.touchlab.kermit.Severity
 import me.knighthat.kreate3.database.databaseModule
 import me.knighthat.kreate3.preferences.preferencesModule
+import me.knighthat.kreate3.lyrics.lyricsModule
 import me.knighthat.kreate3.provider.providerModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -55,6 +56,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
                 preferencesModule,
                 networkModule,
                 providerModule,
+                lyricsModule,
                 uiModule,
             )
         }

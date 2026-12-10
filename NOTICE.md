@@ -4,7 +4,7 @@ EntenMusic steht unter der **GNU General Public License v3.0 oder später** (sie
 
 ## Übernommener Code
 
-Die Module `model`, `preferences`, `database` und `provider` stammen aus
+Die Module `model`, `preferences`, `database`, `provider` und (seit 10.12.2026) `lyrics` stammen aus
 [Kreate](https://github.com/knighthat/Kreate) (Branch `kreate3`, Copyright (C) 2026 KnightHat,
 GPL-3.0-or-later) und sind **unverändert übernommen**: gleiche Pakete (`me.knighthat.kreate3.*`),
 gleiche Copyright-Köpfe. Das ist Absicht, siehe `docs/KREATE_INTEGRATION.md`.

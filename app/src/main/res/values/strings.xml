@@ -578,4 +578,13 @@
     <string name="subsonic_err_rejected">Der Server hat die Anmeldung abgelehnt (Benutzername, Passwort oder Schlüssel falsch).</string>
     <string name="subsonic_err_unreachable">Der Server ist nicht erreichbar (Adresse, Netzwerk oder Server prüfen).</string>
     <string name="queue_keep">Warteschlange beim nächsten Start wiederherstellen</string>
+    <string name="player_lyrics_import">Eigene Lyrics-Datei laden</string>
+    <string name="player_lyrics_remove">Geladene Lyrics entfernen</string>
+    <string name="player_lyrics_import_failed">Die Datei konnte nicht gelesen werden (Text, LRC oder TTML, höchstens 1 MB).</string>
+    <string name="lyrics_settings_title">Songtext</string>
+    <string name="lyrics_settings_size">Schriftgröße: %1$d sp</string>
+    <string name="lyrics_settings_sources">Quellen, in der Reihenfolge, in der gefragt wird</string>
+    <string name="lyrics_settings_live">Immer live abfragen (gespeicherte Kopie nicht verwenden)</string>
+    <string name="lyrics_settings_save">Songtext beim Herunterladen mit speichern</string>
+    <string name="lyrics_settings_hint">Wenn keine Quelle etwas findet, fragt die App zuletzt YouTube Music. Eigene Dateien lädst du im Player unter dem Songtext.</string>
 </resources>

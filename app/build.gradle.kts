@@ -107,6 +107,7 @@ dependencies {
     implementation(project(":preferences"))
     implementation(project(":database"))
     implementation(project(":provider"))
+    implementation(project(":lyrics"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

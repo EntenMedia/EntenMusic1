@@ -138,6 +138,10 @@ fun SettingsScreen(
                 KeepQueueRow()
             }
 
+            Group(R.string.lyrics_settings_title, PlayerIcons.Lyrics) {
+                LyricsSettingsBlock()
+            }
+
             Group(R.string.player_look_title, PlayerIcons.Tune) {
                 PlayerLookBlock()
             }
@@ -534,4 +538,69 @@ private fun KeepQueueRow() {
         keep = on
         settings.keepQueue = on
     }
+}
+
+/** Size of the lyrics, which sources are asked and in which order, and how lyrics are kept. */
+@Composable
+private fun LyricsSettingsBlock() {
+    val settings = org.koin.compose.koinInject<de.entenmusic.lyrics.LyricsSettings>()
+    var size by remember { mutableStateOf(settings.sizeSp) }
+    var live by remember { mutableStateOf(settings.alwaysLive) }
+    var save by remember { mutableStateOf(settings.saveWithDownload) }
+    var sources by remember { mutableStateOf(settings.sources) }
+    val all = de.entenmusic.lyrics.LyricsSettings.CHOOSABLE
+    // The chosen ones in their order, then the ones left out
+    val rows = sources + all.filter { it !in sources }
+
+    Text(stringResource(R.string.lyrics_settings_size, size), style = MaterialTheme.typography.bodyMedium)
+    androidx.compose.material3.Slider(
+        value = size.toFloat(),
+        onValueChange = { size = it.toInt() },
+        onValueChangeFinished = { settings.sizeSp = size },
+        valueRange = de.entenmusic.lyrics.LyricsSettings.MIN_SIZE.toFloat()..de.entenmusic.lyrics.LyricsSettings.MAX_SIZE.toFloat(),
+    )
+    Text(stringResource(R.string.lyrics_settings_sources), style = MaterialTheme.typography.bodyMedium)
+    rows.forEach { provider ->
+        val on = provider in sources
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = on, onCheckedChange = { enable ->
+                sources = if (enable) sources + provider else sources - provider
+                settings.sources = sources
+            })
+            Text(
+                when (provider) {
+                    me.knighthat.kreate3.model.LyricsProvider.BETTER_LYRICS -> "Better Lyrics"
+                    me.knighthat.kreate3.model.LyricsProvider.LYRICS_PLUS -> "LyricsPlus"
+                    else -> "LRCLIB"
+                },
+                modifier = Modifier.weight(1f),
+            )
+            if (on) {
+                val at = sources.indexOf(provider)
+                androidx.compose.material3.TextButton(
+                    enabled = at > 0,
+                    onClick = {
+                        sources = sources.toMutableList().also { it.add(at - 1, it.removeAt(at)) }
+                        settings.sources = sources
+                    },
+                ) { Text("▲") }
+                androidx.compose.material3.TextButton(
+                    enabled = at < sources.lastIndex,
+                    onClick = {
+                        sources = sources.toMutableList().also { it.add(at + 1, it.removeAt(at)) }
+                        settings.sources = sources
+                    },
+                ) { Text("▼") }
+            }
+        }
+    }
+    SwitchRow(R.string.lyrics_settings_live, live) { on ->
+        live = on
+        settings.alwaysLive = on
+    }
+    SwitchRow(R.string.lyrics_settings_save, save) { on ->
+        save = on
+        settings.saveWithDownload = on
+    }
+    Text(stringResource(R.string.lyrics_settings_hint), style = MaterialTheme.typography.bodySmall)
 }
