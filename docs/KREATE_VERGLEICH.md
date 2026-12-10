@@ -33,9 +33,10 @@ eingehängt**; es fehlte die Oberfläche der App.
 | Punkt | Kreate-Einstellung | Status |
 |---|---|---|
 | OpenSubsonic-Einstellungen (Schalter, Adresse, Anmeldung, Zertifikat, Test) | `OPEN_SUBSONIC_*` | **gebaut** (Einstellungen → Quellen) |
-| OpenSubsonic: Suche, Bibliothek, Wiedergabe in der App | – | offen (Wiedergabe löst bisher nur `entenmusic://youtube/<id>` auf, siehe `StreamDataSources.kt`) |
+| OpenSubsonic: Suche, Wiedergabe, Cover | – | **gebaut** (CI grün, ungetestet): Suche zeigt Songs des Servers vor denen von YouTube, Wiedergabe über `entenmusic://opensubsonic/<id>` mit Qualität WLAN/mobil aus den Einstellungswerten, Cover über `ServerCoverFetcher` (Anmeldung und vertraute Zertifikate). **Noch offen:** Alben, Interpreten, Playlists des Servers durchsuchen/öffnen, Downloads von Server-Songs, Lyrics-Abfrage mit Herkunft Server |
+| Qualität im Einstellungsbild des Servers, Direct Play, Sync | – | offen (Werte existieren in den Preferences, nur der Bildschirm fehlt) |
 | OpenSubsonic: Qualität WLAN/mobil, Direct Play, ReplayGain, Proxy, Sync | `OPEN_SUBSONIC_QUALITY_*`, `_DIRECT_PLAY`, `_REPLAY_GAIN_LUFS`, `_PROXY_*`, `_SYNC_*` | offen |
-| Herkunftsfilter (Startseite, Suche, Listen) | `HOME_*_ORIGINS`, `SEARCH_ORIGIN` | offen |
+| Herkunftsfilter (Startseite, Suche, Listen) | `HOME_*_ORIGINS`, `SEARCH_ORIGIN` | Suche **gebaut** (Alle / YouTube Music / Eigener Server, nur sichtbar bei eingeschaltetem Server); Startseite und Listen offen |
 | Lokale Songs: Scan, Intervall, Lautstärke | `LOCAL_SCAN`, `LOCAL_SCAN_INTERVAL`, `LOCAL_LOUDNESS` | offen (prüfen, was die App schon liest) |
 
 ### B. Wiedergabe

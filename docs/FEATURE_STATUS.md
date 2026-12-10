@@ -447,3 +447,10 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - **Songtext:** Modul `:lyrics` aus Kreate unverändert übernommen. Quellen Better Lyrics, LyricsPlus, LRCLIB mit Auswahl und Reihenfolge, YouTube Music zuletzt. Schriftgröße, „immer live“, eigene Datei laden (Text, LRC, TTML, bis 1 MB), Wort-Hervorhebung. Optional beim Download mitspeichern (aus). **Nicht geprüft:** ob Better Lyrics und LyricsPlus (Dienste Dritter) im Moment antworten; der Alt-Code `LrcLibClient` bleibt ungenutzt im Repo.
 - **Gefällt mir nicht:** Menüeintrag, Liste mit Zurücknehmen, Endlos-Mix lässt abgelehnte Songs aus, ein laufender Song wird übersprungen. Radio und Charts filtern sie noch nicht.
 - Offen aus diesem Auftrag: siehe `docs/KREATE_VERGLEICH.md`.
+
+## 10.12.2026 (mittags), OpenSubsonic: Suche und Wiedergabe (CI grün, nicht am Gerät getestet)
+- Die Suche fragt bei eingeschaltetem Server beide Quellen gleichzeitig und zeigt die Songs des Servers zuerst. Antwortet eine Quelle nicht, steht die Meldung über der Liste. Chips „Alle / YouTube Music / Eigener Server“ erscheinen nur, wenn der Server an ist.
+- Songs vom Server spielen über eine eigene Adresse (`entenmusic://opensubsonic/<id>`), der Stream kommt vom Server in der Qualität für WLAN oder mobil (Werte aus den Preferences, im Bildschirm noch nicht einstellbar). Die Anfragen laufen über den Client, der selbstsignierte Zertifikate und den Proxy dieses Servers kennt.
+- Cover vom Server lädt ein eigener Coil-Fetcher (die Cover-Adresse enthält keine Anmeldung).
+- **Nicht gebaut:** Alben, Interpreten und Playlists des Servers, Downloads von Server-Songs (der Download-Schlüssel kennt nur YouTube), Songtext-Herkunft „Server“ (die Songtext-Suche nimmt für Songs vom Server noch YouTube als Herkunft an), Sync von Favoriten mit dem Server.
+- **Ungeprüft:** Ich habe keinen Server zum Ausprobieren; ob Anmeldung, Stream und Cover gegen Navidrome laufen, zeigt erst ein Test am Gerät.
