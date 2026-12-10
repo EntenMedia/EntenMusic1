@@ -436,3 +436,8 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 ## 9.12.2026 (nachts), Anmeldung wieder möglich
 - Nach der Beschränkung des Anmeldefensters lud die YouTube-Anmeldung nach Eingabe von E-Mail und Passwort endlos (Nutzer). Wahrscheinliche Ursache (nicht bestätigt): Googles Anmeldung wechselt zwischen mehreren Domains, und eine davon (z. B. eine Länder-Domain wie google.de) war nicht erlaubt. Erlaubt sind jetzt https-Seiten von google.<Land>, youtube.com, gstatic.com, googleusercontent.com, googleapis.com, ggpht.com und googlevideo.com. Abgelehnte Adressen schreibt das Debug-Log (nur Schema und Host) als `SignIn blocked …`, damit eine weitere Ursache sichtbar wird. Nicht am Gerät getestet.
 - Wiedergabe-Dienst (Verbindungsbeschränkung) am Gerät bestätigt: Benachrichtigung, Sperrbildschirm und Kopfhörer-Tasten funktionieren. **Android Auto ungetestet, bewusst zurückgestellt** (nicht ins Auto gefahren); falls es dort nicht verbindet, fehlt der Client in `TrustedControllers`.
+
+## 10.12.2026, Übernahme aus Kreate: Plan und erster Schritt
+- Der Vergleich mit Kreate steht in `docs/KREATE_VERGLEICH.md` (mit Status je Punkt und Fundorten in Kreate). Alles daraus wird übernommen, außer dem Setup-Assistenten.
+- **Gebaut (CI grün, nicht am Gerät getestet):** Einstellungen → Quellen → „OpenSubsonic-Server“: Schalter, Adresse, Anmeldung (Passwort oder API-Schlüssel), selbstsignierte Zertifikate, Verbindungstest mit Meldung.
+- **Noch nicht vorhanden:** Suche, Bibliothek und Wiedergabe über den Server. Die Wiedergabe löst bisher nur YouTube-Adressen auf (`StreamDataSources.kt`). Ohne diese Schritte bringt die Anmeldung allein noch keine Musik aus dem Server.
