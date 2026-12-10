@@ -28,4 +28,9 @@ class PlayerSettings(context: Context) {
     var openOnPlay: Boolean
         get() = store.getBoolean("open_on_play", true)
         set(value) = store.edit { putBoolean("open_on_play", value) }
+
+    /** Whether the queue is kept and put back when the app starts again. */
+    var keepQueue: Boolean
+        get() = store.getBoolean("keep_queue", true)
+        set(value) = store.edit { putBoolean("keep_queue", value) }
 }

@@ -577,4 +577,5 @@
     <string name="subsonic_err_not_subsonic">Unter der Adresse antwortet kein Subsonic-Server.</string>
     <string name="subsonic_err_rejected">Der Server hat die Anmeldung abgelehnt (Benutzername, Passwort oder Schlüssel falsch).</string>
     <string name="subsonic_err_unreachable">Der Server ist nicht erreichbar (Adresse, Netzwerk oder Server prüfen).</string>
+    <string name="queue_keep">Warteschlange beim nächsten Start wiederherstellen</string>
 </resources>

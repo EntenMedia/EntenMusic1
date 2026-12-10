@@ -135,6 +135,7 @@ fun SettingsScreen(
 
             Group(R.string.settings_section_playback, PlayerIcons.Play) {
                 Entry(R.string.alarm_title, PlayerIcons.Alarm, onOpenAlarm)
+                KeepQueueRow()
             }
 
             Group(R.string.player_look_title, PlayerIcons.Tune) {
@@ -522,4 +523,15 @@ private fun DownloadSettingsBlock() {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** The switch that keeps the queue for the next start of the app, see `QueuePersistence`. */
+@Composable
+private fun KeepQueueRow() {
+    val settings = org.koin.compose.koinInject<de.entenmusic.playback.PlayerSettings>()
+    var keep by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(settings.keepQueue) }
+    SwitchRow(R.string.queue_keep, keep) { on ->
+        keep = on
+        settings.keepQueue = on
+    }
 }

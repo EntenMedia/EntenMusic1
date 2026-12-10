@@ -163,6 +163,7 @@ class PlaybackService : MediaLibraryService() {
         private const val ROUTE_SETTLE_MS = 700L
     }
     private lateinit var picker: StreamPicker
+    private var queuePersistence: QueuePersistence? = null
 
     /** The song whose refused address was asked again once, so a second refusal moves on. */
     private var retriedId: String? = null
@@ -194,6 +195,12 @@ class PlaybackService : MediaLibraryService() {
             .launchIn(mainScope)
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+        val settings = PlayerSettings(this)
+        queuePersistence = QueuePersistence(player, java.io.File(noBackupFilesDir, "queue.json"), mainScope) { settings.keepQueue }
+            .also {
+                it.restore()
+                it.start()
+            }
         watchOutputDevices()
     }
 
@@ -384,6 +391,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         deviceCallback?.let { getSystemService(AudioManager::class.java)?.unregisterAudioDeviceCallback(it) }
         deviceCallback = null
+        queuePersistence?.saveNow()
+        queuePersistence?.stop()
+        queuePersistence = null
         mainScope.cancel()
         effects.release()
         recorder.record(timer.finish(SystemClock.elapsedRealtime()))
