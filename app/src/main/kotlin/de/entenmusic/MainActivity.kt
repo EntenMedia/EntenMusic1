@@ -41,9 +41,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import de.entenmusic.account.OpenSubsonicScreen
 import de.entenmusic.account.AccountScreen
 import de.entenmusic.account.YouTubeSignInScreen
@@ -100,9 +97,6 @@ import androidx.lifecycle.lifecycleScope
 import de.entenmusic.playback.VoiceSearch
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
-
-/** The screens there are until the real navigation comes in step 6. */
-private enum class Screen { HOME, ACCOUNT, SIGN_IN, PLAYLISTS, PLAYLIST, RADIO, CHARTS, IMPORT, ENTE, UPDATE, BACKUP, PROFILES, ALARM, PLAYER, SMARTHOME, SETTINGS, CLOUDAI, HOMEORDER, DEBUGLOG, REMOTE, FAVORITES, YTPLAYLISTS, HISTORY, SUBSONIC }
 
 class MainActivity : ComponentActivity() {
 
@@ -227,58 +221,27 @@ class MainActivity : ComponentActivity() {
             ) {
             EntenTheme(choice, font, contrast) {
               ProfileScope(profileId) {
-                var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-                var playlistId by rememberSaveable { mutableStateOf(0L) }
-                // Back from a playlist leads where it was opened: the home screen or the list of playlists
-                var playlistReturn by rememberSaveable { mutableStateOf(Screen.PLAYLISTS) }
-                // Where the back button of the player leads: the screen a song was started on
-                // The playlist or album of YouTube Music on show: what it is, shown before it plays
-                var remoteKind by rememberSaveable { mutableStateOf(RemoteKind.PLAYLIST.name) }
-                var remoteReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
-                var remoteId by rememberSaveable { mutableStateOf("") }
-                var remoteTitle by rememberSaveable { mutableStateOf("") }
-                var remoteImage by rememberSaveable { mutableStateOf<String?>(null) }
+                val stack = rememberBackStack()
+                val screen = stack.top.screen
                 val navigator = koinInject<RemoteNavigator>()
+                // A playlist, album or artist asked for by a menu or a link opens on top of what is shown
                 LaunchedEffect(navigator) {
                     navigator.target.collect { target ->
                         if (target != null) {
-                            remoteKind = target.kind.name
-                            remoteId = target.id
-                            remoteTitle = target.title
-                            remoteImage = target.image
-                            remoteReturn = screen
-                            screen = Screen.REMOTE
+                            stack.push(Route(Screen.REMOTE, target.id, target.title, target.image, target.kind.name))
                             navigator.consumed()
                         }
                     }
                 }
-                var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
                 LaunchedEffect(screen) { DebugLog.i("Screen", screen.name) } // DEBUGLOG-TEMP
                 // Starting a song shows the player with its cover, as the user asked for
                 LaunchedEffect(Unit) {
                     player.playStarted.collect {
-                        if (screen != Screen.PLAYER && playerSettings.openOnPlay) {
-                            playerReturn = screen
-                            screen = Screen.PLAYER
-                        }
+                        if (stack.top.screen != Screen.PLAYER && playerSettings.openOnPlay) stack.push(Screen.PLAYER)
                     }
                 }
-                // What belongs to the settings goes back to them, the other screens to the home screen
-                val settingsChildren = setOf(
-                    Screen.ACCOUNT, Screen.PROFILES, Screen.ALARM, Screen.BACKUP,
-                    Screen.UPDATE, Screen.SMARTHOME, Screen.SUBSONIC, Screen.CLOUDAI, Screen.HOMEORDER, Screen.DEBUGLOG, // DEBUGLOG-TEMP
-                )
-                BackHandler(enabled = screen in settingsChildren) { screen = Screen.SETTINGS }
-                // The import is opened from the settings and from the playlists, back leads where it came from
-                var importReturn by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
-                BackHandler(enabled = screen == Screen.YTPLAYLISTS) { screen = Screen.PLAYLISTS }
-                BackHandler(enabled = screen == Screen.IMPORT) { screen = importReturn }
-                BackHandler(
-                    enabled = screen in setOf(Screen.PLAYLISTS, Screen.RADIO, Screen.CHARTS, Screen.ENTE, Screen.SETTINGS, Screen.FAVORITES, Screen.HISTORY),
-                ) { screen = Screen.HOME }
-                BackHandler(enabled = screen == Screen.PLAYER) { screen = playerReturn }
-                BackHandler(enabled = screen == Screen.REMOTE) { screen = remoteReturn }
-                BackHandler(enabled = screen == Screen.PLAYLIST) { screen = playlistReturn }
+                // The back button takes the screen in front off the stack, on the home screen it leaves the app
+                BackHandler(enabled = stack.canGoBack) { stack.pop() }
 
                 val playerState by player.state.collectAsStateWithLifecycle()
                 val showBar = playerState.hasMedia && screen != Screen.HOME && screen != Screen.PLAYER &&
@@ -290,126 +253,93 @@ class MainActivity : ComponentActivity() {
                         .weight(1f)
                         .then(if (showBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
                 ) {
+                val back = { stack.pop() }
                 when (screen) {
                     Screen.HOME -> StatusScreen(
-                        onOpenPlaylists = { screen = Screen.PLAYLISTS },
-                        onOpenRadio = { screen = Screen.RADIO },
-                        onOpenCharts = { screen = Screen.CHARTS },
-                        onOpenFavorites = { screen = Screen.FAVORITES },
-                        onOpenHistory = { screen = Screen.HISTORY },
-                        onOpenEnte = { screen = Screen.ENTE },
-                        onOpenSettings = { screen = Screen.SETTINGS },
+                        onOpenPlaylists = { stack.push(Screen.PLAYLISTS) },
+                        onOpenRadio = { stack.push(Screen.RADIO) },
+                        onOpenCharts = { stack.push(Screen.CHARTS) },
+                        onOpenFavorites = { stack.push(Screen.FAVORITES) },
+                        onOpenHistory = { stack.push(Screen.HISTORY) },
+                        onOpenEnte = { stack.push(Screen.ENTE) },
+                        onOpenSettings = { stack.push(Screen.SETTINGS) },
                         onOpenRemote = { album, id, title, image ->
-                            remoteKind = (if (album) RemoteKind.ALBUM else RemoteKind.PLAYLIST).name
-                            remoteReturn = Screen.HOME
-                            remoteId = id
-                            remoteTitle = title
-                            remoteImage = image
-                            screen = Screen.REMOTE
+                            stack.push(Route(Screen.REMOTE, id, title, image, (if (album) RemoteKind.ALBUM else RemoteKind.PLAYLIST).name))
                         },
-                        onOpenPlayer = {
-                            playerReturn = Screen.HOME
-                            screen = Screen.PLAYER
-                        },
-                        onOpenPlaylist = {
-                            playlistId = it
-                            playlistReturn = Screen.HOME
-                            screen = Screen.PLAYLIST
-                        },
+                        onOpenPlayer = { stack.push(Screen.PLAYER) },
+                        onOpenPlaylist = { stack.push(Route(Screen.PLAYLIST, it.toString())) },
                     )
 
-                    Screen.PLAYER -> PlayerScreen(onBack = { screen = playerReturn })
-
-                    Screen.SMARTHOME -> SmartHomeScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.SUBSONIC -> OpenSubsonicScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.ALARM -> AlarmScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.PROFILES -> ProfilesScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.BACKUP -> BackupScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.UPDATE -> UpdateScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.ENTE -> EnteScreen(onBack = { screen = Screen.HOME })
-
-                    Screen.CLOUDAI -> CloudAiScreen(onBack = { screen = Screen.SETTINGS })
-                    Screen.HOMEORDER -> HomeOrderScreen(onBack = { screen = Screen.SETTINGS })
-
-                    Screen.DEBUGLOG -> DebugLogScreen(onBack = { screen = Screen.SETTINGS }) // DEBUGLOG-TEMP
+                    Screen.PLAYER -> PlayerScreen(onBack = back)
+                    Screen.SMARTHOME -> SmartHomeScreen(onBack = back)
+                    Screen.SUBSONIC -> OpenSubsonicScreen(onBack = back)
+                    Screen.ALARM -> AlarmScreen(onBack = back)
+                    Screen.PROFILES -> ProfilesScreen(onBack = back)
+                    Screen.BACKUP -> BackupScreen(onBack = back)
+                    Screen.UPDATE -> UpdateScreen(onBack = back)
+                    Screen.ENTE -> EnteScreen(onBack = back)
+                    Screen.CLOUDAI -> CloudAiScreen(onBack = back)
+                    Screen.HOMEORDER -> HomeOrderScreen(onBack = back)
+                    Screen.DEBUGLOG -> DebugLogScreen(onBack = back) // DEBUGLOG-TEMP
 
                     Screen.SETTINGS -> SettingsScreen(
-                        onBack = { screen = Screen.HOME },
-                        onOpenAccount = { screen = Screen.ACCOUNT },
-                        onOpenProfiles = { screen = Screen.PROFILES },
-                        onOpenAlarm = { screen = Screen.ALARM },
-                        onOpenBackup = { screen = Screen.BACKUP },
-                        onOpenImport = {
-                            importReturn = Screen.SETTINGS
-                            screen = Screen.IMPORT
-                        },
-                        onOpenCloudAi = { screen = Screen.CLOUDAI },
-                        onOpenHomeOrder = { screen = Screen.HOMEORDER },
-                        onOpenSmartHome = { screen = Screen.SMARTHOME },
-                        onOpenSubsonic = { screen = Screen.SUBSONIC },
-                        onOpenUpdate = { screen = Screen.UPDATE },
-                        onOpenDebugLog = { screen = Screen.DEBUGLOG }, // DEBUGLOG-TEMP
+                        onBack = back,
+                        onOpenAccount = { stack.push(Screen.ACCOUNT) },
+                        onOpenProfiles = { stack.push(Screen.PROFILES) },
+                        onOpenAlarm = { stack.push(Screen.ALARM) },
+                        onOpenBackup = { stack.push(Screen.BACKUP) },
+                        onOpenImport = { stack.push(Screen.IMPORT) },
+                        onOpenCloudAi = { stack.push(Screen.CLOUDAI) },
+                        onOpenHomeOrder = { stack.push(Screen.HOMEORDER) },
+                        onOpenSmartHome = { stack.push(Screen.SMARTHOME) },
+                        onOpenSubsonic = { stack.push(Screen.SUBSONIC) },
+                        onOpenUpdate = { stack.push(Screen.UPDATE) },
+                        onOpenDebugLog = { stack.push(Screen.DEBUGLOG) }, // DEBUGLOG-TEMP
                     )
 
-                    Screen.IMPORT -> ImportScreen(onBack = { screen = importReturn })
+                    Screen.IMPORT -> ImportScreen(onBack = back)
+                    Screen.FAVORITES -> FavoritesScreen(onBack = back)
+                    Screen.HISTORY -> de.entenmusic.library.HistoryScreen(onBack = back)
 
-                    Screen.FAVORITES -> FavoritesScreen(onBack = { screen = Screen.HOME })
-                    Screen.HISTORY -> de.entenmusic.library.HistoryScreen(onBack = { screen = Screen.HOME })
+                    Screen.REMOTE -> {
+                        val route = stack.top
+                        RemoteListScreen(
+                            kind = RemoteKind.entries.firstOrNull { it.name == route.kind } ?: RemoteKind.PLAYLIST,
+                            id = route.id,
+                            title = route.title,
+                            image = route.image,
+                            onBack = back,
+                        )
+                    }
 
-                    Screen.REMOTE -> RemoteListScreen(
-                        kind = RemoteKind.valueOf(remoteKind),
-                        id = remoteId,
-                        title = remoteTitle,
-                        image = remoteImage,
-                        onBack = { screen = remoteReturn },
-                    )
-
-                    Screen.CHARTS -> ChartsScreen(onBack = { screen = Screen.HOME })
-
-                    Screen.RADIO -> RadioScreen(onBack = { screen = Screen.HOME })
-
-                    Screen.YTPLAYLISTS -> YouTubePlaylistsScreen(onBack = { screen = Screen.PLAYLISTS })
+                    Screen.CHARTS -> ChartsScreen(onBack = back)
+                    Screen.RADIO -> RadioScreen(onBack = back)
+                    Screen.YTPLAYLISTS -> YouTubePlaylistsScreen(onBack = back)
 
                     Screen.PLAYLISTS -> PlaylistsScreen(
-                        onBack = { screen = Screen.HOME },
-                        onOpenYouTube = { screen = Screen.YTPLAYLISTS },
-                        onOpenImport = {
-                            importReturn = Screen.PLAYLISTS
-                            screen = Screen.IMPORT
-                        },
-                        onOpen = {
-                            playlistId = it
-                            playlistReturn = Screen.PLAYLISTS
-                            screen = Screen.PLAYLIST
-                        },
+                        onBack = back,
+                        onOpenYouTube = { stack.push(Screen.YTPLAYLISTS) },
+                        onOpenImport = { stack.push(Screen.IMPORT) },
+                        onOpen = { stack.push(Route(Screen.PLAYLIST, it.toString())) },
                     )
 
                     Screen.PLAYLIST -> PlaylistDetailScreen(
-                        playlistId = playlistId,
-                        onBack = { screen = playlistReturn },
+                        playlistId = stack.top.id.toLongOrNull() ?: 0L,
+                        onBack = back,
                     )
 
                     Screen.ACCOUNT -> AccountScreen(
-                        onBack = { screen = Screen.SETTINGS },
-                        onSignIn = { screen = Screen.SIGN_IN },
+                        onBack = back,
+                        onSignIn = { stack.push(Screen.SIGN_IN) },
                     )
 
                     Screen.SIGN_IN -> YouTubeSignInScreen(
-                        onBack = { screen = Screen.ACCOUNT },
-                        onSignedIn = { screen = Screen.ACCOUNT },
+                        onBack = back,
+                        onSignedIn = back,
                     )
                 }
                 }
-                if (showBar) NowPlayingBar(playerState, player) {
-                    playerReturn = screen
-                    screen = Screen.PLAYER
-                }
+                if (showBar) NowPlayingBar(playerState, player) { stack.push(Screen.PLAYER) }
                 }
                 // The small window shows only the cover and the line that is sung
                 val inPip by pip.active.collectAsStateWithLifecycle()
