@@ -88,6 +88,8 @@ val uiModule = module {
     single { PlayerConnection(androidContext()) }
     single { DownloadCache(androidContext()) }
     single { DownloadSettings(androidContext()) }
+    single { de.entenmusic.playback.CacheSettings(androidContext()) }
+    single { de.entenmusic.playback.SongCache(androidContext(), get()) }
     single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get(), get(), get(), get()) }
 
     single { AudioSettings(androidContext()) }

@@ -139,6 +139,7 @@ class PlaybackService : MediaLibraryService() {
     private val youTube: YouTubeProvider by inject()
     private val subsonic: me.knighthat.kreate3.provider.opensubsonic.OpenSubsonicProvider by inject()
     private val downloads: DownloadCache by inject()
+    private val songCache: SongCache by inject()
     // Takes over where the system equalizer refuses to start
     private val softEqualizer = SoftwareEqualizer()
     private val analyzer by lazy { WaveformAnalyzer(downloads.cache, cacheDir) }
@@ -425,8 +426,12 @@ class PlaybackService : MediaLibraryService() {
     private fun buildPlayer(): ExoPlayer {
         val dataSources = playbackDataSources(
             downloads.cache,
+            songCache.cache,
             // Files that other apps open with EntenMusic (content addresses) are read by the default source
             DefaultDataSource.Factory(this, streamDataSources(youTube, picker, subsonic, ::serverQuality)),
+            // The songs heard are kept per quality: the one of YouTube, the one of the server
+            quality = { streamQuality().name + "/" + serverQuality().name },
+            useSongCache = { songCache.enabled },
         )
         // The sound passes a processor that only looks at its loudness, for the progress display
         val renderers = object : DefaultRenderersFactory(this) {

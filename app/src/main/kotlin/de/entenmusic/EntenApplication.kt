@@ -81,7 +81,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
-                    .maxSizeBytes(IMAGE_DISK_BYTES)
+                    .maxSizeBytes(get<de.entenmusic.playback.CacheSettings>().imageBytes)
                     .build()
             }
             .build()
@@ -89,6 +89,5 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
 
     private companion object {
         const val IMAGE_MEMORY_SHARE = 0.15
-        const val IMAGE_DISK_BYTES = 96L * 1024 * 1024
     }
 }

@@ -156,6 +156,10 @@ fun SettingsScreen(
                 DownloadSettingsBlock()
             }
 
+            Group(R.string.cache_title, PlayerIcons.Download) {
+                CacheSettingsBlock()
+            }
+
             Group(R.string.settings_section_ente, PlayerIcons.Similar) {
                 EnteSettingsBlock(onOpenCloudAi)
             }
@@ -476,6 +480,94 @@ private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(stringResource(label), modifier = Modifier.weight(1f))
     }
+}
+
+/** What the downloads, the songs heard and the pictures take, how much the last two may take, and emptying them. */
+@Composable
+private fun CacheSettingsBlock() {
+    val settings = koinInject<de.entenmusic.playback.CacheSettings>()
+    val songCache = koinInject<de.entenmusic.playback.SongCache>()
+    val downloads = koinInject<SongDownloads>()
+    val downloadState by downloads.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var songBytes by remember { mutableStateOf(settings.songBytes) }
+    var imageBytes by remember { mutableStateOf(settings.imageBytes) }
+    // Counts up after emptying a cache, so the sizes are read again
+    var version by remember { mutableStateOf(0) }
+    val songUsed = remember(version) { songCache.usedBytes }
+    val imageUsed = remember(version) { coil3.SingletonImageLoader.get(context).diskCache?.size ?: 0L }
+    fun size(bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
+
+    Text(
+        stringResource(R.string.cache_total, size(downloadState.usedBytes + songUsed + imageUsed)),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(stringResource(R.string.cache_songs_title), style = MaterialTheme.typography.titleSmall)
+    Text(
+        stringResource(R.string.cache_songs_used, size(songUsed)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        de.entenmusic.playback.CacheSettings.SONG_CHOICES.forEach { choice ->
+            FilterChip(
+                selected = songBytes == choice,
+                onClick = {
+                    songBytes = choice
+                    settings.songBytes = choice
+                },
+                label = { Text(if (choice == 0L) stringResource(R.string.cache_off) else size(choice)) },
+            )
+        }
+    }
+    OutlinedButton(
+        enabled = songUsed > 0,
+        onClick = {
+            songCache.clear()
+            version++
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.cache_songs_clear)) }
+    Text(stringResource(R.string.cache_images_title), style = MaterialTheme.typography.titleSmall)
+    Text(
+        stringResource(R.string.cache_images_used, size(imageUsed)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        de.entenmusic.playback.CacheSettings.IMAGE_CHOICES.forEach { choice ->
+            FilterChip(
+                selected = imageBytes == choice,
+                onClick = {
+                    imageBytes = choice
+                    settings.imageBytes = choice
+                },
+                label = { Text(size(choice)) },
+            )
+        }
+    }
+    OutlinedButton(
+        enabled = imageUsed > 0,
+        onClick = {
+            coil3.SingletonImageLoader.get(context).let {
+                it.diskCache?.clear()
+                it.memoryCache?.clear()
+            }
+            version++
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.cache_images_clear)) }
+    Text(
+        stringResource(R.string.cache_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Whether to download on mobile data, what the downloads take and deleting them. */

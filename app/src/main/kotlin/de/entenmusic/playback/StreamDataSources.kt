@@ -116,6 +116,32 @@ internal fun playbackDataSources(cache: Cache, upstream: DataSource.Factory): Da
         .setCacheWriteDataSinkFactory(null)
         .setUpstreamDataSourceFactory(upstream)
 
+/**
+ * [playbackDataSources] plus the cache of the songs heard: the downloads are read first, then what
+ * was heard before ([songCache], kept per quality), the rest comes from [upstream] and is kept.
+ * While [useSongCache] is `false` nothing is kept and nothing is read from it.
+ */
+@OptIn(UnstableApi::class)
+internal fun playbackDataSources(
+    cache: Cache,
+    songCache: Cache,
+    upstream: DataSource.Factory,
+    quality: () -> String,
+    useSongCache: () -> Boolean,
+): DataSource.Factory {
+    val downloadsOnly = playbackDataSources(cache, upstream)
+    val listening = CacheDataSource.Factory()
+        .setCache(songCache)
+        .setCacheKeyFactory { spec -> qualityKey(spec.uri.toString(), quality()) }
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        .setUpstreamDataSourceFactory(upstream)
+    val both = CacheDataSource.Factory()
+        .setCache(cache)
+        .setCacheWriteDataSinkFactory(null)
+        .setUpstreamDataSourceFactory(listening)
+    return DataSource.Factory { ChoosingDataSource(both.createDataSource(), downloadsOnly.createDataSource(), useSongCache) }
+}
+
 /** [upstream] that keeps what it reads in the cache, for the downloads. */
 @OptIn(UnstableApi::class)
 internal fun downloadDataSources(cache: Cache, upstream: DataSource.Factory): CacheDataSource.Factory =

@@ -589,6 +589,16 @@
     <string name="subsonic_err_rejected">Der Server hat die Anmeldung abgelehnt (Benutzername, Passwort oder Schlüssel falsch).</string>
     <string name="subsonic_err_unreachable">Der Server ist nicht erreichbar (Adresse, Netzwerk oder Server prüfen).</string>
     <string name="pip_enable">Bild-im-Bild: Player beim Verlassen der App als kleines Fenster zeigen (mit Songtext)</string>
+    <string name="cache_title">Speicher und Cache</string>
+    <string name="cache_total">Zusammen belegt: %1$s (Downloads, gehörte Songs, Bilder)</string>
+    <string name="cache_songs_title">Gehörte Songs zwischenspeichern</string>
+    <string name="cache_songs_used">Belegt: %1$s. Ein Song, den du schon gehört hast, spielt ohne Netz und ohne neuen Abruf weiter. Pro Qualität getrennt, die ältesten fliegen zuerst raus.</string>
+    <string name="cache_off">Aus</string>
+    <string name="cache_songs_clear">Gehörte Songs löschen</string>
+    <string name="cache_images_title">Bilder (Cover)</string>
+    <string name="cache_images_used">Belegt: %1$s</string>
+    <string name="cache_images_clear">Bildspeicher leeren</string>
+    <string name="cache_hint">Die Größe der Bilder gilt nach dem nächsten Start der App. Downloads stellst du oben unter Downloads ein, sie bleiben, bis du sie löschst.</string>
     <string name="queue_title">Warteschlange (%1$d)</string>
     <string name="queue_open">Warteschlange öffnen</string>
     <string name="queue_fill">Auffüllen</string>
