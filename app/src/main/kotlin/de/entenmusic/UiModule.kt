@@ -17,6 +17,9 @@
  */
 package de.entenmusic
 
+import de.entenmusic.recognition.RecognitionViewModel
+import de.entenmusic.recognition.ShazamSongRecognizer
+import de.entenmusic.recognition.SongRecognizer
 import de.entenmusic.ui.SearchViewModel
 import android.net.ConnectivityManager
 import de.entenmusic.account.YouTubeAccountViewModel
@@ -102,8 +105,8 @@ val uiModule = module {
     single { RadioBrowserClient(get()) }
     single { HomeLayoutSettings(androidContext()) }
     viewModelOf(::RadioViewModel)
-    single<de.entenmusic.recognition.SongRecognizer> { de.entenmusic.recognition.ShazamSongRecognizer(androidContext(), get()) }
-    viewModelOf(::de.entenmusic.recognition.RecognitionViewModel)
+    single<SongRecognizer> { ShazamSongRecognizer(androidContext(), get()) }
+    viewModelOf(::RecognitionViewModel)
     viewModelOf(::SearchViewModel)
     single { SongStore(get(), get()) }
     single { TrackResolver(get(), get()) }
