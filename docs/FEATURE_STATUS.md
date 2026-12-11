@@ -454,3 +454,15 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - Cover vom Server lädt ein eigener Coil-Fetcher (die Cover-Adresse enthält keine Anmeldung).
 - **Nicht gebaut:** Alben, Interpreten und Playlists des Servers, Downloads von Server-Songs (der Download-Schlüssel kennt nur YouTube), Songtext-Herkunft „Server“ (die Songtext-Suche nimmt für Songs vom Server noch YouTube als Herkunft an), Sync von Favoriten mit dem Server.
 - **Ungeprüft:** Ich habe keinen Server zum Ausprobieren; ob Anmeldung, Stream und Cover gegen Navidrome laufen, zeigt erst ein Test am Gerät.
+
+## 11.12.2026, Öffnen mit, Bild-im-Bild, Warteschlangenseite, Songerkennung, Quellen
+
+- **Öffnen mit:** Audiodateien aus dem Dateimanager (getestet, spielt ab) und `music.youtube.com`-Links (Song, Playlist, Album; streng geprüft, ungetestet). Dateien sind „Quelle Lokal“ (`file:`), merken sich aber nicht für die gespeicherte Warteschlange.
+- **Bild-im-Bild:** getestet, funktioniert. Es fehlen Bedienknöpfe im Fenster.
+- **Navigation:** echter Zurück-Stapel statt einer Bildschirmvariable; PlayerScreen in Dateien für Songtext und „Als Nächstes“ geteilt.
+- **Songherkunft:** eigene ID-Räume (`sub:` für Server-Songs, `file:` für Dateien, YouTube-IDs unverändert); Downloads, Songtext und Menü richten sich danach. Album/Interpret-Seiten gibt es für Nicht-YouTube-Songs noch nicht.
+- **Warteschlangenseite** (gebaut, ungetestet): ganze Warteschlange, antippen, hoch/runter, entfernen, Folgende entfernen, Auffüllen (Radio des aktuellen Songs, ohne „Gefällt mir nicht“ und ohne schon vorhandene Songs).
+- **Songerkennung** (gebaut, ungetestet): Shazam-Modul aus Kreate, Startseite → „Song erkennen“, zehn Sekunden zuhören, Ergebnis abspielen. Inoffizieller Dienst, kann ausfallen; es wird ein Klangfingerabdruck gesendet, keine Aufnahme.
+- **CSV-Import:** fehlgeschlagene Suchen werden wiederholt und gebremst, Titel zusätzlich ohne Klammern/feat. gesucht, Fehler werden angezeigt (ungetestet; Ursache der schlechteren Trefferquote nicht bestätigt).
+- **App-Icon:** EM-Logo ohne Rahmen, füllt den sichtbaren Bereich (ungetestet).
+- **Stand der CI:** Der letzte grüne Stand ist `b3bdc85` (Songerkennung). Das Icon-Commit konnte nicht gebaut werden, weil GitHub Actions wegen Zahlungs-/Limit-Problemen des Kontos Jobs ablehnt.

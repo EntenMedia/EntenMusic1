@@ -55,7 +55,7 @@ eingehängt**; es fehlte die Oberfläche der App.
 | Punkt | Kreate-Einstellung | Status |
 |---|---|---|
 | Mehrere Quellen (BetterLyrics, LyricsPlus, LRCLIB, TTML) mit Auswahl | `LYRICS_SOURCE` | **gebaut** (CI grün): Modul `:lyrics` übernommen, Auswahl und Reihenfolge unter Einstellungen → Songtext; YouTube Music bleibt als letzter Notnagel |
-| Songtext-Schriftgröße, eigene Lyrics-Schriftart | `LYRICS_TEXT_SIZE`, `LYRICS_FONT` | Größe **gebaut**; Schriftart offen (folgt mit Block G) |
+| Songtext-Schriftgröße, eigene Lyrics-Schriftart | `LYRICS_TEXT_SIZE`, `LYRICS_FONT` | Größe und Schriftart **gebaut** (nur Systemschriften, ungetestet) |
 | Lyrics immer live, Synchronisation, Import synchronisierter Lyrics | `LYRICS_ALWAYS_LIVE`, `LYRICS_SYNC` | **gebaut**: Schalter „immer live“, Import einer Datei im Player (Text, LRC, TTML), Wort-Hervorhebung bei Wort-genauen Texten |
 | Lyrics beim Download mitspeichern, **nur optional (Schalter in den Einstellungen)** | `DOWNLOAD_LYRICS` | **gebaut** (Schalter standardmäßig aus; Texte werden beim Löschen des Downloads noch nicht mitgelöscht) |
 
@@ -79,15 +79,15 @@ eingehängt**; es fehlte die Oberfläche der App.
 ### F. Integration
 | Punkt | Kreate | Status |
 |---|---|---|
-| Songerkennung | `SHAZAM_ENABLED`, `shazam/`, `recognition/` | offen |
+| Songerkennung | `SHAZAM_ENABLED`, `shazam/`, `recognition/` | gebaut (Shazam-Modul aus Kreate, ungetestet am Gerät) |
 | Discord Rich Presence | `DISCORD_*` | offen |
-| Öffnen mit: Audiodateien, `music.youtube.com`-Links | Intent-Filter im Manifest | offen |
+| Öffnen mit: Audiodateien, `music.youtube.com`-Links | Intent-Filter im Manifest | gebaut, **getestet** (Audiodatei; Links ungetestet) |
 
 ### G. Oberfläche und YouTube-Einstellungen
 | Punkt | Kreate-Einstellung | Status |
 |---|---|---|
 | Schriftauswahl mit Vorschau | `APP_FONT` | offen |
-| Kontraststufen | `CONTRAST_LEVEL` | offen |
+| Kontraststufen | `CONTRAST_LEVEL` | gebaut (CI grün, ungetestet) |
 | Nur-Icons-Modus | `ICON_ONLY` | offen |
 | YouTube: Region, Suchen pro Sekunde | `YOUTUBE_REGION`, `YOUTUBE_SEARCHES_PER_SECOND` | offen |
 | YouTube: Qualität getrennt nach Premium | `YOUTUBE_QUALITY_*_PREMIUM` | offen |
