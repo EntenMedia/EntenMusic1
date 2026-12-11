@@ -17,6 +17,14 @@
  */
 package de.entenmusic.library
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import de.entenmusic.download.SongDownloads
+import me.knighthat.kreate3.provider.youtube.PlaylistPrivacy
 import de.entenmusic.playback.PlayerIcons
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
@@ -79,7 +87,10 @@ fun RemoteListScreen(
     val player = koinInject<PlayerConnection>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(kind, id) { viewModel.load(kind, id) }
+    val downloads = koinInject<SongDownloads>()
     var menuSong by remember { mutableStateOf<MenuSong?>(null) }
+    var placeIndex by remember { mutableStateOf<Int?>(null) }
+    var editing by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(
@@ -96,17 +107,72 @@ fun RemoteListScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     PlaylistCoverImage(image?.let(Uri::parse), emptyList(), 120.dp)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.secondary)
-                        Button(
-                            enabled = state.songs.isNotEmpty(),
-                            onClick = { viewModel.playable { player.play(it, 0) } },
-                        ) {
-                            Icon(PlayerIcons.Play, null, Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.player_play))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            state.name ?: title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        state.summary?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                }
+            }
+            state.description?.takeIf { it.isNotBlank() }?.let { text ->
+                item { Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 4) }
+            }
+            item {
+                val enabled = state.songs.isNotEmpty()
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(enabled = enabled, onClick = { viewModel.playable { player.play(it, 0) } }) {
+                        Icon(PlayerIcons.Play, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.player_play))
+                    }
+                    OutlinedButton(enabled = enabled, onClick = { viewModel.playable(shuffled = true) { player.play(it, 0) } }) {
+                        Icon(PlayerIcons.Shuffle, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.player_shuffle))
+                    }
+                    OutlinedButton(
+                        enabled = enabled,
+                        onClick = { viewModel.playable { list -> list.forEach(player::addToQueue) } },
+                    ) { Text(stringResource(R.string.remote_queue_add)) }
+                    OutlinedButton(
+                        enabled = enabled,
+                        onClick = { viewModel.songIds { ids -> downloads.download(ids) } },
+                    ) { Text(stringResource(R.string.download_all)) }
+                    state.saved?.let { saved ->
+                        OutlinedButton(onClick = viewModel::toggleSaved) {
+                            Text(stringResource(if (saved) R.string.remote_saved else R.string.remote_save))
+                        }
+                    }
+                    if (kind == RemoteKind.PLAYLIST || kind == RemoteKind.ALBUM) {
+                        OutlinedButton(enabled = enabled, onClick = viewModel::reverse) {
+                            Text(stringResource(R.string.remote_reverse))
+                        }
+                    }
+                    if (state.editable) {
+                        OutlinedButton(onClick = { editing = true }) {
+                            Icon(PlayerIcons.Edit, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.remote_edit))
+                        }
+                    }
+                }
+            }
+            state.message?.let { reason ->
+                item {
+                    Text(
+                        stringResource(R.string.remote_failed, reason),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clickable(onClick = viewModel::messageShown),
+                    )
                 }
             }
             if (state.loading) item { Text(stringResource(R.string.home_loading)) }
@@ -116,19 +182,19 @@ fun RemoteListScreen(
             if (!state.loading && state.error == null && state.songs.isEmpty()) {
                 item { Text(stringResource(R.string.remote_list_empty)) }
             }
-            itemsIndexed(state.songs, key = { index, song -> "$index:${song.song.id}" }) { index, remote ->
+            itemsIndexed(state.entries, key = { index, entry -> "$index:${entry.remote.song.id}" }) { index, entry ->
+                val remote = entry.remote
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
                             onClick = { viewModel.playable { player.play(it, index) } },
                             onLongClick = {
-                                menuSong = MenuSong(
-                                    remote.song.id,
-                                    remote.song.name ?: remote.song.id,
-                                    remote.artists.mapNotNull { artist -> artist.name },
-                                    remote.song.thumbnail ?: remote.album?.thumbnail,
-                                )
+                                if (state.editable && entry.setVideoId != null) {
+                                    placeIndex = index
+                                } else {
+                                    menuSong = remote.toMenuSong()
+                                }
                             },
                         )
                         .padding(vertical = 6.dp),
@@ -162,4 +228,93 @@ fun RemoteListScreen(
         }
     }
     menuSong?.let { SongMenuSheet(it, onDismiss = { menuSong = null }) }
+
+    placeIndex?.let { index ->
+        val entry = state.entries.getOrNull(index)
+        if (entry == null) {
+            placeIndex = null
+        } else {
+            AlertDialog(
+                onDismissRequest = { placeIndex = null },
+                title = { Text(entry.remote.song.name ?: entry.remote.song.id, maxLines = 2) },
+                text = {
+                    Column {
+                        TextButton(onClick = { menuSong = entry.remote.toMenuSong(); placeIndex = null }) {
+                            Text(stringResource(R.string.remote_place_menu))
+                        }
+                        TextButton(enabled = index > 0, onClick = { viewModel.move(index, up = true); placeIndex = null }) {
+                            Text(stringResource(R.string.queue_move_up))
+                        }
+                        TextButton(
+                            enabled = index < state.entries.lastIndex,
+                            onClick = { viewModel.move(index, up = false); placeIndex = null },
+                        ) { Text(stringResource(R.string.queue_move_down)) }
+                        TextButton(onClick = { viewModel.remove(index); placeIndex = null }) {
+                            Text(stringResource(R.string.remote_place_remove), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { TextButton(onClick = { placeIndex = null }) { Text(stringResource(R.string.action_cancel)) } },
+            )
+        }
+    }
+
+    if (editing) {
+        var name by remember { mutableStateOf(state.name ?: title) }
+        var description by remember { mutableStateOf(state.description ?: "") }
+        var privacy by remember { mutableStateOf(state.privacy ?: PlaylistPrivacy.PRIVATE) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.remote_edit)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(R.string.remote_edit_name)) },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = { Text(stringResource(R.string.remote_edit_description)) },
+                        maxLines = 4,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        PlaylistPrivacy.entries.forEach { option ->
+                            FilterChip(
+                                selected = privacy == option,
+                                onClick = { privacy = option },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            when (option) {
+                                                PlaylistPrivacy.PUBLIC -> R.string.remote_privacy_public
+                                                PlaylistPrivacy.UNLISTED -> R.string.remote_privacy_unlisted
+                                                PlaylistPrivacy.PRIVATE -> R.string.remote_privacy_private
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.update(name, description, privacy); editing = false }) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 }
+
+private fun me.knighthat.kreate3.database.repository.RemoteSong.toMenuSong() = MenuSong(
+    song.id,
+    song.name ?: song.id,
+    artists.mapNotNull { it.name },
+    song.thumbnail ?: album?.thumbnail,
+)

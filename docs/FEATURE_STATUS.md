@@ -466,3 +466,8 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - **CSV-Import:** fehlgeschlagene Suchen werden wiederholt und gebremst, Titel zusätzlich ohne Klammern/feat. gesucht, Fehler werden angezeigt (ungetestet; Ursache der schlechteren Trefferquote nicht bestätigt).
 - **App-Icon:** EM-Logo ohne Rahmen, füllt den sichtbaren Bereich (ungetestet).
 - **Stand der CI:** Der letzte grüne Stand ist `b3bdc85` (Songerkennung). Das Icon-Commit konnte nicht gebaut werden, weil GitHub Actions wegen Zahlungs-/Limit-Problemen des Kontos Jobs ablehnt.
+
+## 11.12.2026 (abends), Cache und Detailseite von YouTube-Listen
+
+- **Cache** (CI grün, ungetestet): Song-Cache pro Qualität (aus / 256 MB / 512 MB / 1 / 2 / 5 GB), Bild-Cache einstellbar (Größe gilt nach App-Neustart), Speicherübersicht, Leeren. Offen: Offline-Modus, Download-Parallelität und Wiederholungen.
+- **Detailseite von Playlists und Alben** (gebaut, noch nicht von der CI geprüft, ungetestet): Abspielen, Zufall, zur Warteschlange, alle laden, in die Bibliothek speichern bzw. entfernen, Reihenfolge der Anzeige umdrehen, Beschreibung und Zusammenfassung. Eigene YouTube-Playlists (nur wenn YouTube sie als bearbeitbar meldet): Name, Beschreibung, Sichtbarkeit ändern, Songs entfernen, nach oben/unten verschieben (langer Druck auf einen Song). Offen: lokale Playlists umdrehen, einstellbare Knöpfe, Künstlerseite mit allen Songs.
