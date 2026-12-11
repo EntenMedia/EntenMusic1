@@ -118,12 +118,16 @@ class ImportViewModel(
 
         viewModelScope.launch {
             val reports = mutableListOf<ImportReport>()
+            var failed = 0
+            var lastError: String? = null
             try {
                 chosen.forEach { playlist ->
                     _state.value = _state.value.copy(working = Triple(playlist.name, 0, playlist.tracks.size))
                     val result = resolver.resolveAll(playlist.tracks) { done, total ->
                         _state.value = _state.value.copy(working = Triple(playlist.name, done, total))
                     }
+                    failed += result.failed
+                    result.lastError?.let { lastError = it }
                     // A list with songs not found is saved too, they can be searched for by hand
                     val id = if (result.songs.isNotEmpty() || result.missing.isNotEmpty()) {
                         playlists.save(UserPlaylist(origin = Origin.YOUTUBE, name = playlist.name)).also { id ->
@@ -135,7 +139,13 @@ class ImportViewModel(
                         playlist.name, result.songs.size, playlist.tracks.size, result.missing, id,
                     )
                 }
-                _state.value = ImportState(reports = reports)
+                _state.value = ImportState(
+                    reports = reports,
+                    message = if (failed > 0) {
+                        "$failed Songs konnten nicht abgefragt werden (Netzwerk- oder Serverfehler, trotz Wiederholung): " +
+                            "${lastError.orEmpty()}. Sie stehen unter „nicht gefunden“, ein erneuter Import oder die Suche von Hand hilft."
+                    } else null,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

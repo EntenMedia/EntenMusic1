@@ -23,13 +23,21 @@ import de.entenmusic.ai.toTrack
 import de.entenmusic.library.SongStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import me.knighthat.kreate3.database.repository.RemoteSong
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
 
 /** What looking up a list of songs came to. [missing] are the ones not found, nothing is guessed. */
-data class ResolveResult(val songs: List<RemoteSong>, val missing: List<WantedTrack>)
+data class ResolveResult(
+    val songs: List<RemoteSong>,
+    val missing: List<WantedTrack>,
+    /** How many of [missing] could not be asked for (network or server error), not "no match". */
+    val failed: Int = 0,
+    /** The last error of those, to show what went wrong. */
+    val lastError: String? = null,
+)
 
 /**
  * Finds songs by title and artist on YouTube Music, for the charts and the playlist import. A song
@@ -40,18 +48,40 @@ class TrackResolver(
     private val store: SongStore,
 ) {
 
-    /** The song for [wanted], stored, `null` when YouTube Music has none that matches. */
+    /**
+     * The song for [wanted], stored, `null` when YouTube Music has none that matches. When the
+     * first search finds no match, the title is searched again without brackets, "feat." and
+     * the like, so "Song (Remastered 2011)" or "Song - feat. X" are found too. A search that
+     * fails (network, server busy) is repeated, an error that stays is thrown.
+     */
     suspend fun resolve(wanted: WantedTrack): RemoteSong? {
-        val query = (listOf(wanted.title) + wanted.artists.take(1)).joinToString(" ")
-        val found = provider.search(query, YouTubeSearchFilter.SONGS).items
-            .filterIsInstance<YouTubeItem.SongItem>()
-            .map { it.song }
+        for (query in wantedQueries(wanted)) {
+            val found = searchSongs(query)
+            val byId = found.associateBy { it.song.id }
+            val best = TrackMatcher.best(wanted, found.mapNotNull { it.toTrack() }) ?: continue
+            val song = byId[best.id] ?: continue
+            store.store(song)
+            return song
+        }
+        return null
+    }
 
-        val byId = found.associateBy { it.song.id }
-        val best = TrackMatcher.best(wanted, found.mapNotNull { it.toTrack() }) ?: return null
-        val song = byId[best.id] ?: return null
-        store.store(song)
-        return song
+    /** Songs for [query], asked again a few times (with a pause) when the request fails. */
+    private suspend fun searchSongs(query: String): List<RemoteSong> {
+        var failure: Exception? = null
+        repeat(ATTEMPTS) { attempt ->
+            try {
+                return provider.search(query, YouTubeSearchFilter.SONGS).items
+                    .filterIsInstance<YouTubeItem.SongItem>()
+                    .map { it.song }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = e
+                if (attempt < ATTEMPTS - 1) delay(RETRY_PAUSE_MS * (attempt + 1))
+            }
+        }
+        throw failure ?: IllegalStateException("search failed")
     }
 
     /** The songs YouTube Music finds for the free text [query], for a search by hand. */
@@ -105,22 +135,51 @@ class TrackResolver(
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): ResolveResult {
         val songs = mutableListOf<RemoteSong>()
-        val missing = mutableListOf<WantedTrack>()
+        val notFound = mutableListOf<WantedTrack>()
+        val errored = mutableListOf<WantedTrack>()
+        var lastError: String? = null
         wanted.forEachIndexed { index, track ->
-            val song = try {
-                resolve(track)
+            try {
+                val song = resolve(track)
+                if (song != null) songs += song else notFound += track
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                null
+            } catch (e: Exception) {
+                errored += track
+                lastError = e.message ?: e.javaClass.simpleName
             }
-            if (song != null) songs += song else missing += track
             onProgress(index + 1, wanted.size)
+            // Many requests in a row are answered with errors by YouTube, so they are spread out
+            delay(PACE_MS)
         }
-        return ResolveResult(songs, missing)
+        // The songs whose request failed get one more round after a pause
+        var failed = 0
+        if (errored.isNotEmpty()) {
+            delay(SECOND_ROUND_PAUSE_MS)
+            errored.forEach { track ->
+                try {
+                    val song = resolve(track)
+                    if (song != null) songs += song else notFound += track
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    notFound += track
+                    failed++
+                    lastError = e.message ?: e.javaClass.simpleName
+                }
+                delay(PACE_MS)
+            }
+        }
+        // The missing ones keep the order of the list
+        val missing = wanted.filter { it in notFound }
+        return ResolveResult(songs, missing, failed, if (failed > 0) lastError else null)
     }
 
     private companion object {
+        const val ATTEMPTS = 3
+        const val RETRY_PAUSE_MS = 1_200L
+        const val PACE_MS = 150L
+        const val SECOND_ROUND_PAUSE_MS = 4_000L
         const val GOOD_SCORE = 0.5
         const val MAX_MANUAL_RESULTS = 15
         val STOP_WORDS = setOf("feat", "ft", "featuring", "with", "mit", "and", "und", "the", "official", "video", "audio")
@@ -141,6 +200,25 @@ class TrackResolver(
             )
             return words.count { it in haystack }.toDouble() / words.size
         }
+
+        /** The texts a wanted song is searched by: as given, then cleaned of brackets and "feat." parts. */
+        fun wantedQueries(wanted: WantedTrack): List<String> {
+            val artist = wanted.artists.firstOrNull().orEmpty()
+            val title = wanted.title
+            val cleanTitle = clean(title)
+            val artists = wanted.artists.joinToString(" ")
+            return listOf("$title $artist", "$cleanTitle $artist", "$cleanTitle $artists")
+                .map { it.trim().replace(Regex("\\s+"), " ") }
+                .filter { it.isNotBlank() }
+                .distinct()
+        }
+
+        /** [text] without bracketed parts, "feat." endings, a trailing " - Remastered ..." and loose punctuation. */
+        fun clean(text: String): String = text
+            .replace(Regex("[\\(\\[][^\\)\\]]*[\\)\\]]"), " ")
+            .replace(Regex("(?i)\\b(feat|ft|featuring)\\.?\\b.*$"), " ")
+            .replace(Regex("\\s[-–—]\\s.*$"), " ")
+            .replace(Regex("\\s+"), " ").trim()
 
         /** The spellings searched for: as typed, cleaned and, for "A - B", also "B A". */
         fun queryVariants(query: String): List<String> {
