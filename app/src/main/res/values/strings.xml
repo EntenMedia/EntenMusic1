@@ -483,6 +483,17 @@
     <string name="home_best_of_play_all">Alle abspielen</string>
     <string name="home_best_of_count">%1$d Songs</string>
     <string name="history_title">Hörverlauf</string>
+    <string name="recognize_title">Song erkennen</string>
+    <string name="recognize_privacy">Zum Erkennen hört die App zehn Sekunden über das Mikrofon zu und schickt daraus einen akustischen Fingerabdruck (keine Aufnahme) an den Dienst Shazam. Die Aufnahme bleibt auf dem Gerät und wird nicht gespeichert. Der Dienst wird inoffiziell genutzt und kann ausfallen.</string>
+    <string name="recognize_start">Zuhören</string>
+    <string name="recognize_listening">Ich höre zu …</string>
+    <string name="recognize_working">Suche den Song …</string>
+    <string name="recognize_play">Abspielen</string>
+    <string name="recognize_again">Noch einmal</string>
+    <string name="recognize_nothing">Es wurde kein Song erkannt.</string>
+    <string name="recognize_failed">Erkennung fehlgeschlagen: %1$s</string>
+    <string name="recognize_denied">Ohne Mikrofon-Erlaubnis kann die App nicht zuhören.</string>
+    <string name="recognize_not_on_youtube">Auf YouTube Music wurde dazu nichts gefunden.</string>
     <string name="history_loading">Lade den Hörverlauf …</string>
     <string name="history_failed">Der Hörverlauf konnte nicht gelesen werden: %1$s</string>
     <string name="history_empty">Noch nichts gehört: der Hörverlauf füllt sich, sobald Songs gespielt wurden.</string>

@@ -33,3 +33,5 @@ Dies ist keine Rechtsberatung.
 YouTube und YouTube Music laufen über die Bibliothek `innertubex` (MetrolistGroup), die nur
 auf JitPack veröffentlicht wird. Die Repositories dafür sind in `settings.gradle.kts` auf genau
 diese Gruppen beschränkt.
+
+- Module `shazam` (Songerkennung): unverändert aus Kreate (GPL-3.0-or-later) übernommen; `recognition/SongRecognizer.kt` und `ShazamSongRecognizer.kt` daraus angepasst.

@@ -102,6 +102,8 @@ val uiModule = module {
     single { RadioBrowserClient(get()) }
     single { HomeLayoutSettings(androidContext()) }
     viewModelOf(::RadioViewModel)
+    single<de.entenmusic.recognition.SongRecognizer> { de.entenmusic.recognition.ShazamSongRecognizer(androidContext(), get()) }
+    viewModelOf(::de.entenmusic.recognition.RecognitionViewModel)
     viewModelOf(::SearchViewModel)
     single { SongStore(get(), get()) }
     single { TrackResolver(get(), get()) }

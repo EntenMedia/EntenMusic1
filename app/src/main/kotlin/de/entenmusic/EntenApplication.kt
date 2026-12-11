@@ -32,6 +32,7 @@ import co.touchlab.kermit.Severity
 import me.knighthat.kreate3.database.databaseModule
 import me.knighthat.kreate3.preferences.preferencesModule
 import me.knighthat.kreate3.lyrics.lyricsModule
+import me.knighthat.kreate3.shazam.shazamModule
 import me.knighthat.kreate3.provider.providerModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -58,6 +59,7 @@ class EntenApplication : Application(), SingletonImageLoader.Factory {
                 networkModule,
                 providerModule,
                 lyricsModule,
+                shazamModule,
                 uiModule,
             )
         }
