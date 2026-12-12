@@ -105,4 +105,23 @@ class TrackMatcherTest {
         assertNull(TrackMatcher.best(want("Song"), candidates))
         assertNull(TrackMatcher.best(want("Song", "Band"), emptyList()))
     }
+
+    @Test
+    fun `the loose try takes a title with extra words`() {
+        val found = TrackMatcher.bestLoose(
+            want("Song", "Band", seconds = 200),
+            listOf(track("a", "Band - Song (Radio Mix)", "Band", seconds = 205))
+        )
+        assertEquals("a", found?.id)
+    }
+
+    @Test
+    fun `the loose try still rules out other versions and artists`() {
+        val candidates = listOf(
+            track("a", "Song (Live)", "Band"),
+            track("b", "Song", "Somebody Else"),
+            track("c", "Song", "Band", seconds = 400),
+        )
+        assertNull(TrackMatcher.bestLoose(want("Song", "Band", seconds = 200), candidates))
+    }
 }

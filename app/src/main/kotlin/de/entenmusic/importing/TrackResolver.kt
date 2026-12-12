@@ -20,6 +20,7 @@ package de.entenmusic.importing
 import de.entenmusic.ai.TrackMatcher
 import de.entenmusic.ai.WantedTrack
 import de.entenmusic.ai.toTrack
+import de.entenmusic.debuglog.DebugLog
 import de.entenmusic.library.SongStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -55,15 +56,23 @@ class TrackResolver(
      * fails (network, server busy) is repeated, an error that stays is thrown.
      */
     suspend fun resolve(wanted: WantedTrack): RemoteSong? {
+        val seen = LinkedHashMap<String, RemoteSong>()
         for (query in wantedQueries(wanted)) {
             val found = searchSongs(query)
+            DebugLog.d("Resolve", "\"$query\": ${found.size} hits ${found.take(3).map { it.song.name }}") // DEBUGLOG-TEMP
+            found.forEach { seen.putIfAbsent(it.song.id, it) }
             val byId = found.associateBy { it.song.id }
             val best = TrackMatcher.best(wanted, found.mapNotNull { it.toTrack() }) ?: continue
             val song = byId[best.id] ?: continue
             store.store(song)
             return song
         }
-        return null
+        // Nothing matched exactly: the looser try over everything the searches brought
+        val loose = TrackMatcher.bestLoose(wanted, seen.values.mapNotNull { it.toTrack() })
+        val song = loose?.let { seen[it.id] }
+        DebugLog.i("Resolve", "${wanted.title} / ${wanted.artists}: ${if (song != null) "loose match ${song.song.name}" else "not found, ${seen.size} candidates"}") // DEBUGLOG-TEMP
+        if (song != null) store.store(song)
+        return song
     }
 
     /** Songs for [query], asked again a few times (with a pause) when the request fails. */

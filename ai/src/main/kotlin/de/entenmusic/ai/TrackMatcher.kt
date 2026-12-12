@@ -39,6 +39,16 @@ object TrackMatcher {
     /** A longer difference is another version of the song. */
     const val MAX_DURATION_DIFF_SECONDS = 30
 
+    /** The looser try of [bestLoose] still rules out lengths further apart than this. */
+    const val LOOSE_DURATION_DIFF_SECONDS = 45
+
+    private const val LOOSE_WANTED_SHARE = 0.8
+    private const val LOOSE_FOUND_SHARE = 0.6
+    private val VERSION_WORDS = setOf(
+        "live", "remix", "karaoke", "instrumental", "cover", "acoustic", "sped", "slowed",
+        "reverb", "nightcore", "8d", "tribute", "mashup",
+    )
+
     // " - Remastered 2011", " - 2011 Remaster", " - Single Version", " - Radio Edit", " - Mono"
     private val TITLE_SUFFIX = Regex(
         """\s[-–—]\s*(?:\d{4}\s+)?(?:remaster(?:ed)?(?:\s+\d{4})?|single version|album version|radio edit|stereo|mono)\b.*$""",
@@ -67,6 +77,66 @@ object TrackMatcher {
             }
         }
         return best
+    }
+
+    /**
+     * The second, looser try for when [best] found nothing: the title only has to carry the wanted
+     * words (so "Song (Radio Mix)" or "Artist - Song" still match "Song"), an artist only has to
+     * share a word, and the lengths may differ by up to [LOOSE_DURATION_DIFF_SECONDS]. Versions the
+     * wanted title does not name ("live", "remix", "karaoke", ...) are still ruled out.
+     */
+    fun bestLoose(wanted: WantedTrack, candidates: List<Track>): Track? {
+        val wantedWords = looseWords(wanted.title)
+        val wantedArtists = wanted.artists.map(::fold).filter { it.isNotEmpty() }
+        if (wantedWords.isEmpty() || wantedArtists.isEmpty()) return null
+        val wantedVersions = versionWords(wanted.title)
+
+        var best: Track? = null
+        var bestScore = Int.MIN_VALUE
+        for (candidate in candidates) {
+            if (!(versionWords(candidate.title) - wantedVersions).isEmpty()) continue
+            // Once with " - suffix" cut off, once whole without the artist's own words ("Band - Song")
+            val artistWords = candidate.artists.flatMap { fold(it).split(' ') }.toSet()
+            val options = listOf(
+                looseWords(candidate.title),
+                looseWords(candidate.title, cutSuffix = false).filter { it !in artistWords },
+            ).filter { it.isNotEmpty() }
+            val words = options.firstOrNull { option ->
+                val common = wantedWords.count { it in option }
+                common.toDouble() / wantedWords.size >= LOOSE_WANTED_SHARE &&
+                    common.toDouble() / option.size >= LOOSE_FOUND_SHARE
+            } ?: continue
+            val shared = wantedWords.count { it in words }
+            if (!looseArtist(wantedArtists, candidate)) continue
+            val seconds = if (wanted.durationSeconds == null || candidate.durationSeconds == null) 0
+            else abs(wanted.durationSeconds - candidate.durationSeconds)
+            if (seconds > LOOSE_DURATION_DIFF_SECONDS) continue
+            val score = (shared * 100 / words.size) * 10 - seconds
+            if (score > bestScore) {
+                best = candidate
+                bestScore = score
+            }
+        }
+        return best
+    }
+
+    /** An artist matches as [sharesArtist] does, or shares a word of three letters or more. */
+    private fun looseArtist(wantedArtists: List<String>, candidate: Track): Boolean {
+        if (sharesArtist(wantedArtists, candidate)) return true
+        val have = candidate.artists.flatMap { fold(it).split(' ') }.filter { it.length >= 3 }.toSet()
+        return wantedArtists.flatMap { it.split(' ') }.any { it.length >= 3 && it in have }
+    }
+
+    private fun versionWords(title: String): Set<String> =
+        fold(title).split(' ').filter { it in VERSION_WORDS }.toSet()
+
+    /** The words of the title without brackets, "feat." parts and " - suffix", and without version words. */
+    private fun looseWords(title: String, cutSuffix: Boolean = true): List<String> {
+        val bare = title
+            .replace(Regex("[\\(\\[][^\\)\\]]*[\\)\\]]"), " ")
+            .replace(Regex("(?i)\\b(feat|ft|featuring)\\.?\\b.*$"), " ")
+            .let { if (cutSuffix) it.replace(Regex("\\s[-–—]\\s.*$"), " ") else it }
+        return fold(bare).split(' ').filter { it.isNotEmpty() && it !in VERSION_WORDS }.distinct()
     }
 
     private fun titleKey(title: String) = fold(TITLE_SUFFIX.replace(title, ""))
