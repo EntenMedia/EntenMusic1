@@ -467,6 +467,11 @@
     <string name="smart_empty">Dafür gibt es im Moment keine Songs.</string>
     <string name="smart_save">Als Playlist speichern</string>
     <string name="smart_saved">Playlist „%1$s“ gespeichert.</string>
+    <string name="device_title">Musik auf dem Gerät</string>
+    <string name="device_permission_hint">Damit die App die Musikdateien auf diesem Gerät auflisten kann, braucht sie die Erlaubnis, Audiodateien zu lesen. Sie liest nur Titel, Künstler, Album und Länge und schickt nichts weg.</string>
+    <string name="device_permission_ask">Erlaubnis erteilen</string>
+    <string name="device_empty">Keine Musikdateien gefunden.</string>
+    <string name="device_count">%1$d Songs</string>
     <string name="favorites_title">Favoriten</string>
     <string name="favorites_empty">Noch keine Favoriten. Das Herz im Player markiert den laufenden Song.</string>
     <string name="favorites_sort_newest">Zuletzt markiert</string>

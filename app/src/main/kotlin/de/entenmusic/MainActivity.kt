@@ -264,6 +264,7 @@ class MainActivity : ComponentActivity() {
                         onOpenRecognition = { stack.push(Screen.RECOGNIZE) },
                         onOpenLibrarySearch = { stack.push(Screen.LIBRARY_SEARCH) },
                         onOpenSmartPlaylists = { stack.push(Screen.SMART) },
+                        onOpenDeviceMusic = { stack.push(Screen.DEVICE_MUSIC) },
                         onOpenEnte = { stack.push(Screen.ENTE) },
                         onOpenSettings = { stack.push(Screen.SETTINGS) },
                         onOpenRemote = { album, id, title, image ->
@@ -277,6 +278,7 @@ class MainActivity : ComponentActivity() {
                     Screen.RECOGNIZE -> de.entenmusic.recognition.RecognitionScreen(onBack = back)
                     Screen.LIBRARY_SEARCH -> de.entenmusic.library.LibrarySearchScreen(onBack = back)
                     Screen.SMART -> de.entenmusic.library.SmartPlaylistsScreen(onBack = back)
+                    Screen.DEVICE_MUSIC -> de.entenmusic.device.DeviceMusicScreen(onBack = back)
                     Screen.QUEUE -> de.entenmusic.library.QueueScreen(onBack = back)
                     Screen.SMARTHOME -> SmartHomeScreen(onBack = back)
                     Screen.SUBSONIC -> OpenSubsonicScreen(onBack = back)
