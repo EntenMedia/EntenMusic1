@@ -491,3 +491,8 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - **Bibliothek durchsuchen** (Startseite): Titel, Künstler, Album aller Songs der Bibliothek, aus jeder Quelle; Tippen spielt, langer Druck öffnet das Song-Menü. Fragt YouTube nicht.
 - **Bibliothek als CSV exportieren** (Einstellungen → Daten): Titel, Interpreten, Album, Dauer, Quelle, Video-ID, Link, Bewertung (Favorit/Abgelehnt). Nicht enthalten: Verlauf, Playlists einzeln (Playlist-CSV gibt es in der Playlist selbst).
 - **Offen:** Überblendung/lückenlos, Like/Dislike in der Benachrichtigung, lokale Musikbibliothek (MediaStore), Smart-Playlists, Chromecast, Discord, Schriftauswahl (erst Rückfrage mit Vorschau), Verlauf-Export.
+
+## 12.12.2026 (nachmittags), Like/Dislike in der Benachrichtigung, Smart-Playlists (CI grün, nicht am Gerät getestet)
+
+- **Benachrichtigung / Sperrbildschirm:** zwei Knöpfe, Herz (Favorit an/aus) und Kreis-mit-Minus (Gefällt mir nicht an/aus), über `setMediaButtonPreferences`. Sie folgen dem laufenden Song und denselben Marken wie das Herz im Player. Kein Radio. Ein Song, der noch nicht gespeichert ist, wird bei YouTube-IDs nachgeladen und gespeichert. **Ungeprüft:** wie Android 16 und der Redmi-Pad-Pro-Sperrbildschirm die Knöpfe zeigen (System und Hersteller entscheiden, wie viele Tasten sichtbar sind). Die Marke wird nicht an YouTube gesendet, wie beim Herz im Player.
+- **Smart-Playlists** (Startseite): Meistgehört (30 Tage), Zuletzt gehört, Vergessene Favoriten (90 Tage nicht gehört), Favoriten-Mix (50, neu gemischt), Auf dem Gerät (geladen). Werden beim Öffnen berechnet; abspielen oder als normale Playlist speichern. Regeln als reine Funktionen getestet (`SmartRulesTest`). Eigene Regeln einstellen kann man noch nicht.
