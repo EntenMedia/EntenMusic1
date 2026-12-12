@@ -92,13 +92,8 @@ fun RemoteListScreen(
     var placeIndex by remember { mutableStateOf<Int?>(null) }
     var editing by remember { mutableStateOf(false) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val wide = de.entenmusic.ui.rememberIsWide()
+    val headerItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BackButton(onBack)
@@ -175,6 +170,8 @@ fun RemoteListScreen(
                     )
                 }
             }
+    }
+    val listItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (state.loading) item { Text(stringResource(R.string.home_loading)) }
             state.error?.let { reason ->
                 item { Text(stringResource(R.string.home_failed, reason), color = MaterialTheme.colorScheme.error) }
@@ -224,6 +221,25 @@ fun RemoteListScreen(
                     }
                 }
                 HorizontalDivider()
+            }
+    }
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (wide) {
+            // Two columns on a wide screen: the cover and the buttons stay at the left, the songs scroll at the right
+            Row(
+                modifier = Modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                LazyColumn(modifier = Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = headerItems)
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), content = listItems)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                headerItems()
+                listItems()
             }
         }
     }
