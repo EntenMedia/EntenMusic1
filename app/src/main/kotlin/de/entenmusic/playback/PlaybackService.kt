@@ -21,6 +21,7 @@ import de.entenmusic.debuglog.DebugPlayerListener // DEBUGLOG-TEMP
 import de.entenmusic.alarm.AlarmSettings
 import de.entenmusic.audio.SongFade
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import me.knighthat.kreate3.constant.StreamQuality
@@ -70,6 +71,7 @@ import android.os.SystemClock
 import de.entenmusic.debuglog.DebugLog // DEBUGLOG-TEMP
 import android.widget.Toast
 import co.touchlab.kermit.Logger
+import de.entenmusic.radio.RadioIds
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
@@ -160,6 +162,10 @@ class PlaybackService : MediaLibraryService() {
     private val audioSettings: AudioSettings by inject()
     private val smartHome: SmartHomeWebhook by inject()
     private val effects = AudioEffectsController()
+    private val userSongs: me.knighthat.kreate3.database.repository.UserSongRepository by inject()
+    private val songStore: de.entenmusic.library.SongStore by inject()
+    private val reactions by lazy { NotificationReactions(userSongs, songStore, youTube) }
+    private val currentSongId = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     /** The cut of a loud song, part of the player's volume, the fade of the sleep timer is the other. */
     private var levelVolume = 1f
@@ -227,6 +233,7 @@ class PlaybackService : MediaLibraryService() {
             .launchIn(mainScope)
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+        watchReactionButtons(player)
         val settings = PlayerSettings(this)
         applyTempo(settings.speed, settings.pitch, settings.skipSilence)
         queuePersistence = QueuePersistence(player, java.io.File(noBackupFilesDir, "queue.json"), mainScope) { settings.keepQueue }
@@ -726,6 +733,29 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Keeps the heart and "not this one" buttons of the notification in step with the song that plays. */
+    @kotlin.OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun watchReactionButtons(player: ExoPlayer) {
+        currentSongId.value = player.currentMediaItem?.mediaId
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                currentSongId.value = mediaItem?.mediaId
+            }
+        })
+        currentSongId
+            .flatMapLatest { id ->
+                if (id == null || RadioIds.isRadio(id)) kotlinx.coroutines.flow.flowOf(null to false)
+                else userSongs.find(id).map { it to true }
+            }
+            .onEach { (song, show) ->
+                session?.setMediaButtonPreferences(
+                    if (show) reactions.buttons(song, getString(R.string.reaction_like), getString(R.string.reaction_dislike))
+                    else com.google.common.collect.ImmutableList.of(),
+                )
+            }
+            .launchIn(mainScope)
+    }
+
     /** Pauses when the song that plays now ends, or takes that back. */
     private fun setTrackEndSleep(on: Boolean) {
         sleepAtTrackEnd = on
@@ -780,6 +810,8 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
                 .add(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY))
                 .add(SessionCommand(COMMAND_SET_TEMPO, Bundle.EMPTY))
+                .add(SessionCommand(COMMAND_LIKE, Bundle.EMPTY))
+                .add(SessionCommand(COMMAND_DISLIKE, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.accept(
                 commands,
@@ -804,6 +836,22 @@ class PlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == COMMAND_SET_SLEEP) {
                 setSleepTimer(args.getInt(ARG_SLEEP_MINUTES, 0))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == COMMAND_LIKE || customCommand.customAction == COMMAND_DISLIKE) {
+                val id = currentSongId.value
+                if (id != null && !RadioIds.isRadio(id)) {
+                    val like = customCommand.customAction == COMMAND_LIKE
+                    mainScope.launch {
+                        try {
+                            reactions.toggle(id, like)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Logger.w(e, "Reaction") { "Reaction on $id failed" }
+                        }
+                    }
+                }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction == COMMAND_SET_TEMPO) {

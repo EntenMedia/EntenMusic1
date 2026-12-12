@@ -56,6 +56,7 @@ import de.entenmusic.library.SongRadio
 import de.entenmusic.library.SongMenuViewModel
 import de.entenmusic.library.PlaylistsViewModel
 import de.entenmusic.library.RemoteListViewModel
+import de.entenmusic.library.SmartPlaylistsViewModel
 import de.entenmusic.library.SongStore
 import de.entenmusic.charts.ChartsRepository
 import de.entenmusic.home.HomeViewModel
@@ -151,6 +152,7 @@ val uiModule = module {
     single { PlaylistSuggester(get<YouTubeCandidateSource>()) }
     viewModelOf(::PlaylistsViewModel)
     viewModelOf(::RemoteListViewModel)
+    viewModelOf(::SmartPlaylistsViewModel)
     viewModelOf(::FavoritesViewModel)
     viewModelOf(::HistoryViewModel)
     viewModelOf(::SongMenuViewModel)
