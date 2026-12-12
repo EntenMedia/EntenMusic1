@@ -422,6 +422,17 @@
     <string name="remote_place_remove">Aus der Playlist entfernen</string>
     <string name="remote_place_menu">Song-Menü</string>
     <string name="remote_failed">YouTube hat die Änderung abgelehnt: %1$s</string>
+    <string name="yt_settings_title">YouTube Music</string>
+    <string name="yt_region">Land des Katalogs</string>
+    <string name="yt_region_device">Wie das Gerät (%1$s)</string>
+    <string name="yt_region_hint">Bestimmt, welche Charts, Empfehlungen und Songs YouTube liefert. Gilt für neue Anfragen.</string>
+    <string name="yt_searches">Suchen pro Sekunde bei Importen</string>
+    <string name="yt_searches_hint">Weniger ist langsamer, aber YouTube lehnt dann seltener Anfragen ab.</string>
+    <string name="yt_sync_title">Bibliothek abgleichen (mit angemeldetem Konto)</string>
+    <string name="yt_sync_songs">Gelikte Songs als Favoriten</string>
+    <string name="yt_sync_albums">Gespeicherte Alben</string>
+    <string name="yt_sync_artists">Abonnierte Künstler</string>
+    <string name="yt_sync_playlists">Playlists der Bibliothek</string>
     <string name="favorites_title">Favoriten</string>
     <string name="favorites_empty">Noch keine Favoriten. Das Herz im Player markiert den laufenden Song.</string>
     <string name="favorites_sort_newest">Zuletzt markiert</string>

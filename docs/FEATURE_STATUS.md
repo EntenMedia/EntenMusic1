@@ -471,3 +471,8 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 
 - **Cache** (CI grün, ungetestet): Song-Cache pro Qualität (aus / 256 MB / 512 MB / 1 / 2 / 5 GB), Bild-Cache einstellbar (Größe gilt nach App-Neustart), Speicherübersicht, Leeren. Offen: Offline-Modus, Download-Parallelität und Wiederholungen.
 - **Detailseite von Playlists und Alben** (gebaut, noch nicht von der CI geprüft, ungetestet): Abspielen, Zufall, zur Warteschlange, alle laden, in die Bibliothek speichern bzw. entfernen, Reihenfolge der Anzeige umdrehen, Beschreibung und Zusammenfassung. Eigene YouTube-Playlists (nur wenn YouTube sie als bearbeitbar meldet): Name, Beschreibung, Sichtbarkeit ändern, Songs entfernen, nach oben/unten verschieben (langer Druck auf einen Song). Offen: lokale Playlists umdrehen, einstellbare Knöpfe, Künstlerseite mit allen Songs.
+
+## 12.12.2026, Import-Suche und YouTube-Einstellungen
+
+- **CSV-Import** (CI grün, ungetestet): zweite, lockerere Abgleichsrunde, wenn der strenge nichts findet; Treffer jeder Suche im Debug-Log.
+- **Einstellungen → YouTube Music** (gebaut, ungetestet): Land des Katalogs (Region), Suchen pro Sekunde bei Importen (wirkt jetzt auf den Import), Schalter für den Abgleich von Likes, Alben, Künstlern und Playlists der Bibliothek. Offen: Qualität getrennt für Premium, Netzwerk-Zeitlimits und Proxy pro Quelle.

@@ -35,6 +35,7 @@ import de.entenmusic.ente.EnteViewModel
 import org.koin.androidx.compose.koinViewModel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -154,6 +155,10 @@ fun SettingsScreen(
 
             Group(R.string.download_settings_title, PlayerIcons.Download) {
                 DownloadSettingsBlock()
+            }
+
+            Group(R.string.yt_settings_title, PlayerIcons.Cloud) {
+                YouTubeSettingsBlock()
             }
 
             Group(R.string.cache_title, PlayerIcons.Download) {
@@ -480,6 +485,67 @@ private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(stringResource(label), modifier = Modifier.weight(1f))
     }
+}
+
+/** Region of the catalog, the pace of many searches in a row and what of the YouTube library is synced. */
+@Composable
+private fun YouTubeSettingsBlock() {
+    val prefs = me.knighthat.kreate3.preferences.Preferences
+    var region by remember { mutableStateOf(prefs.YOUTUBE_REGION.value) }
+    var perSecond by remember { mutableStateOf(prefs.YOUTUBE_SEARCHES_PER_SECOND.value) }
+    var songs by remember { mutableStateOf(prefs.YOUTUBE_SYNC_SONGS.value) }
+    var albums by remember { mutableStateOf(prefs.YOUTUBE_SYNC_ALBUMS.value) }
+    var artists by remember { mutableStateOf(prefs.YOUTUBE_SYNC_ARTISTS.value) }
+    var playlists by remember { mutableStateOf(prefs.YOUTUBE_SYNC_PLAYLISTS.value) }
+    var menu by remember { mutableStateOf(false) }
+    val deviceCountry = java.util.Locale.getDefault().country.ifEmpty { "US" }
+    fun name(code: String) = java.util.Locale.Builder().setRegion(code).build().getDisplayCountry(java.util.Locale.GERMAN).ifEmpty { code }
+
+    Text(stringResource(R.string.yt_region), style = MaterialTheme.typography.titleSmall)
+    Box {
+        OutlinedButton(onClick = { menu = true }) {
+            Text(if (region.isEmpty()) stringResource(R.string.yt_region_device, name(deviceCountry)) else "${name(region)} ($region)")
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.yt_region_device, name(deviceCountry))) },
+                onClick = { region = ""; prefs.YOUTUBE_REGION.update(""); menu = false },
+            )
+            me.knighthat.kreate3.provider.youtube.YOUTUBE_REGIONS.sortedBy { name(it) }.forEach { code ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("${name(code)} ($code)") },
+                    onClick = { region = code; prefs.YOUTUBE_REGION.update(code); menu = false },
+                )
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.yt_region_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Text(stringResource(R.string.yt_searches), style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(1, 2, 4, 8).forEach { choice ->
+            FilterChip(
+                selected = perSecond == choice,
+                onClick = { perSecond = choice; prefs.YOUTUBE_SEARCHES_PER_SECOND.update(choice) },
+                label = { Text(choice.toString()) },
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.yt_searches_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Text(stringResource(R.string.yt_sync_title), style = MaterialTheme.typography.titleSmall)
+    SwitchRow(R.string.yt_sync_songs, songs) { songs = it; prefs.YOUTUBE_SYNC_SONGS.update(it) }
+    SwitchRow(R.string.yt_sync_albums, albums) { albums = it; prefs.YOUTUBE_SYNC_ALBUMS.update(it) }
+    SwitchRow(R.string.yt_sync_artists, artists) { artists = it; prefs.YOUTUBE_SYNC_ARTISTS.update(it) }
+    SwitchRow(R.string.yt_sync_playlists, playlists) { playlists = it; prefs.YOUTUBE_SYNC_PLAYLISTS.update(it) }
 }
 
 /** What the downloads, the songs heard and the pictures take, how much the last two may take, and emptying them. */

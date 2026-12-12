@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import me.knighthat.kreate3.database.repository.RemoteSong
+import me.knighthat.kreate3.preferences.Preferences
 import me.knighthat.kreate3.provider.youtube.YouTubeItem
 import me.knighthat.kreate3.provider.youtube.YouTubeProvider
 import me.knighthat.kreate3.provider.youtube.YouTubeSearchFilter
@@ -80,6 +81,8 @@ class TrackResolver(
         var failure: Exception? = null
         repeat(ATTEMPTS) { attempt ->
             try {
+                // The pace the user chose in the settings: searches per second
+                delay(1_000L / Preferences.YOUTUBE_SEARCHES_PER_SECOND.value.coerceIn(1, 20))
                 return provider.search(query, YouTubeSearchFilter.SONGS).items
                     .filterIsInstance<YouTubeItem.SongItem>()
                     .map { it.song }
@@ -187,7 +190,7 @@ class TrackResolver(
     private companion object {
         const val ATTEMPTS = 3
         const val RETRY_PAUSE_MS = 1_200L
-        const val PACE_MS = 150L
+        const val PACE_MS = 50L
         const val SECOND_ROUND_PAUSE_MS = 4_000L
         const val GOOD_SCORE = 0.5
         const val MAX_MANUAL_RESULTS = 15
