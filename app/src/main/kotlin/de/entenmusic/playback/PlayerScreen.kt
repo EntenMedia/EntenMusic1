@@ -486,7 +486,7 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit = {}) {
                                 tint = if (showLyrics) active else null,
                             )
 
-                            PlayerControl.SLEEP -> SleepControl(state.sleepEndsAt, player::setSleepTimer)
+                            PlayerControl.SLEEP -> SleepControl(state.sleepEndsAt, player::setSleepTimer, state.sleepAtTrackEnd)
 
                             PlayerControl.ENDLESS -> PlayerIcon(
                                 PlayerIcons.Endless,
@@ -680,6 +680,7 @@ fun PlayerScreen(onBack: () -> Unit, onOpenQueue: () -> Unit = {}) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(PlayerIcons.Collapse, stringResource(R.string.action_back)) }
                 Spacer(Modifier.weight(1f))
+                if (state.hasMedia) TempoControl(state)
                 if (state.hasMedia) IconButton(onClick = onOpenQueue) {
                     Icon(PlayerIcons.Queue, stringResource(R.string.queue_open))
                 }

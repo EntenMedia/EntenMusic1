@@ -104,6 +104,19 @@ internal const val ARG_REPEAT = "repeat"
 internal const val COMMAND_SET_SLEEP = "de.entenmusic.SET_SLEEP"
 internal const val ARG_SLEEP_MINUTES = "minutes"
 
+/** [ARG_SLEEP_MINUTES] for a timer that pauses when the song that plays now has ended. */
+internal const val SLEEP_TRACK_END = -1
+
+/** The command to set speed, pitch and the skipping of silence, see the `ARG_` values. */
+internal const val COMMAND_SET_TEMPO = "de.entenmusic.SET_TEMPO"
+internal const val ARG_SPEED = "speed"
+internal const val ARG_PITCH = "pitch"
+internal const val ARG_SKIP_SILENCE = "skip_silence"
+internal const val EXTRA_SPEED = "tempo_speed"
+internal const val EXTRA_PITCH = "tempo_pitch"
+internal const val EXTRA_SKIP_SILENCE = "skip_silence"
+internal const val EXTRA_SLEEP_TRACK_END = "sleep_track_end"
+
 /** The session extra with when the sleep timer ends, in [android.os.SystemClock.elapsedRealtime]. */
 internal const val EXTRA_SLEEP_ENDS_AT = "sleep_ends_at"
 
@@ -159,6 +172,11 @@ class PlaybackService : MediaLibraryService() {
     private val sleepTimer = SleepTimer()
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sleepJob: Job? = null
+    private var exo: ExoPlayer? = null
+    private var sleepAtTrackEnd = false
+    private var tempoSpeed = 1f
+    private var tempoPitch = 1f
+    private var skipSilence = false
 
     private val library: BrowseLibrary by inject()
     private val voice: VoiceSearch by inject()
@@ -188,7 +206,9 @@ class PlaybackService : MediaLibraryService() {
 
         picker = StreamPicker(ask = { songId, refused -> youTube.stream(songId, refused, streamQuality()) })
         val player = buildPlayer()
+        exo = player
         player.addListener(ErrorHandler(player))
+        player.addListener(TrackEndSleepWatcher())
         player.addListener(DebugPlayerListener()) // DEBUGLOG-TEMP
         player.addListener(PlayCounter())
         player.addListener(RepeatWatcher())
@@ -208,6 +228,7 @@ class PlaybackService : MediaLibraryService() {
         audioSettings.state.onEach { applySound(); restartFade() }.launchIn(mainScope)
         session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
         val settings = PlayerSettings(this)
+        applyTempo(settings.speed, settings.pitch, settings.skipSilence)
         queuePersistence = QueuePersistence(player, java.io.File(noBackupFilesDir, "queue.json"), mainScope) { settings.keepQueue }
             .also {
                 it.restore()
@@ -669,6 +690,13 @@ class PlaybackService : MediaLibraryService() {
     private fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
         session?.player?.volume = levelVolume * fadeGain
+        setTrackEndSleep(false)
+        if (minutes == SLEEP_TRACK_END) {
+            sleepTimer.cancel()
+            setTrackEndSleep(true)
+            publishRepeat()
+            return
+        }
         if (minutes <= 0) {
             sleepTimer.cancel()
             publishRepeat()
@@ -698,12 +726,42 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Pauses when the song that plays now ends, or takes that back. */
+    private fun setTrackEndSleep(on: Boolean) {
+        sleepAtTrackEnd = on
+        exo?.pauseAtEndOfMediaItems = on
+    }
+
+    /** Speed and pitch of the sound (1 is as it is) and whether silences are skipped. */
+    private fun applyTempo(speed: Float, pitch: Float, skip: Boolean) {
+        tempoSpeed = speed.coerceIn(0.25f, 3f)
+        tempoPitch = pitch.coerceIn(0.5f, 2f)
+        skipSilence = skip
+        exo?.playbackParameters = androidx.media3.common.PlaybackParameters(tempoSpeed, tempoPitch)
+        exo?.skipSilenceEnabled = skip
+        publishRepeat()
+    }
+
+    /** The timer for the end of a song is done when the player has paused at that end. */
+    private inner class TrackEndSleepWatcher : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAtTrackEnd) {
+                setTrackEndSleep(false)
+                publishRepeat()
+            }
+        }
+    }
+
     /** Whether the song's repeat is the single one, which the player's own mode does not tell. */
     private fun publishRepeat() {
         session?.setSessionExtras(
             Bundle().apply {
                 putBoolean(EXTRA_REPEAT_ONCE, repeatOnce.armed)
                 putLong(EXTRA_SLEEP_ENDS_AT, sleepTimer.endsAt)
+                putBoolean(EXTRA_SLEEP_TRACK_END, sleepAtTrackEnd)
+                putFloat(EXTRA_SPEED, tempoSpeed)
+                putFloat(EXTRA_PITCH, tempoPitch)
+                putBoolean(EXTRA_SKIP_SILENCE, skipSilence)
             }
         )
     }
@@ -721,6 +779,7 @@ class PlaybackService : MediaLibraryService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(COMMAND_SET_REPEAT, Bundle.EMPTY))
                 .add(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY))
+                .add(SessionCommand(COMMAND_SET_TEMPO, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.accept(
                 commands,
@@ -745,6 +804,14 @@ class PlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == COMMAND_SET_SLEEP) {
                 setSleepTimer(args.getInt(ARG_SLEEP_MINUTES, 0))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == COMMAND_SET_TEMPO) {
+                applyTempo(
+                    args.getFloat(ARG_SPEED, 1f),
+                    args.getFloat(ARG_PITCH, 1f),
+                    args.getBoolean(ARG_SKIP_SILENCE, false),
+                )
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))

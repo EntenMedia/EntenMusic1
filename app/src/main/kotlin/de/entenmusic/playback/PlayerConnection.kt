@@ -74,6 +74,11 @@ data class PlayerState(
     val shuffle: Boolean = false,
     /** When the sleep timer ends in [android.os.SystemClock.elapsedRealtime], `0` while it is off. */
     val sleepEndsAt: Long = 0,
+    /** The sleep timer waits for the end of the song that plays. */
+    val sleepAtTrackEnd: Boolean = false,
+    val speed: Float = 1f,
+    val pitch: Float = 1f,
+    val skipSilence: Boolean = false,
     val error: String? = null,
     /** The songs from just before the current one to a few dozen after it, see [QueueEntry]. */
     val queue: List<QueueEntry> = emptyList(),
@@ -250,6 +255,16 @@ class PlayerConnection(private val context: Context) {
         controller.sendCustomCommand(SessionCommand(COMMAND_SET_SLEEP, Bundle.EMPTY), args)
     }
 
+    /** Sets speed and pitch (1 is as the song is) and the skipping of silences. */
+    fun setTempo(speed: Float, pitch: Float, skipSilence: Boolean) = run { controller ->
+        val args = Bundle().apply {
+            putFloat(ARG_SPEED, speed)
+            putFloat(ARG_PITCH, pitch)
+            putBoolean(ARG_SKIP_SILENCE, skipSilence)
+        }
+        controller.sendCustomCommand(SessionCommand(COMMAND_SET_TEMPO, Bundle.EMPTY), args)
+    }
+
     fun toggleShuffle() = run { it.shuffleModeEnabled = !it.shuffleModeEnabled }
 
     fun next() = run { it.seekToNextMediaItem() }
@@ -292,6 +307,10 @@ class PlayerConnection(private val context: Context) {
             ),
             shuffle = player.shuffleModeEnabled,
             sleepEndsAt = (player as? MediaController)?.sessionExtras?.getLong(EXTRA_SLEEP_ENDS_AT) ?: 0,
+            sleepAtTrackEnd = (player as? MediaController)?.sessionExtras?.getBoolean(EXTRA_SLEEP_TRACK_END) == true,
+            speed = (player as? MediaController)?.sessionExtras?.getFloat(EXTRA_SPEED, 1f) ?: 1f,
+            pitch = (player as? MediaController)?.sessionExtras?.getFloat(EXTRA_PITCH, 1f) ?: 1f,
+            skipSilence = (player as? MediaController)?.sessionExtras?.getBoolean(EXTRA_SKIP_SILENCE) == true,
             queueIndex = player.currentMediaItemIndex,
             queueSize = player.mediaItemCount,
             queue = queueWindow(player),

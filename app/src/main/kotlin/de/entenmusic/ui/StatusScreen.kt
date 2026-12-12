@@ -556,7 +556,7 @@ private val SLEEP_MINUTES = listOf(5, 15, 30, 45, 60)
 
 /** The moon: sets the sleep timer, and counts down while it runs. */
 @Composable
-internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
+internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit, atTrackEnd: Boolean = false) {
     val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
     val remainingMs by produceState(0L, endsAt) {
@@ -572,9 +572,12 @@ internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
             Icon(
                 PlayerIcons.Bedtime,
                 stringResource(R.string.sleep_title),
-                tint = if (endsAt != 0L) MaterialTheme.colorScheme.secondary
+                tint = if (endsAt != 0L || atTrackEnd) MaterialTheme.colorScheme.secondary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (atTrackEnd) {
+            Text(stringResource(R.string.sleep_remaining_track_end), style = MaterialTheme.typography.bodySmall)
         }
         if (endsAt != 0L) {
             val seconds = remainingMs / 1_000
@@ -617,7 +620,11 @@ internal fun SleepControl(endsAt: Long, onSet: (Int) -> Unit) {
                         )
                     }, 23, 0, true).show()
                 }) { Text(stringResource(R.string.sleep_at_time)) }
-                if (endsAt != 0L) TextButton(onClick = {
+                TextButton(onClick = {
+                    onSet(de.entenmusic.playback.SLEEP_TRACK_END)
+                    choosing = false
+                }) { Text(stringResource(R.string.sleep_track_end)) }
+                if (endsAt != 0L || atTrackEnd) TextButton(onClick = {
                     onSet(0)
                     choosing = false
                 }) { Text(stringResource(R.string.sleep_off)) }

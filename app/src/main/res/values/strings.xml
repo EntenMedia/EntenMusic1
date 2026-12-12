@@ -170,6 +170,13 @@
         <item quantity="other">%1$d Minuten</item>
     </plurals>
     <string name="sleep_at_time">Zu einer Uhrzeit …</string>
+    <string name="sleep_track_end">Bis zum Ende des Songs</string>
+    <string name="sleep_remaining_track_end">Schlaf-Timer: Ende des Songs</string>
+    <string name="tempo_title">Tempo und Tonhöhe</string>
+    <string name="tempo_speed">Tempo: %1$.2fx</string>
+    <string name="tempo_pitch">Tonhöhe: %1$.2fx</string>
+    <string name="tempo_skip_silence">Stille überspringen</string>
+    <string name="tempo_reset">Zurücksetzen</string>
     <string name="sleep_off">Timer ausschalten</string>
     <string name="sleep_remaining">Schlaf-Timer: %1$d:%2$02d</string>
     <string name="sleep_warning">Die Musik endet in 3 Minuten.</string>

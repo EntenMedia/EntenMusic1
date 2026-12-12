@@ -38,4 +38,19 @@ class PlayerSettings(context: Context) {
     var pictureInPicture: Boolean
         get() = store.getBoolean("picture_in_picture", true)
         set(value) = store.edit { putBoolean("picture_in_picture", value) }
+
+    /** Playback speed, 1 is as the song is. */
+    var speed: Float
+        get() = store.getFloat("speed", 1f)
+        set(value) = store.edit { putFloat("speed", value) }
+
+    /** Pitch, 1 is as the song is; speed and pitch are set apart. */
+    var pitch: Float
+        get() = store.getFloat("pitch", 1f)
+        set(value) = store.edit { putFloat("pitch", value) }
+
+    /** Whether silences within a song are skipped. */
+    var skipSilence: Boolean
+        get() = store.getBoolean("skip_silence", false)
+        set(value) = store.edit { putBoolean("skip_silence", value) }
 }
