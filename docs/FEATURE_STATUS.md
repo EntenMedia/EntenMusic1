@@ -476,3 +476,11 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 
 - **CSV-Import** (CI grün, ungetestet): zweite, lockerere Abgleichsrunde, wenn der strenge nichts findet; Treffer jeder Suche im Debug-Log.
 - **Einstellungen → YouTube Music** (gebaut, ungetestet): Land des Katalogs (Region), Suchen pro Sekunde bei Importen (wirkt jetzt auf den Import), Schalter für den Abgleich von Likes, Alben, Künstlern und Playlists der Bibliothek. Offen: Qualität getrennt für Premium, Netzwerk-Zeitlimits und Proxy pro Quelle.
+
+## 12.12.2026 (später), Tempo, Schlaf-Timer, Scrobbling (CI grün, nicht am Gerät getestet)
+
+- **Tempo und Tonhöhe, Stille überspringen:** Knopf im Player-Kopf (neben der Warteschlange), Tempo 0,5x bis 2x, Tonhöhe 0,5x bis 1,5x, Werte werden gemerkt und beim Start des Dienstes gesetzt.
+- **Schlaf-Timer „Bis zum Ende des Songs":** pausiert am Ende des laufenden Songs (`pauseAtEndOfMediaItems`), danach wieder aus.
+- **Scrobbling (ListenBrainz):** Einstellungen → Scrobbling. Eigener Token von listenbrainz.org, Token-Prüfung. Ein Song zählt nach der Hälfte, spätestens nach 4 Minuten, mindestens 30 s lang; ohne Netz warten bis zu 500 Einträge und gehen mit dem nächsten mit. Last.fm ist **nicht** gebaut: es braucht einen API-Schlüssel der App, der in einem öffentlichen Repo nicht stehen darf.
+- **Offen:** Überblendung/lückenlos (es gibt schon eine Blende zwischen Songs), Tablet-Zweispalten-Layout, Like/Dislike in der Benachrichtigung, lokale Musikbibliothek, Bibliothekssuche, Smart-Playlists, Chromecast, Datenexport, Discord.
+- Ein Test der Einstellungen (`deletingAProfileRemovesItsFiles`) schlug einmal fehl und lief beim Wiederholen durch, ein unbeständiger Test, kein Fehler dieser Änderung.
