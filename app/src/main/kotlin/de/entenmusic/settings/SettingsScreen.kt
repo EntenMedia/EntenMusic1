@@ -157,6 +157,10 @@ fun SettingsScreen(
                 DownloadSettingsBlock()
             }
 
+            Group(R.string.scrobble_title, PlayerIcons.Cloud) {
+                ScrobbleSettingsBlock()
+            }
+
             Group(R.string.yt_settings_title, PlayerIcons.Cloud) {
                 YouTubeSettingsBlock()
             }
@@ -485,6 +489,41 @@ private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(stringResource(label), modifier = Modifier.weight(1f))
     }
+}
+
+/** Switch and token for sending the songs heard to ListenBrainz. */
+@Composable
+private fun ScrobbleSettingsBlock() {
+    val scrobbler = koinInject<de.entenmusic.scrobble.ListenBrainzScrobbler>()
+    var on by remember { mutableStateOf(me.knighthat.kreate3.preferences.Preferences.SCROBBLE_LISTENBRAINZ.value) }
+    var token by remember { mutableStateOf(me.knighthat.kreate3.preferences.Secrets.LISTENBRAINZ_TOKEN.value) }
+    var result by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    SwitchRow(R.string.scrobble_enable, on) {
+        on = it
+        me.knighthat.kreate3.preferences.Preferences.SCROBBLE_LISTENBRAINZ.update(it)
+    }
+    androidx.compose.material3.OutlinedTextField(
+        value = token,
+        onValueChange = {
+            token = it
+            me.knighthat.kreate3.preferences.Secrets.LISTENBRAINZ_TOKEN.update(it.trim())
+            result = null
+        },
+        label = { Text(stringResource(R.string.scrobble_token)) },
+        singleLine = true,
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+    )
+    OutlinedButton(enabled = token.isNotBlank(), onClick = { scope.launch { result = scrobbler.check() } }) {
+        Text(stringResource(R.string.scrobble_check))
+    }
+    result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    Text(
+        stringResource(R.string.scrobble_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Region of the catalog, the pace of many searches in a row and what of the YouTube library is synced. */

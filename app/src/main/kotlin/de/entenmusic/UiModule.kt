@@ -93,7 +93,8 @@ val uiModule = module {
     single { SongDownloads(androidContext(), get<DownloadCache>().cache, get(), get(), get(), get(), get()) }
 
     single { AudioSettings(androidContext()) }
-    single { PlayRecorder(get(), get(), get()) }
+    single { de.entenmusic.scrobble.ListenBrainzScrobbler(androidContext(), get(), get(), get()) }
+    single { PlayRecorder(get(), get(), get(), get<de.entenmusic.scrobble.ListenBrainzScrobbler>()) }
     single {
         BrowseLibrary(
             get(), get(), get(),

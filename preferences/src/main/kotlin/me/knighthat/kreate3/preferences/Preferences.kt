@@ -267,6 +267,12 @@ object Preferences : KoinComponent {
     val OPEN_SUBSONIC_ENABLED by lazy { boolean("open_subsonic_enabled", false) }
 
     /**
+     * Whether the songs heard are sent to ListenBrainz (scrobbling), with the token in
+     * `Secrets.LISTENBRAINZ_TOKEN`. Off by default. Read by `ListenBrainzScrobbler` in `:app`.
+     */
+    val SCROBBLE_LISTENBRAINZ by lazy { boolean("scrobble_listenbrainz", false) }
+
+    /**
      * Address of the OpenSubsonic server without `/rest`, like `https://music.example.com`.
      * Empty until the user sets one.
      */

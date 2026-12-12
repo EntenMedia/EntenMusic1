@@ -41,6 +41,9 @@ object Secrets : KoinComponent {
     /** Replaces the username and password, used when [Preferences.OPEN_SUBSONIC_AUTH] is `API_KEY`. */
     val OPEN_SUBSONIC_API_KEY by lazy { store.secret("open_subsonic_api_key") }
 
+    /** The user's token of ListenBrainz (listenbrainz.org/settings), used for scrobbling. */
+    val LISTENBRAINZ_TOKEN by lazy { store.secret("listenbrainz_token") }
+
     /**
      * Cookies of the YouTube session the user signed in to, as a `Cookie` header. Empty while
      * nobody is signed in. They are a whole Google session, keep them out of logs and addresses.

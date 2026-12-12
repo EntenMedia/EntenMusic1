@@ -37,12 +37,14 @@ class PlayRecorder(
     private val history: HistoryRepository,
     private val userSongs: UserSongRepository,
     private val scope: CoroutineScope,
+    private val scrobbler: de.entenmusic.scrobble.ListenBrainzScrobbler? = null,
 ) {
 
     fun record(finished: PlayTimer.Finished?) {
         if (finished == null || finished.millis < MIN_PLAYED_MILLIS) return
         // Radio is no music of the library, its titles never count into the statistics
         if (RadioIds.isRadio(finished.songId)) return
+        scrobbler?.scrobble(finished.songId, finished.millis)
         scope.launch {
             try {
                 // The history is read through the user's library (a play of a song that is not in it
