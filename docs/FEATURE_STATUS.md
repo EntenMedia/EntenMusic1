@@ -484,3 +484,10 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 - **Scrobbling (ListenBrainz):** Einstellungen → Scrobbling. Eigener Token von listenbrainz.org, Token-Prüfung. Ein Song zählt nach der Hälfte, spätestens nach 4 Minuten, mindestens 30 s lang; ohne Netz warten bis zu 500 Einträge und gehen mit dem nächsten mit. Last.fm ist **nicht** gebaut: es braucht einen API-Schlüssel der App, der in einem öffentlichen Repo nicht stehen darf.
 - **Offen:** Überblendung/lückenlos (es gibt schon eine Blende zwischen Songs), Tablet-Zweispalten-Layout, Like/Dislike in der Benachrichtigung, lokale Musikbibliothek, Bibliothekssuche, Smart-Playlists, Chromecast, Datenexport, Discord.
 - Ein Test der Einstellungen (`deletingAProfileRemovesItsFiles`) schlug einmal fehl und lief beim Wiederholen durch, ein unbeständiger Test, kein Fehler dieser Änderung.
+
+## 12.12.2026 (mittags), Tablet-Detailseite, Bibliothekssuche, Export (CI grün, nicht am Gerät getestet)
+
+- **Detailseite von Playlists/Alben** zeigt bei breitem Bildschirm zwei Spalten (Knöpfe links, Songs rechts).
+- **Bibliothek durchsuchen** (Startseite): Titel, Künstler, Album aller Songs der Bibliothek, aus jeder Quelle; Tippen spielt, langer Druck öffnet das Song-Menü. Fragt YouTube nicht.
+- **Bibliothek als CSV exportieren** (Einstellungen → Daten): Titel, Interpreten, Album, Dauer, Quelle, Video-ID, Link, Bewertung (Favorit/Abgelehnt). Nicht enthalten: Verlauf, Playlists einzeln (Playlist-CSV gibt es in der Playlist selbst).
+- **Offen:** Überblendung/lückenlos, Like/Dislike in der Benachrichtigung, lokale Musikbibliothek (MediaStore), Smart-Playlists, Chromecast, Discord, Schriftauswahl (erst Rückfrage mit Vorschau), Verlauf-Export.
