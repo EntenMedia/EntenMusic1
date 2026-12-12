@@ -445,6 +445,12 @@
     <string name="scrobble_token">Token von listenbrainz.org/settings</string>
     <string name="scrobble_check">Token prüfen</string>
     <string name="scrobble_hint">Ein Song zählt nach der Hälfte, spätestens nach vier Minuten, und ist mindestens 30 Sekunden lang. Ohne Netz warten die Einträge und gehen später mit. Gesendet werden Titel, Künstler, Album und Länge, sonst nichts.</string>
+    <string name="library_search_title">Bibliothek durchsuchen</string>
+    <string name="library_search_hint">Titel, Künstler oder Album</string>
+    <string name="library_search_none">Nichts in deiner Bibliothek gefunden.</string>
+    <string name="library_export">Bibliothek als CSV exportieren</string>
+    <string name="library_export_done">Bibliothek gespeichert.</string>
+    <string name="library_export_failed">Speichern hat nicht geklappt.</string>
     <string name="favorites_title">Favoriten</string>
     <string name="favorites_empty">Noch keine Favoriten. Das Herz im Player markiert den laufenden Song.</string>
     <string name="favorites_sort_newest">Zuletzt markiert</string>

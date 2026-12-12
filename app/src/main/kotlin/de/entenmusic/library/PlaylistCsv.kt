@@ -43,7 +43,7 @@ internal fun playlistCsv(entries: List<PlaylistEntry>): String {
     return lines.joinToString("\r\n", postfix = "\r\n")
 }
 
-private fun csvField(value: String): String {
+internal fun csvField(value: String): String {
     // A leading = + - @ would be run as a formula by spreadsheets, a quote in front keeps it text
     val safe = if (value.firstOrNull() in FORMULA_STARTS) "'$value" else value
     return if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + safe.replace("\"", "\"\"") + "\"" else safe

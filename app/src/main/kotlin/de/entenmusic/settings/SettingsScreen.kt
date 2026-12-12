@@ -176,6 +176,7 @@ fun SettingsScreen(
             Group(R.string.settings_section_data, PlayerIcons.Cloud) {
                 Entry(R.string.backup_title, PlayerIcons.Cloud, onOpenBackup)
                 Entry(R.string.import_title, PlayerIcons.PlaylistAdd, onOpenImport)
+                LibraryExportButton()
                 de.entenmusic.debuglog.DebugLogDownloadButton() // DEBUGLOG-TEMP
             }
 
@@ -488,6 +489,40 @@ private fun Entry(label: Int, icon: ImageVector, onClick: () -> Unit) {
         Icon(icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Text(stringResource(label), modifier = Modifier.weight(1f))
+    }
+}
+
+/** Saves every song of the library, with the user's rating, as a CSV file where the user picks it. */
+@Composable
+private fun LibraryExportButton() {
+    val songs = koinInject<me.knighthat.kreate3.database.repository.UserSongRepository>()
+    val context = LocalContext.current
+    val done = stringResource(R.string.library_export_done)
+    val failed = stringResource(R.string.library_export_failed)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val saver = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val text = de.entenmusic.library.libraryCsv(songs.list(withDisliked = true))
+                    // A byte order mark so Excel reads the umlauts as UTF-8
+                    context.contentResolver.openOutputStream(uri, "wt")
+                        ?.use { it.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray()) } != null
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            android.widget.Toast.makeText(context, if (ok) done else failed, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    OutlinedButton(onClick = { saver.launch("EntenMusic-Bibliothek.csv") }, modifier = Modifier.fillMaxWidth()) {
+        Icon(PlayerIcons.Download, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.library_export), modifier = Modifier.weight(1f))
     }
 }
 
