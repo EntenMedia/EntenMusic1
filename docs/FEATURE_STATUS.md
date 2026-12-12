@@ -496,3 +496,8 @@ Statische Prüfung des Quellcodes (keine Abhängigkeits-Prüfung auf bekannte Sc
 
 - **Benachrichtigung / Sperrbildschirm:** zwei Knöpfe, Herz (Favorit an/aus) und Kreis-mit-Minus (Gefällt mir nicht an/aus), über `setMediaButtonPreferences`. Sie folgen dem laufenden Song und denselben Marken wie das Herz im Player. Kein Radio. Ein Song, der noch nicht gespeichert ist, wird bei YouTube-IDs nachgeladen und gespeichert. **Ungeprüft:** wie Android 16 und der Redmi-Pad-Pro-Sperrbildschirm die Knöpfe zeigen (System und Hersteller entscheiden, wie viele Tasten sichtbar sind). Die Marke wird nicht an YouTube gesendet, wie beim Herz im Player.
 - **Smart-Playlists** (Startseite): Meistgehört (30 Tage), Zuletzt gehört, Vergessene Favoriten (90 Tage nicht gehört), Favoriten-Mix (50, neu gemischt), Auf dem Gerät (geladen). Werden beim Öffnen berechnet; abspielen oder als normale Playlist speichern. Regeln als reine Funktionen getestet (`SmartRulesTest`). Eigene Regeln einstellen kann man noch nicht.
+
+## 12.12.2026 (abends), Musik auf dem Gerät (CI grün, nicht am Gerät getestet)
+
+- **Startseite → Musik auf dem Gerät:** listet die Musikdateien aus dem Medienspeicher (nur Musik, ab 30 s), Suche, Abspielen, Zufall. Braucht die Erlaubnis „Audiodateien lesen“ (wird beim ersten Öffnen erfragt).
+- **Grenzen:** Die Songs kommen nicht in die Bibliothek: Favoriten, Verlauf, Scrobbling und die gespeicherte Warteschlange kennen sie noch nicht. Keine Cover, kein Menü per langem Druck. Offen: Songs als Quelle „Lokal“ dauerhaft speichern, Cover, Ordneransicht.
