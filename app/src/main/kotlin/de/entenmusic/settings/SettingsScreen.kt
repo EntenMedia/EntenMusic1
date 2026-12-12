@@ -498,7 +498,7 @@ private fun YouTubeSettingsBlock() {
     var artists by remember { mutableStateOf(prefs.YOUTUBE_SYNC_ARTISTS.value) }
     var playlists by remember { mutableStateOf(prefs.YOUTUBE_SYNC_PLAYLISTS.value) }
     var menu by remember { mutableStateOf(false) }
-    val deviceCountry = java.util.Locale.getDefault().country.ifEmpty { "US" }
+    val deviceCountry = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].country.ifEmpty { "US" }
     fun name(code: String) = java.util.Locale.Builder().setRegion(code).build().getDisplayCountry(java.util.Locale.GERMAN).ifEmpty { code }
 
     Text(stringResource(R.string.yt_region), style = MaterialTheme.typography.titleSmall)
